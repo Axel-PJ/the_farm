@@ -13,3 +13,11 @@ Thumbs.db
 # Environment
 .env
 .env.local
+
+# .NET / Godot
+bin/
+obj/
+.godot/
+*.user
+TestResults/
+publish/

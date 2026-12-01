@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Farm.Client/Farm.Client.csproj">
+      <BuildType Project="Debug" />
+    </Project>
+    <Project Path="src/Farm.Dedicated/Farm.Dedicated.csproj" />
+    <Project Path="src/Farm.Protocol/Farm.Protocol.csproj" />
+    <Project Path="src/Farm.Server/Farm.Server.csproj" />
+    <Project Path="src/Farm.Sim/Farm.Sim.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Farm.Sim.Tests/Farm.Sim.Tests.csproj" />
+  </Folder>
+</Solution>

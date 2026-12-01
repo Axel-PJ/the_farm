@@ -1,0 +1,11 @@
+<Project Sdk="Godot.NET.Sdk/4.7.2">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <RootNamespace>Farm.Client</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Farm.Protocol\Farm.Protocol.csproj" />
+    <ProjectReference Include="..\Farm.Sim\Farm.Sim.csproj" />
+  </ItemGroup>
+</Project>
