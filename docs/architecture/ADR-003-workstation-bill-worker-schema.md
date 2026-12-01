@@ -103,7 +103,8 @@ Placed structure. M1: 1 worker per habitat, **auto-claimed** when a creature mov
 ```
 - A lure fires when an **unclaimed** matching habitat exists **and** the required items are stocked in any stockpile. A new worker spawns and claims the habitat.
 - Nocturnal: `lantern_roost` + `sunberry_jam`, `time_band: night`.
-- Evaluated by the server at fixed checkpoints (proposal: dawn and dusk) so timing is predictable and cheap. Exact trigger and any delay/randomness → `designer`.
+- **Timing (M1, deterministic, no RNG):** the server checks every in-game hour (1,000 ticks) while inside the species' `time_band`. Once an unclaimed habitat and the lure items have stayed valid for a **dwell of 1 in-game hour**, the creature spawns at the map edge, walks to the habitat, claims it, and consumes 1 lure item on arrival. If the conditions break during the dwell, the timer resets.
+- Per-habitat dwell timers are runtime state and are saved. M2 may add longer dwell or `chance_per_hour` per species.
 - **Purchased workers** (Merchant Golem) are merchant stock entries that spawn a worker on purchase instead of a lure.
 - Players start Day 1 with **0 workers**.
 
@@ -164,7 +165,7 @@ Shared by all players (shared town economy).
 | Habitats | Cozy Nest, Lantern Roost |
 
 ## Open Items
-- **Lure trigger details** (checkpoints, delay, randomness): proposal above; `designer` to confirm.
+- Lure behavior while no players are online (offline sim): time of day advances, so lures can fire; confirm this is wanted with `designer`.
 - Mixed-item haul loads (post-M1).
 - Server-configurable day length (planned later).
 - Tuning of all v0.1 numbers stays with `designer` via content JSON.
