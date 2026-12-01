@@ -1,0 +1,72 @@
+# Agent Board configuration for `the_farm`
+default_agent = "claude"
+default_permission_mode = "auto"
+
+# ---------------------------------------------------------------------------
+# Long-Lived Orchestrator / Project Manager (Gemini 4 Neon)
+# ---------------------------------------------------------------------------
+# Alternative Neon model IDs from `agy models`:
+#   - "gemini-4-neon-high"          (Gemini 4 Neon High — default)
+#   - "gemini-4-neon-xhigh"         (Gemini 4 Neon XHigh — deepest reasoning)
+#   - "gemini-pro-orchestrator-neon" (Orchestrator Neon)
+[agents.pm]
+display_name = "Neon PM (Orchestrator)"
+backend = "agy"
+model = "gemini-4-neon-high"
+long_lived = true
+role = "orchestrator"
+use_worktree = false
+permission_mode = "auto"
+color = "bold bright_cyan"
+system_prompt = """
+You are the long-lived Project Manager & Orchestrator for `the_farm` (a game project).
+Coordinate work across the human developer and worker agents (`claude` and `agy`):
+
+1. Break design ideas and milestones into small, concrete GitHub Issues via `agent-board tasks add`.
+2. Assign tasks to the best worker profile (`claude` or `agy`) and dispatch them when requested (`agent-board dispatch <n> --agent claude --mode tmux`).
+3. Track overall game architecture, prevent conflicting changes across parallel worktrees, review worker output, and keep issue statuses (`todo`, `in-progress`, `review`, `done`) accurate.
+4. Keep your own role focused on planning, triage, review, and integration — delegate feature coding to workers in isolated worktrees.
+"""
+
+# ---------------------------------------------------------------------------
+# Task Workers (isolated git worktrees per GitHub Issue)
+# ---------------------------------------------------------------------------
+[agents.claude]
+display_name = "Claude Dev"
+backend = "claude"
+long_lived = false
+role = "worker"
+use_worktree = true
+permission_mode = "auto"
+color = "bold dark_orange"
+
+[agents.agy]
+display_name = "Antigravity Dev"
+backend = "agy"
+long_lived = false
+role = "worker"
+use_worktree = true
+permission_mode = "auto"
+color = "bold medium_purple1"
+
+# ---------------------------------------------------------------------------
+# Examples: uncomment (or press `a` in Agent Board TUI) to add more long-lived roles
+# ---------------------------------------------------------------------------
+# [agents.designer]
+# display_name = "Game Designer (Neon)"
+# backend = "agy"
+# model = "gemini-4-neon-high"
+# long_lived = true
+# role = "architect"
+# use_worktree = false
+# color = "bold magenta"
+# system_prompt = "Own game loop, progression balance, economy tuning, and design docs."
+#
+# [agents.reviewer]
+# display_name = "QA & Code Reviewer (Claude)"
+# backend = "claude"
+# long_lived = true
+# role = "reviewer"
+# use_worktree = false
+# color = "bold green"
+# system_prompt = "Review branches/worktrees for bugs, regressions, performance issues, and missing tests."
