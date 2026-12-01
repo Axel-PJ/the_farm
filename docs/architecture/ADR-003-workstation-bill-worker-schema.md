@@ -1,6 +1,6 @@
 # ADR-003 — Workstation + Bill + Worker Schema
 
-> **Status:** Proposed · **Owner:** `tech-lead`
+> **Status:** Accepted (designer inputs from issue #1 folded in) · **Owner:** `tech-lead`
 > Depends on [ADR-001](./ADR-001-engine-and-language.md) (JSON content) and [ADR-002](./ADR-002-client-server-model.md) (server-authoritative sim). Job execution lives in [ADR-004](./ADR-004-simulation-and-logistics.md).
 
 ## Decisions
@@ -88,6 +88,34 @@ Time = `work_units` ÷ worker `work_speed`. The same recipe is usable by a playe
 ```
 Merchant stock: `{ "sells": [{ "item": "golem_basic", "price": 800 }, ...] }`. Treasury is a single `long gold`.
 
+### Habitat
+```json
+{ "id": "cozy_nest", "name": "Cozy Nest", "size": [1, 1],
+  "environment": "outdoor", "for_schedule": "day", "capacity": 1 }
+```
+Placed structure. M1: 1 worker per habitat, **auto-claimed** when a creature moves in. At shift end the worker walks home to rest. Missing habitat → `groggy`/`napping` penalty; the worker never dies or leaves.
+
+### Lure Rule (M1 worker acquisition)
+```json
+{ "id": "lure_diurnal", "species": "treant_diurnal",
+  "requires_habitat": "cozy_nest", "requires_stocked": [{ "item": "wheat", "n": 1 }],
+  "time_band": "any" }
+```
+- A lure fires when an **unclaimed** matching habitat exists **and** the required items are stocked in any stockpile. A new worker spawns and claims the habitat.
+- Nocturnal: `lantern_roost` + `sunberry_jam`, `time_band: night`.
+- Evaluated by the server at fixed checkpoints (proposal: dawn and dusk) so timing is predictable and cheap. Exact trigger and any delay/randomness → `designer`.
+- **Purchased workers** (Merchant Golem) are merchant stock entries that spawn a worker on purchase instead of a lure.
+- Players start Day 1 with **0 workers**.
+
+## Needs & Upkeep Constants
+Values come from the `designer`'s M1 spec (GDD §5, v0.1) and live in content JSON, not code.
+- **Time:** 20 real min/day = 24,000 ticks @ 20 Hz = 1,000 ticks per in-game hour. `day` band 06:00–20:00 (14,000 ticks); `night` band 20:00–06:00 (10,000 ticks).
+- **Organic food:** `need.food` in 0–1. Below `0.3` (~2 meals/day) the worker interrupts **between jobs**, walks to the nearest stockpile item matching `upkeep.food`, eats 1 (`food = 1.0`), and resumes. No stock → `napping` (50% speed, intermittent pauses). Players can hand-feed anytime.
+- **Golem fuel:** burns `mana_fuel` only while actively working. Below 25% it self-refuels from the nearest stockpile; at 0% → `idle_unpowered` until refueled by a player or a `refuel`-capable worker.
+- Species `upkeep.power`: `{ "kind": "fuel", "item": "mana_fuel", "burn_per_hour": 0.5, "tank": 8 }`.
+- **Hauling (M1):** one item type per trip.
+- Baseline stats, work units, crop days and prices: GDD §5 item 4 (single source for v0.1 numbers, copied into `content/`).
+
 ## Runtime State (sim + save)
 
 ### Worker
@@ -130,12 +158,13 @@ Shared by all players (shared town economy).
 | Wheat / Sunberry / Mana-Bloom | 3 crops (Mana-Bloom: `grow_band` and `harvest_band` = `night`) |
 | Mill, Press, Hearth, Infuser, Well | 5 workstations |
 | Flour, Jam, Tart, Mana Fuel | 4 recipes + items |
-| Diurnal organic | species `schedule: day`, `farm` + `tend` |
-| Nocturnal organic | species `schedule: night`, crafting/infusing **plus `farm`** so it can harvest night crops |
-| Merchant Golem | species `kind: construct`, `schedule: 24_7`, fuel `mana_fuel`, `haul` |
+| Diurnal organic | species `schedule: day`, `farm` + `tend`; lured by Cozy Nest + wheat |
+| Nocturnal organic | species `schedule: night`, `farm` + `infuse` + `cook` (harvests night crops, runs Infuser and Hearth); lured at night by Lantern Roost + sunberry jam |
+| Merchant Golem | species `kind: construct`, `schedule: 24_7`, fuel `mana_fuel`, `haul` + `mill` + `press`; bought from the Merchant |
+| Habitats | Cozy Nest, Lantern Roost |
 
 ## Open Items
-- Hauling granularity (one item type per trip vs mixed loads).
-- **Day length** (real minutes per in-game day) from `designer` — sets growth timing, schedule windows, upkeep rates.
-- **Upkeep jobs and acquisition** — who feeds and houses organics, and how the 3 M1 workers are obtained. Needs `designer` (issue #1).
-- Final work-unit, burn-rate and price numbers from `designer`.
+- **Lure trigger details** (checkpoints, delay, randomness): proposal above; `designer` to confirm.
+- Mixed-item haul loads (post-M1).
+- Server-configurable day length (planned later).
+- Tuning of all v0.1 numbers stays with `designer` via content JSON.

@@ -10,8 +10,14 @@
 - Entities have a stable `EntityId` (uint64). Tiles and crops live in **16×16 chunk arrays**, not entity objects.
 - Budget: tick time < 25 ms (50% of the tick) with 4 players and the M1 worker count.
 
+## Time Constants
+20 real min/day = 24,000 ticks = 1,000 ticks per in-game hour. `day` band 06:00–20:00, `night` band 20:00–06:00.
+
+## Needs System (runs before job assignment)
+Self-care actions pre-empt job picking, **between jobs only**: eat (food < 0.3), refuel (Golem < 25%), go home at shift end. Unmet needs set `napping` / `idle_unpowered`. These are worker behaviors, not job-board jobs, so there is no special feeder or fueler job.
+
 ## Living Logistics Engine (RimWorld-lite)
-1. **Work sources** post job offers: runnable bill → `craft`; ripe crop → `harvest`; dry crop → `water`; stockpile mismatch or ground item → `haul` (src → dst); low fuel → `refuel`.
+1. **Work sources** post job offers: runnable bill → `craft`; ripe crop → `harvest`; dry crop → `water`; stockpile mismatch or ground item → `haul` (src → dst, one item type per trip in M1); low fuel → `refuel`.
 2. **Assignment:** each idle worker scores offers: `eligible × priority × distance`. Pinned workers consider their station first.
    - **Eligible (hard):** capability ✔, schedule/time band ✔, environment ✔, stage ✔, powered and rested ✔.
 3. **Reservation:** the worker claims the target (tile, item, station slot) so no two workers collide. Claims are **released** if the worker becomes ineligible mid-travel (unpowered, napping) or the target disappears. Carried items are dropped into the nearest valid stockpile.
