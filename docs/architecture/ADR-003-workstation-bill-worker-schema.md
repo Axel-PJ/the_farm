@@ -107,6 +107,7 @@ Placed structure. M1: 1 worker per habitat, **auto-claimed** when a creature mov
 - Per-habitat dwell timers are runtime state and are saved. M2 may add longer dwell or `chance_per_hour` per species.
 - **Purchased workers** (Merchant Golem) are merchant stock entries that spawn a worker on purchase instead of a lure.
 - Players start Day 1 with **0 workers**.
+- **Offline:** lures keep firing during offline sim (time of day advances). Each arrival is logged to the Morning Town Ledger. Capped at 1 creature per unclaimed habitat.
 
 ## Needs & Upkeep Constants
 Values come from the `designer`'s M1 spec (GDD §5, v0.1) and live in content JSON, not code.
@@ -165,7 +166,6 @@ Shared by all players (shared town economy).
 | Habitats | Cozy Nest, Lantern Roost |
 
 ## Open Items
-- Lure behavior while no players are online (offline sim): time of day advances, so lures can fire; confirm this is wanted with `designer`.
 - Mixed-item haul loads (post-M1).
 - Server-configurable day length (planned later).
 - Tuning of all v0.1 numbers stays with `designer` via content JSON.
