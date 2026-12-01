@@ -28,8 +28,8 @@
 - **Hauler/worker AI** runs server-only; clients just render replicated positions.
 
 ## Handshake & Versioning
-- Handshake carries protocol version, client ID, display name, and server password (if set).
-- Mismatched protocol version → clean rejection with a readable message.
+- Handshake carries protocol version, **content hash**, client ID, display name, and server password (if set).
+- Mismatched protocol version or content hash → clean rejection with a readable message.
 
 ## Player Identity
 - Client generates a random secret ID once per install and stores it in local config.
@@ -49,10 +49,19 @@
   - `slow_continuous`
 - Server records events for the **Morning Town Ledger** recap.
 
+## Commands & Resync
+- **Commands (C→S)**, each with a `client_seq`: move input, interact, till/plant/water/harvest, place/remove, transfer item, set bill, set stockpile filter, assign/pin worker, sleep on/off.
+- Chunk-interest-based delta snapshots at 10–20 Hz; full chunk on interest enter. A client can request a chunk/world **resync** on desync.
+- Treasury and stockpiles are server singletons mutated only via validated commands.
+
 ## Saves
-- Versioned, chunked, **server-only** format. Clients never read or write it.
-- Includes worker `age/stage` hook for M2.
-- Format (binary vs JSON) and migration strategy: open, see below.
+- Versioned, chunked, **server-only**. Clients never read or write it.
+- Directory layout: `world.json.gz` (meta, clock, treasury, tech, ledger), `chunks/x_y.bin` (tiles, crops), `entities.json.gz` (workers, stations, stockpiles, bills, players).
+- `schema_version` + ordered migrations. Atomic writes (temp + rename), rolling backups, autosave every N minutes and on shutdown.
+- Includes the worker `age_days` / `stage_id` hook for M2.
+
+## Server Config (`server.toml`)
+`sleep_percentage` (default 50), `offline_sim_mode` (default `bills_and_projects`), `offline_speed_mult` (0.25), `offline_max_hours` (8), `max_players` (≤4), `tick_rate` (20), `password`, `save_path`.
 
 ## Reconnect & Drops
 - Dropped client: character stays in the world for a short grace period, then is removed to its saved state. Reconnect with the same ID restores it.
@@ -62,7 +71,6 @@
 
 ## Open Items
 - Tick rate, snapshot rate, and per-tick pathfinding budget (tune in Spike 0).
-- Save format (binary vs JSON) and migration strategy.
-- Offline sim rate and how "bills finished" is detected.
+- Wire vs save format boundaries (MessagePack on the wire; JSON/binary on disk) — revisit if saves get large.
 - Duplicate-ID policy (reject new vs kick old).
-- Workstation + Bill + Worker data schema → ADR-003.
+- Workstation + Bill + Worker data schema → [ADR-003](./ADR-003-workstation-bill-worker-schema.md). Tick order, jobs and offline details → [ADR-004](./ADR-004-simulation-and-logistics.md).

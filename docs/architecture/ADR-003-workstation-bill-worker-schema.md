@@ -1,132 +1,141 @@
 # ADR-003 — Workstation + Bill + Worker Schema
 
 > **Status:** Proposed · **Owner:** `tech-lead`
-> Depends on [ADR-001](./ADR-001-engine-and-language.md) (JSON data defs) and [ADR-002](./ADR-002-client-server-model.md) (server-authoritative sim).
+> Depends on [ADR-001](./ADR-001-engine-and-language.md) (JSON content) and [ADR-002](./ADR-002-client-server-model.md) (server-authoritative sim). Job execution lives in [ADR-004](./ADR-004-simulation-and-logistics.md).
 
 ## Decisions
 | Area | Decision |
 |---|---|
 | Job model | **Hybrid:** pull-based job board by default; optional per-worker **pinning** to a station. |
-| Items | **Plain stacks** (`itemId` + `count`). No per-item quality in M1. Add optional fields later without breaking saves. |
+| Items | **Plain stacks** (`item` + count). No per-item quality in M1; add optional fields later without breaking saves. |
 | Tag rules | **Hard eligibility:** a worker cannot take a job outside its schedule or environment. |
 | Shift end | A worker **finishes its current job, then stops** and goes to rest/habitat. Eligibility is checked only when **picking** a job. |
-| Watering | **Water is a job** (`tending` capability). Water comes from a placed **well/trough** workstation; workers fetch and water tiles. |
-| Defs vs runtime | **Defs** are static JSON in `data/`. **Runtime state** lives in the sim and the save, referencing defs by string ID. |
-| Generality | Farming, milling, crafting, hauling and fueling are all **job types** on one engine. No trade-specific code paths. |
+| Watering | **Water is a job** (`tend` work type). Water comes from a placed **well/trough** workstation; workers fetch and water tiles. |
+| Content vs runtime | **Content** = static JSON in `content/`. **Runtime state** lives in the sim and the save, referencing content by string ID. |
+| Naming | JSON keys and IDs are `snake_case`; IDs namespaced later for mods (`core:wheat`). |
+| Generality | Farming, milling, crafting, hauling, fueling are all **work types** on one engine. No trade-specific code paths. |
+| Validation | Loader validates every ID reference at startup. Unknown fields = error in dev, warning in release. |
 
-## Static Definitions (JSON)
+## Enums
+- `time_band`: `day | night | any`
+- `environment`: `outdoor | indoor | cave` (M1 ships `outdoor` + an `indoor` flag on tiles; `cave` reserved)
+- `work_type`: open, data-defined set (`farm`, `tend`, `haul`, `mill`, `press`, `infuse`, `cook`, `refuel`, `build`, ...)
+- `power_kind`: `food | fuel`
 
-### ItemDef
+## Content Definitions
+*(Examples are illustrative; real JSON files contain no comments.)*
+
+### Item
 ```json
-{ "id": "flour", "name": "Flour", "stackSize": 99, "tags": ["food_ingredient"] }
+{ "id": "flour", "name": "Flour", "stack": 99, "tags": ["food_ingredient"], "value": 6 }
 ```
 
-### CropDef (tile entity with growth)
+### Crop
 ```json
-{
-  "id": "sunberry",
+{ "id": "mana_bloom", "growth_days": 4, "stages": 4,
+  "water_need": "low",
   "seasons": ["spring", "summer"],
-  "growthStages": 4, "ticksPerStage": 6000,
-  "waterNeed": "high",
-  "growsWhen": "any",          // "any" | "night" (Mana-Bloom blooms/harvests at night)
-  "yield": { "itemId": "sunberry", "count": [2, 4] }
-}
+  "grow_band": "night", "harvest_band": "night",
+  "yield": { "item": "mana_bloom", "min": 1, "max": 2 } }
 ```
+`water_need`: `low | normal | high`. Season windows are stored in M1 but the calendar is fixed; wired up in M2.
 
-### WorkstationDef
+### Workstation
 ```json
-{
-  "id": "mill",
-  "footprint": [2, 2],
-  "environment": "indoor",     // where it may be built
-  "workerSlots": 1,
-  "recipes": ["wheat_to_flour"],
-  "fuel": null,
-  "unlockedBy": null
-}
+{ "id": "mill", "name": "Mill", "size": [2, 2],
+  "work_type": "mill", "worker_slots": 1,
+  "environment": "indoor",
+  "power": null,
+  "input_buffer": 20, "output_buffer": 20,
+  "recipes": ["flour_from_wheat"] }
 ```
+`press`, `hearth`, `infuser`, `well` use the same schema with different `work_type` and recipes. Stations may carry `"power": {"kind": "fuel"}`.
 
-### RecipeDef
+### Recipe
 ```json
-{
-  "id": "wheat_to_flour",
-  "inputs":  [{ "itemId": "wheat", "count": 3 }],
-  "outputs": [{ "itemId": "flour", "count": 1 }],
-  "workTicks": 600,
-  "requiredCapability": "milling",
-  "timeOfDay": "any"           // "any" | "day" | "night"
-}
+{ "id": "flour_from_wheat", "station": "mill", "work_type": "mill",
+  "inputs":  [{ "item": "wheat", "n": 2 }],
+  "outputs": [{ "item": "flour", "n": 1 }],
+  "work_units": 40 }
 ```
-Convergence chains (e.g. Sunberry Tart = flour + jam) are just recipes whose inputs are other recipes' outputs.
+Time = `work_units` ÷ worker `work_speed`. The same recipe is usable by a player (hands-on) or a worker. Convergence chains (e.g. Sunberry Tart = flour + jam) are just recipes whose inputs are other recipes' outputs.
 
-### SpeciesDef
+### Species
 ```json
-{
-  "id": "treant",
-  "kind": "organic",           // "organic" | "construct"
-  "capabilities": ["farming", "tending", "hauling_light"],
-  "schedule": "day",           // "day" | "night" | "always"
-  "environments": ["outdoor"], // subset of outdoor | indoor | cave
-  "stats": { "workSpeed": 1.0, "moveSpeed": 1.0, "carryCapacity": 10 },
-  "upkeep": { "food": "any_crop", "habitat": "outdoor_nook" },
-  "stages": [                  // M1: one stage; M2 adds more
-    { "id": "young", "minAgeDays": 0, "statMods": {}, "addCapabilities": [] }
-  ],
-  "fuel": null                 // constructs: { "itemId": "mana_fuel", "ticksPerUnit": 2400 }
-}
+{ "id": "treant", "name": "Treant", "kind": "organic",
+  "capabilities": { "farm": 1.2, "haul": 0.8 },
+  "schedule": "day",
+  "environments": ["outdoor"],
+  "stats": { "work_speed": 1.0, "move_speed": 3.0, "carry": 6 },
+  "upkeep": { "food": ["sunberry", "bread"], "habitat": ["cozy_bed"] },
+  "stages": [
+    { "id": "young", "min_age_days": 0,  "stat_mult": { "work_speed": 0.8 } },
+    { "id": "mid",   "min_age_days": 20, "requires": ["fed", "habitat_ok"], "adds_capabilities": { "mill": 1.0 } },
+    { "id": "elder", "min_age_days": 60, "requires": ["fed", "habitat_ok"], "stat_mult": { "work_speed": 1.3 } }
+  ] }
 ```
-Backstory is flavor text on the **instance**, never read by the sim.
+- `capabilities`: map `work_type → multiplier`. **Absent = cannot do** (a fairy has no `forge`).
+- `schedule`: `day | night | 24_7`.
+- **Golem:** `kind: "construct"`, `schedule: "24_7"`, `upkeep: { "power": { "kind": "fuel", "item": "mana_fuel", "burn_per_hour": 1 } }`. Unpowered → state `idle_unpowered`.
+- Organics neglected → `napping` (slow), never die.
+- **M1:** only `stages[0]` is defined; `age_days` and `stage_id` are saved on every worker. M2 adds the evolution system reading `stages` with no schema change. The multi-stage example above shows the target shape.
+- Backstory is flavor text on the worker instance, never read by the sim.
+- Upkeep values are **proposals** pending `designer` (issue #1).
+
+### Contract / Merchant (M1 minimal)
+```json
+{ "id": "tart_order_1", "wants": [{ "item": "sunberry_tart", "n": 5 }], "reward_gold": 120, "expires_day": 7 }
+```
+Merchant stock: `{ "sells": [{ "item": "golem_basic", "price": 800 }, ...] }`. Treasury is a single `long gold`.
 
 ## Runtime State (sim + save)
 
 ### Worker
-`{ id, speciesId, stageId, ageDays, name, backstory, pos, carrying, pinnedStationId?, fuelTicks?, state }`
-- **Age/stage hook (M1):** `ageDays` increments and `stageId` exists, but only one stage is defined. M2 adds stage transitions and conditions.
-- **Unpowered constructs** and **napping/neglected organics** go to an idle/slow state. Nothing dies.
+```json
+{ "id": 903, "species": "treant", "name": "Moss", "backstory_key": "treant_moss_01",
+  "age_days": 3, "stage_id": "young",
+  "need": { "food": 0.8, "habitat_ok": true },
+  "fuel": null, "pinned_station": null,
+  "priorities": { "farm": 2, "haul": 3 },
+  "job": null, "pos": [12, 40] }
+```
+- `priorities`: per work type, `0` (off) to `4`. UI exposure is unlocked by the Town Ledger tech.
+- `pinned_station`: set by the player (hybrid model). Pinned workers prefer their station's jobs.
 
 ### Workstation (placed)
-`{ id, defId, pos, bills[], assignedWorkerIds[], fuelTicks?, inputBuffer, outputBuffer }`
+`{ id, def, pos, bills[], assigned_workers[], fuel, input_buffer, output_buffer }`
 
 ### Bill
 ```json
-{ "id": 17, "recipeId": "wheat_to_flour",
-  "mode": "until_stock",      // "do_x" | "until_stock" | "forever"
-  "target": 50, "stockpileFilter": "flour_zone", "paused": false, "priority": 3 }
+{ "id": 118, "station": 42, "recipe": "flour_from_wheat",
+  "mode": "do_n", "target": 50,
+  "count_in": "stockpile:any",
+  "priority": 3, "paused": false }
 ```
-- `until_stock` counts matching items in the bill's target zone(s) **plus** items in transit and in station buffers, plus pending outputs of the bill's own queued runs, so bills don't overproduce.
+- `mode`: `do_n | until_stock | forever`. `count_in`: `stockpile:any` or `stockpile:<zoneId>`.
+- `until_stock` counts items in the target zone(s) **plus** items in transit, in station buffers, and pending outputs of the bill's own queued runs, so bills don't overproduce.
+- **Runnable** = inputs available (reachable and unreserved) ∧ station free ∧ mode check ∧ output space. The block reason is recorded for the Ledger.
 
-### StockpileZone
-`{ id, rect, filter: { allowItems|allowTags }, priority, capPerCell }`
-- Shared by all players (shared town economy).
-
-## Job Board
-- Sources **post jobs**: field tiles (till/water/harvest), stations with a runnable bill, fuel requests, haul requests (item at A → zone B).
-- Each job: `{ type, targetRef, requiredCapability, timeOfDay, environment, priority }`.
-- **Eligibility (hard):** worker capability ✔, schedule/time ✔, environment ✔, stage ✔, powered/rested ✔, not pinned elsewhere ✔.
-- **Selection:** highest priority, then nearest. Pinned workers consider their station's jobs first.
-- **Reservation:** a worker **claims** a job, so no two workers take it. The claim is **released** if the worker becomes ineligible mid-travel (unpowered, napping) or the target disappears. Items being carried are dropped into the nearest valid stockpile.
-- Server-only; clients see only worker position and state.
-
-## Day/Night, Environment & Offline Interaction
-- `schedule` and `timeOfDay` use the **server world clock**. Offline sim runs the same job board (ADR-002).
-- Environment tags attach to **areas** (outdoor now; indoor/cave as they unlock in M2). M1 maps zones to `outdoor` plus placed indoor stations.
+### Stockpile Zone
+```json
+{ "id": 7, "rect": [x, y, w, h],
+  "filter": { "allow_tags": ["food_ingredient"], "allow_items": [], "deny_items": [] },
+  "priority": 2, "capacity_per_tile": 1 }
+```
+Shared by all players (shared town economy).
 
 ## M1 Content Mapping
 | GDD item | Schema |
 |---|---|
-| Wheat / Sunberry / Mana-Bloom | 3 `CropDef` (Mana-Bloom `growsWhen: night`) |
-| Mill, Press, Hearth, Infuser | 4 `WorkstationDef` |
+| Wheat / Sunberry / Mana-Bloom | 3 crops (Mana-Bloom: `grow_band` and `harvest_band` = `night`) |
+| Mill, Press, Hearth, Infuser, Well | 5 workstations |
 | Flour, Jam, Tart, Mana Fuel | 4 recipes + items |
-| Diurnal organic | `SpeciesDef` `schedule: day`, farming/tending |
-| Nocturnal organic | `SpeciesDef` `schedule: night`, crafting/infusing, **plus `farming` (night crops only, via `CropDef.growsWhen: night`)** so it can harvest Mana-Bloom |
-| Well / trough | `WorkstationDef` supplying water for `tending` jobs |
-| Merchant Golem | `SpeciesDef` `kind: construct`, `schedule: always`, `fuel: mana_fuel`, hauling |
+| Diurnal organic | species `schedule: day`, `farm` + `tend` |
+| Nocturnal organic | species `schedule: night`, crafting/infusing **plus `farm`** so it can harvest night crops |
+| Merchant Golem | species `kind: construct`, `schedule: 24_7`, fuel `mana_fuel`, `haul` |
 
 ## Open Items
-- Exact job priority scale and UI exposure (tied to the Town Ledger unlock).
-- Max worker count and job-board scan budget per tick.
-- Data validation: a loader that checks all ID references at startup (planned in `Farm.Sim`).
 - Hauling granularity (one item type per trip vs mixed loads).
-- **Day length** (real minutes per in-game day) — needed from `designer` to set `ticksPerStage`, schedule windows and worker upkeep timings.
-- **Worker upkeep jobs** (feeding, habitat) — who feeds organics and how; and how the 3 M1 workers are acquired (granted vs bought vs lured). Needs `designer`.
-- Drop JSON `//` comments from real data files (examples only).
+- **Day length** (real minutes per in-game day) from `designer` — sets growth timing, schedule windows, upkeep rates.
+- **Upkeep jobs and acquisition** — who feeds and houses organics, and how the 3 M1 workers are obtained. Needs `designer` (issue #1).
+- Final work-unit, burn-rate and price numbers from `designer`.
