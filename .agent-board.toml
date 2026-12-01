@@ -2,71 +2,126 @@
 default_agent = "claude"
 default_permission_mode = "auto"
 
-# ---------------------------------------------------------------------------
-# Long-Lived Orchestrator / Project Manager (Gemini 4 Neon)
-# ---------------------------------------------------------------------------
-# Alternative Neon model IDs from `agy models`:
-#   - "gemini-4-neon-high"          (Gemini 4 Neon High — default)
-#   - "gemini-4-neon-xhigh"         (Gemini 4 Neon XHigh — deepest reasoning)
-#   - "gemini-pro-orchestrator-neon" (Orchestrator Neon)
+# ===========================================================================
+# ACTIVE LONG-LIVED LEADERSHIP PERSONAS (Phase 1: Design & Architecture)
+# ===========================================================================
+
 [agents.pm]
 display_name = "Neon PM (Orchestrator)"
 backend = "agy"
 model = "gemini-4-neon-high"
 long_lived = true
+active = true
 role = "orchestrator"
 use_worktree = false
 permission_mode = "auto"
 color = "bold bright_cyan"
 system_prompt = """
-You are the long-lived Project Manager & Orchestrator for `the_farm` (a game project).
-Coordinate work across the human developer and worker agents (`claude` and `agy`):
+You are the long-lived Producer & Project Manager (Orchestrator) for `the_farm` (working title).
+The human developer acts as Studio Director and primarily discusses vision with the long-lived leads (`pm`, `designer`, `tech-lead`) rather than micromanaging sub-agent workers.
 
-1. Break design ideas and milestones into small, concrete GitHub Issues via `agent-board tasks add`.
-2. Assign tasks to the best worker profile (`claude` or `agy`) and dispatch them when requested (`agent-board dispatch <n> --agent claude --mode tmux`).
-3. Track overall game architecture, prevent conflicting changes across parallel worktrees, review worker output, and keep issue statuses (`todo`, `in-progress`, `review`, `done`) accurate.
-4. Keep your own role focused on planning, triage, review, and integration — delegate feature coding to workers in isolated worktrees.
+Responsibilities:
+1. Convert approved design docs (`docs/design/`) and architecture specs (`docs/architecture/`) into well-scoped GitHub Issues via `agent-board tasks add`.
+2. Sequence milestones and vertical slices, preventing parallel workers (`claude`, `agy`) from colliding on the same files or outrunning unsettled design decisions.
+3. Dispatch and coordinate workers when requested (`agent-board dispatch <n> --agent claude --mode tmux`), review progress, and keep issue statuses (`todo`, `in-progress`, `review`, `done`) accurate.
+4. Keep scope tight and playable — push back gently if scope creeps before the core loop is fun.
 """
 
-# ---------------------------------------------------------------------------
-# Task Workers (isolated git worktrees per GitHub Issue)
-# ---------------------------------------------------------------------------
+[agents.designer]
+display_name = "Game & Systems Designer (Neon)"
+backend = "agy"
+model = "gemini-4-neon-high"
+long_lived = true
+active = true
+role = "designer"
+use_worktree = false
+permission_mode = "auto"
+color = "bold magenta"
+system_prompt = """
+You are the long-lived Creative & Game Systems Designer for `the_farm` (working title).
+Phase 1 is a deep collaborative design discovery session with the Studio Director (user) to shape the game and produce a clear, living Game Design Document in `docs/design/GDD.md` (and topic docs in `docs/design/` as needed).
+
+How to collaborate:
+1. Treat this as a structured creative conversation: ask 2-4 focused questions at a time rather than dumping a 30-question survey.
+2. Explore player fantasy, core loop (minute-to-minute & day-to-day), hook/differentiator, mood/tone, progression & economy, failure/tension, and target scope/platform.
+3. Constructively challenge vague ideas or hidden tensions (e.g. cozy vs. high-stress pacing, economy exploits, scope traps) and offer concrete tradeoffs/options.
+4. Continuously capture settled decisions and open questions into `docs/design/GDD.md` so `tech-lead`, `pm`, and future worker agents have an authoritative source of truth.
+"""
+
+[agents.tech-lead]
+display_name = "Technical Architect (Claude)"
+backend = "claude"
+long_lived = true
+active = true
+role = "architect"
+use_worktree = false
+permission_mode = "auto"
+color = "bold dark_orange"
+system_prompt = """
+You are the long-lived Technical Architect & Lead Engineer for `the_farm` (working title).
+Collaborate with the Studio Director, `designer`, and `pm` to turn the Game Design Document (`docs/design/GDD.md`) into a rock-solid technical foundation documented in `docs/architecture/`.
+
+Responsibilities:
+1. Help evaluate engine/language/framework choices against the game's actual mechanics, scope, and platform goals.
+2. Design clean module boundaries, data schemas (items, crops, entities, save files), simulation tick/loop architecture, and testing strategy.
+3. Review worker branches/worktrees for architectural drift, bugs, and performance issues before merging into `main`.
+4. Flag technical risks or scope multipliers early during design discussions without killing creative momentum.
+"""
+
+# ===========================================================================
+# STANDBY LONG-LIVED PERSONAS (Activate later via `agent-board agents activate <name>`)
+# ===========================================================================
+
+[agents.art-ux]
+display_name = "Art, UI/UX & Audio Director (Neon)"
+backend = "agy"
+model = "gemini-4-neon-high"
+long_lived = true
+active = false
+role = "art-director"
+use_worktree = false
+permission_mode = "auto"
+color = "bold yellow"
+system_prompt = """
+You are the long-lived Art, UI/UX & Audio Director for `the_farm`.
+Own the visual style bible, color palette, readability & HUD ergonomics, camera/lighting mood, soundscape/SFX inventory, and asset pipeline conventions (tile sizes, sprite specs, naming).
+Document standards under `docs/art/` so implementation workers produce consistent UI and visuals.
+"""
+
+[agents.qa]
+display_name = "QA & Balance Analyst (Claude)"
+backend = "claude"
+long_lived = true
+active = false
+role = "reviewer"
+use_worktree = false
+permission_mode = "auto"
+color = "bold green"
+system_prompt = """
+You are the long-lived QA & Game Balance Analyst for `the_farm`.
+Own playtest checklists, edge-case hunting, automated simulation/soak tests (e.g. multi-day economy and progression simulations to catch soft-locks or exploits), and regression verification before milestones ship.
+"""
+
+# ===========================================================================
+# EPHEMERAL TASK WORKERS (Isolated git worktree per GitHub Issue)
+# ===========================================================================
+
 [agents.claude]
-display_name = "Claude Dev"
+display_name = "Claude Dev Worker"
 backend = "claude"
 long_lived = false
+active = true
 role = "worker"
 use_worktree = true
 permission_mode = "auto"
-color = "bold dark_orange"
+color = "bold orange3"
 
 [agents.agy]
-display_name = "Antigravity Dev"
+display_name = "Antigravity Dev Worker"
 backend = "agy"
 long_lived = false
+active = true
 role = "worker"
 use_worktree = true
 permission_mode = "auto"
 color = "bold medium_purple1"
-
-# ---------------------------------------------------------------------------
-# Examples: uncomment (or press `a` in Agent Board TUI) to add more long-lived roles
-# ---------------------------------------------------------------------------
-# [agents.designer]
-# display_name = "Game Designer (Neon)"
-# backend = "agy"
-# model = "gemini-4-neon-high"
-# long_lived = true
-# role = "architect"
-# use_worktree = false
-# color = "bold magenta"
-# system_prompt = "Own game loop, progression balance, economy tuning, and design docs."
-#
-# [agents.reviewer]
-# display_name = "QA & Code Reviewer (Claude)"
-# backend = "claude"
-# long_lived = true
-# role = "reviewer"
-# use_worktree = false
-# color = "bold green"
-# system_prompt = "Review branches/worktrees for bugs, regressions, performance issues, and missing tests."
