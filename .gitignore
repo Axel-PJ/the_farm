@@ -1,0 +1,15 @@
+# Agent Board local state & worktrees
+.agent-board/
+.agent-worktrees/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Environment
+.env
+.env.local
