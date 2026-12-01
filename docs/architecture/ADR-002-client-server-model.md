@@ -17,7 +17,7 @@
 ## Launch Modes
 1. **Integrated (solo):** server in-process, in-memory `ITransport` (same code path as multiplayer, no socket).
 2. **Host-from-save:** integrated server plus an ENet listener.
-3. **Dedicated:** headless Godot export (`Farm.Dedicated`) hosting `Farm.Server`, on a common save.
+3. **Dedicated:** plain .NET console app (`Farm.Dedicated`) hosting `Farm.Server` on a common save. M1 connects by **direct IP/LAN** only; relay/Steam deferred behind `ITransport`.
 
 ## Simulation & Replication
 - `Farm.Sim` runs on a **fixed tick** with no scene-tree dependency. Target 20 Hz (tune in Spike 0).

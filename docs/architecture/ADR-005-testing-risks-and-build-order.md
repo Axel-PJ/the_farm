@@ -8,7 +8,7 @@
 - **Offline/sleep tests:** fast-forward N hours; assert calendar frozen, bills stop at target, Ledger correct, same result as a real-time run within tolerance.
 - **Net tests:** in-memory transport with simulated latency/loss; 4 fake clients; prediction/reconcile; resync.
 - **Soak:** headless server, 4 bot clients, 30 sim-minutes; no leaks, tick time < 25 ms.
-- **CI:** build sim + tests on Linux; headless export smoke test (Windows + Linux) per PR to `main`.
+- **CI:** build sim + tests on Linux; dedicated-server build smoke test (Windows + Linux) per PR to `main`.
 
 ## Review Gates (tech-lead)
 Reject PRs that: reference Godot from the sim; mutate world state outside a system/command; add content in code; add non-versioned save fields.
