@@ -114,7 +114,7 @@ Built on what's already in the client: a global `CanvasModulate` tint plus `Poin
 4. ~~Strict mana-cyan reservation~~ **APPROVED for now (director, 2026-12-02)** after reviewing `palette-v0.1.png`. Palette v0.1 and the cyan-only-for-mana rule stand; revisit after the first in-engine pass.
 5. ~~Luna-Weaver aura colour~~ **LOCKED (director, 2026-12-02): moonlight silver-lavender** (`#d6dcf5`, cosmetic only).
 6. ~~Bonsai Treant presentation~~ **LOCKED (director, 2026-12-02): pot when idle.** Walks free while working, and settles into a tiny pot for idle/sleep.
-7. **Outline style:** selective dark outline (recommended, readable at night) vs no outlines (softer, painterly, riskier at night).
+7. ~~Outline style~~ **LOCKED (director, 2026-12-02): Core Keeper-style.** Characters, creatures, items and props get a **full 1px dark ink outline** (`#211c2b`, see `outline-compare-v0.1.png`, right column). Ground tiles and terrain have **no outlines**, so sprites pop off the floor. Interior shading stays soft; the outline carries night readability.
 
 ## 10. Not in this doc (follow-ups)
 - Audio direction (`docs/art/AUDIO.md`): day/night music beds, creature foley, UI sounds.
