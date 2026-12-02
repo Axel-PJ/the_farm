@@ -50,7 +50,17 @@ Steps 3 and 4 can run in parallel after 2; 5 needs 1; 6 needs 5; 7 needs 1.
 | Build jobs starve the board | Build jobs use the same priority/eligibility rules; sites are capped per M2 scope. |
 | Evolution counters drift offline | Counters only advance in ticks that advance the calendar (`TimeFlags`). |
 
-## Open Items (need design/PM input)
-- Where wood/stone/metal come from before M3 biomes (blocks construction and tool upgrades; PM already flagged this).
-- Merchant presence/visit schedule (still open from M1).
-- Compost use (fertilizer: `+1 quality` vs `-1 growth day`) needs a pick before step 7.
+## Additions from the M2 content spec (PR #32)
+| Area | Decision |
+|---|---|
+| Resource nodes | New `resource_node` structure (wood/stone/copper/iron) in chunk entity data: `{ def, hp, regen_at_tick? }`. Chopping/mining is an atomic command gated by tool tier; trees do not regenerate (player replants saplings), rock nodes regenerate on a **deterministic tick timer** (no RNG, saved). Placed by worldgen at the Meadow rim. |
+| Crop environments | `crops.json` `environments[]` (outdoor/indoor); `frost_mint` is indoor-only, so planting validates the tile's `indoor` flag. |
+| Compost | Tile gets a `fertilized` bit (cleared on harvest); applying compost is an atomic command; growth takes `-1 day` (min 1). Fits chunk v3 beside `indoor`. |
+| Landmarks | `landmark_*` ruins are pre-placed **construction sites** with a gold **charter fee** taken from the treasury at placement of the first delivery (atomic with the site start). Completion fires an `NpcSettled` unlock that flips tech flags (Market, Smithy, Botanical), reusing `Tech`. |
+| Merchant | The Market landmark gates the permanent stall, contract pools and the daily `stone`/`copper_bar` batch (same merchant stock path). |
+| New work types | `smelt`, `brew`, `weave`, `build` are plain data on stations/species; no new engine code. |
+
+## Open Items
+- ~~Material sources, compost rule~~ resolved by `M2-content-and-materials.md`.
+- Merchant presence/visit schedule (the Market landmark makes it a permanent stall; confirm no visit schedule is needed).
+- Iron ore needs a Copper Pickaxe, which needs a Smithy, which needs copper ore: fine, but QA should test the soft-lock path (stone/copper batch from the Market is the safety net, so the Market must not depend on the Smithy).
