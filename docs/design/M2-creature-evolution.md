@@ -1,7 +1,7 @@
 # M2 Draft — Creature Evolution (Age + Condition) & Golem Upgrades
 
 > Status: **LOCKED, ready to merge** (Julian / `designer-opus`). Numbers in §3–4 are playtest-tunable defaults. Locked with director in DM: player-triggered, shared Grove Shrine + hand-crafted treat, new job + stat boost, 3 stages, Golems upgrade via parts.
-> Anchors: GDD §2 "Worker Identity" (Age + Condition growth, no XP grind), `M1-content-and-creatures.md` (`stages` hook), `M2-seasonal-calendar.md` (season turn, `compost`).
+> Aligned with [VISION-AND-ROADMAP.md](./VISION-AND-ROADMAP.md) §2.5–2.6 (Treant branching, Botanical Hall). Anchors: GDD §2 "Worker Identity" (Age + Condition growth, no XP grind), `M1-content-and-creatures.md` (`stages` hook), `M2-seasonal-calendar.md` (season turn, `compost`).
 
 ## 1. Core Rules (Locked)
 - **Organics have 3 stages.** Becoming *eligible* is automatic; *evolving* is always **player-triggered** — you can keep a creature small forever if you like it.
@@ -23,19 +23,32 @@
 ## 3. Stage Tables (draft numbers — tune in playtest)
 | Species | Stage 1 (M1) | Stage 2 | Stage 3 | Treant/Moth treat |
 |---|---|---|---|---|
-| Treant | `sproutling` | `sapling` (min 1 season) | `elder_treant` (min 2 more seasons) | **Rich Mulch** = 2 `compost` + 1 `flour` (Mill, hands-on) |
+| Treant | `sproutling` | `sapling` (min 1 season) | **branches** (min 2 more seasons): `elder_oak_treant` (meadow/outdoor) or `bonsai_treant` (indoor/greenhouse) — see §3.1 | **Rich Mulch** = 2 `compost` + 1 `flour` (Mill, hands-on) |
 | Lantern-Moth | `mothling` | `lantern_moth` (min 1 season) | `luna_weaver` (min 2 more seasons) | **Moon Nectar** = 1 `sunberry_jam` + 1 `mana_bloom` (Press, hands-on) |
 
 What each stage adds:
 - **Sapling:** + `mill` (0.8) · `carry` 4 → 6
-- **Elder Treant:** + `haul_heavy` (moves large/bulk items, M2 logistics) · `work_speed` 1.2 → 1.4 · `carry` 6 → 8
+- **Elder Oak Treant (meadow):** + `haul_heavy` (moves large/bulk items, M2 logistics) · `work_speed` 1.2 → 1.4 · `carry` 6 → 8
+- **Bonsai Treant (indoor/greenhouse):** + `prune` (greenhouse crop quality, M2 Greenhouse) · `tend` 1.25 → 1.5 · `environments` += `indoor` · stays small (`carry` 6)
 - **Lantern-Moth:** + `brew` (M2 station) · `move_speed` 3.8 → 4.3
 - **Luna Weaver:** + `weave` (M2 cloth/textile chain) · `work_speed` 1.2 → 1.4. Also gives off a soft light aura at night (**purely cosmetic**).
 - Stage-3 treats cost more: ×2 of the stage-2 recipe plus 1 seasonal ingredient (TBD with the M2 crop list).
 
+### 3.1 Treant Branching (Stage 3)
+- **Rule:** the branch is decided by **where the Sapling spent most of its hours in the eligibility season**, counting both work and sleep ticks per `environment` (`outdoor` meadow vs. `indoor`/greenhouse). The majority wins, and a tie goes to `outdoor`.
+- **Readable, not hidden:** the eligibility sparkle is tinted by the leading branch (green leaf = Oak, pink blossom = Bonsai), and the Season Turned card says "Moss is growing toward Bonsai." To steer it, move its habitat or job zone next season.
+- **M2 ships 2 branches** (Meadow Elder Oak, Greenhouse Bonsai). Cave (Fungal/Crystal), Woods (Hollow-Bark) and Peaks (Ashwood/Frost-Pine) arrive with the M3+ biomes and reuse the same rule with `biome` added as a key.
+- Lantern-Moth stays **linear** (Mothling → Lantern-Moth → Luna-Weaver).
+- Data: stage 3 becomes `branches[]`: `{ id, when: { environment | biome }, add_capabilities{}, stat_mods{}, sprite }`, and the worker tracks `env_ticks_this_season{}`.
+
+### 3.2 Botanist & Botanical Hall
+- The **Grove Shrine** is where the ritual happens. The **Botanist** (Botanical Hall, VISION §2.5) is the guide and does not gate evolution.
+- She fills in **Almanac evolution pages** (what each stage and branch needs), shows a creature's **branch preview** a season early, and sells Greenhouse and rare-habitat blueprints.
+- Evolution works before the Hall is rebuilt; it's just less explained. That keeps it from becoming a hard progression gate.
+
 Design notes:
 - Rich Mulch is the reason `compost` exists: it turns withered crops into progression.
-- The 3-season path to Elder means the first Elder shows up around Year 1 winter, which fits "winter = indoor crafting & payoffs".
+- The 3-season path to stage 3 means the first Elder Oak or Bonsai shows up around Year 1 winter, which fits "winter = indoor crafting & payoffs".
 
 ## 4. Golem Upgrades (constructs don't age)
 - Golems **don't evolve**. Instead you fit **crafted parts at the same Grove Shrine** (one place for creature growth).
@@ -44,7 +57,7 @@ Design notes:
   - **Moss Treads:** `move_speed` 2.2 → 2.6
   - **Rune Tank:** tank 8 → 12, `burn_per_hour` 0.5 → 0.4
 - No age or feeding conditions: it's purely an economic choice (spend gold/materials on parts vs. buying another Golem).
-- Recipes depend on M2 materials (ore/brass), TBD with the cave content.
+- Part blueprints come from **The Smithy** (Blacksmith NPC, VISION §2.5). Recipes depend on M2 materials (ore/brass), TBD with the cave content.
 
 ## 5. Data (for tech-lead)
 - `creatures.json` → `stages[]`: `{ id, min_age_seasons, fed_ratio, habitat_ratio, treat_item, add_capabilities{}, stat_mods{}, sprite }`.

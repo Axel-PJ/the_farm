@@ -67,5 +67,5 @@
 ## 4. Queued Next Design Deep-Dives
 - [ ] **Buildings, Greenhouses & Tools (M2):** Confirm starter interior trio (Farmhouse, Greenhouse, Workshop), Blueprint Site vs. instant placement, and tool tier AOE/progression.
 - [ ] **World Tech/Art Vibe & Biome Lore:** Flesh out visual tone with `art-ux` and detail the 4–5 biomes + Character NPC arcs.
-- [ ] **M2 Evolution Data Spec:** Exact `SeasonChanged` condition rules and branching schema for `tech-lead`.
+- [x] **M2 Evolution Data Spec:** Done in [M2-creature-evolution.md](./M2-creature-evolution.md): `SeasonChanged` eligibility, Grove Shrine ritual, Treant branch-by-environment rule, `branches[]` schema.
 - [ ] **Game Title:** Working title remains `the_farm` until ready to brainstorm.
