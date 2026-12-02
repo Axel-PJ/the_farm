@@ -1,4 +1,5 @@
 using enet;
+using Farm.Protocol;
 using static enet.ENet;
 
 namespace Farm.Server;
@@ -13,7 +14,10 @@ public sealed unsafe class EnetServerTransport : IServerTransport
     public const byte ReliableChannel = 0, UnreliableChannel = 1;
 
     private ENetHost* _host;
-    private readonly Dictionary<uint, nint> _peers = new();
+    // PeerIds are monotonic and never reused: ENet recycles peer *slots*, so a slot index must never be an identity.
+    private readonly Dictionary<PeerId, nint> _peers = new();
+    private readonly Dictionary<uint, PeerId> _slotToId = new();
+    private ulong _nextPeerId = 1;
     private static int s_initCount;
 
     public event Action<PeerId>? PeerConnected;
@@ -37,23 +41,29 @@ public sealed unsafe class EnetServerTransport : IServerTransport
         int result = enet_host_service(_host, &evt, (uint)timeoutMs);
         while (result > 0)
         {
-            var id = new PeerId(evt.peer->incomingPeerID);
+            var slot = (uint)evt.peer->incomingPeerID;
             switch (evt.type)
             {
                 case ENetEventType.ENET_EVENT_TYPE_CONNECT:
-                    _peers[id.Value] = (nint)evt.peer;
+                {
+                    var id = new PeerId(_nextPeerId++);
+                    _peers[id] = (nint)evt.peer;
+                    _slotToId[slot] = id;
                     PeerConnected?.Invoke(id);
                     break;
+                }
                 case ENetEventType.ENET_EVENT_TYPE_DISCONNECT:
-                    _peers.Remove(id.Value);
-                    PeerDisconnected?.Invoke(id);
+                    // Already removed (and PeerDisconnected raised) if we initiated the drop.
+                    if (_slotToId.Remove(slot, out var gone) && _peers.Remove(gone)) PeerDisconnected?.Invoke(gone);
                     break;
                 case ENetEventType.ENET_EVENT_TYPE_RECEIVE:
+                {
                     var data = new ReadOnlySpan<byte>(evt.packet->data, (int)evt.packet->dataLength).ToArray();
                     bool reliable = evt.channelID == ReliableChannel;
                     enet_packet_destroy(evt.packet);
-                    PacketReceived?.Invoke(id, data, reliable);
+                    if (_slotToId.TryGetValue(slot, out var rid)) PacketReceived?.Invoke(rid, data, reliable);
                     break;
+                }
             }
             result = enet_host_check_events(_host, &evt);
         }
@@ -61,7 +71,7 @@ public sealed unsafe class EnetServerTransport : IServerTransport
 
     public void Send(PeerId peer, byte[] payload, bool reliable)
     {
-        if (!_peers.TryGetValue(peer.Value, out var p)) return;
+        if (!_peers.TryGetValue(peer, out var p)) return;
         fixed (byte* ptr = payload)
         {
             var packet = enet_packet_create(ptr, (nuint)payload.Length,
@@ -72,9 +82,12 @@ public sealed unsafe class EnetServerTransport : IServerTransport
 
     public void Disconnect(PeerId peer)
     {
-        if (!_peers.TryGetValue(peer.Value, out var p)) return;
+        if (!_peers.TryGetValue(peer, out var p)) return;
+        var slot = (uint)((ENetPeer*)p)->incomingPeerID;
+        enet_host_flush(_host); // let a just-queued Reject reach the peer before the hard drop
         enet_peer_disconnect_now((ENetPeer*)p, 0);
-        _peers.Remove(peer.Value);
+        _peers.Remove(peer);
+        _slotToId.Remove(slot);
         PeerDisconnected?.Invoke(peer);
     }
 

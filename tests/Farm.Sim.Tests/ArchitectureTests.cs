@@ -28,6 +28,29 @@ public class ArchitectureTests
     }
 
     [Fact]
+    public void TransportInterfaces_LiveInProtocol_NotServer()
+    {
+        Assert.Equal(typeof(Farm.Protocol.Hello).Assembly, typeof(Farm.Protocol.IServerTransport).Assembly);
+        Assert.Equal(typeof(Farm.Protocol.Hello).Assembly, typeof(Farm.Protocol.IClientTransport).Assembly);
+        Assert.Equal(typeof(Farm.Protocol.Hello).Assembly, typeof(Farm.Protocol.PeerId).Assembly);
+    }
+
+    [Fact]
+    public void NetLayer_UsesNoGodotMultiplayerApi()
+    {
+        var banned = new[] { "MultiplayerAPI", "[Rpc", "MultiplayerPeer", "using Godot" };
+        foreach (var proj in new[] { "Farm.Protocol", "Farm.Server", "Farm.Dedicated" })
+        {
+            var dir = Path.Combine(TestPaths.RepoRoot, "src", proj);
+            var offenders = Directory.EnumerateFiles(dir, "*.cs", SearchOption.AllDirectories)
+                .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
+                .Where(f => banned.Any(b => File.ReadAllText(f).Contains(b, StringComparison.Ordinal)))
+                .ToArray();
+            Assert.Empty(offenders);
+        }
+    }
+
+    [Fact]
     public void Hello_RoundTripsThroughMessagePack()
     {
         var bytes = new Farm.Protocol.Hello { DisplayName = "tester", ContentHash = "abc" }.Serialize();

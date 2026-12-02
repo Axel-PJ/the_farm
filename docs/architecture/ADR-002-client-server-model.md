@@ -41,6 +41,9 @@
 - Display name is separate from the ID and freely changeable.
 - **Server password** (optional) protects dedicated and hosted servers against slot-claiming.
 
+- **Transport security (M1):** the handshake `ClientSecret` and server password travel **unencrypted** over ENet. Acceptable for LAN/friends play; relay and encryption are deferred behind `ITransport`.
+- **Movement (Step 5):** positions are fixed-point sub-tile ints (`WorldConstants.SubTile` = 16 units/tile). Clients send a per-tick `MoveInput {seq, dirX, dirY}`; the server consumes one per tick, normalises, integrates at `max_speed` (default 5 tiles/s) and clamps to the world. No per-move ack: the last processed `seq` rides in the player's snapshot for client prediction/reconcile. No tile collision yet.
+
 ## Time, Sleep & Offline
 - Server owns the world clock. Co-op sleep % (`playersSleepingPercentage`) is a server rule that fast-forwards time.
 - **Offline sim** = the same tick loop with 0 clients at a configurable rate. Modes:
@@ -76,5 +79,5 @@
   - Pathfinding budget: **≤ 2 ms per tick**, amortised (queue path requests, resume next tick). Not yet measured under load — first real number comes with workers (M1 later steps).
   - Wire reliability is channel-based: channel 0 reliable ordered, channel 1 unreliable.
 - Wire vs save format boundaries (MessagePack on the wire; JSON/binary on disk) — revisit if saves get large.
-- Duplicate-ID policy (reject new vs kick old).
+- ~~Duplicate-ID policy (reject new vs kick old).~~ — **resolved (Step 5): reject the newcomer**; the existing session is untouched.
 - Workstation + Bill + Worker data schema → [ADR-003](./ADR-003-workstation-bill-worker-schema.md). Tick order, jobs and offline details → [ADR-004](./ADR-004-simulation-and-logistics.md).
