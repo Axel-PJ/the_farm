@@ -68,6 +68,7 @@ Each species has **one signature feature that never changes** across stages and 
 - **Treant stage 3 branches split the *top third* of the silhouette** while the leaf-ears stay:
   - **Elder Oak (meadow):** broad, *horizontal* crown wider than its body (32 wide), heavier trunk legs, acorn details. It reads as "big, strong hauler".
   - **Bonsai (greenhouse):** stays *small* (16×24), with an asymmetric sculpted canopy of 2–3 cloud-pads, **pink blossom** accents and a tidy, deliberate look. It reads as "precise tender". It stays compact so it's clearly a different direction, not a smaller Oak.
+  - **Bonsai idle pot (locked):** when idle or asleep it roots into a small terracotta pot (soil/bark + accent-red ramps, ~10×6 px, under its feet). The pot appears **only in idle/sleep frames** and is never carried while walking or working, so walk/work cycles stay prop-free. A 2–3 frame "hop in / hop out" transition.
   - The eligibility sparkle tint matches the branch (green leaf = Oak, pink blossom = Bonsai), per M2-creature-evolution §3.1.
   - Future M3 branches follow the same rule: same ears, new crown (Fungal = cap, Crystal = facets in the biome's colour *but never mana cyan unless it's mana-themed*, Hollow-Bark = hollow trunk, Ashwood/Frost-Pine = conifer spike).
 - **Lantern-Moth line:** Mothling (wings folded, mostly fuzz ball) → Lantern-Moth (cream-amber wings, vest fluff) → **Luna-Weaver** (long trailing tail wings, crescent markings, **silver-lavender moonlight aura** at night, cosmetic only). Its amber antenna tips stay, so it still reads as "a moth".
@@ -112,7 +113,7 @@ Built on what's already in the client: a global `CanvasModulate` tint plus `Poin
 3. ~~Night darkness~~ **LOCKED (director, 2026-12-02): in-between.** The night floor is ~25%, so lanterns make an area clearly nicer and more readable. Nights are purely visual, with no gameplay penalty, and the HUD and worker bubbles are never tinted.
 4. ~~Strict mana-cyan reservation~~ **APPROVED for now (director, 2026-12-02)** after reviewing `palette-v0.1.png`. Palette v0.1 and the cyan-only-for-mana rule stand; revisit after the first in-engine pass.
 5. ~~Luna-Weaver aura colour~~ **LOCKED (director, 2026-12-02): moonlight silver-lavender** (`#d6dcf5`, cosmetic only).
-6. **Bonsai Treant presentation:** a free-walking small Treant (recommended) vs one that carries/sits in a tiny pot when idle (cuter, but adds a prop to every frame).
+6. ~~Bonsai Treant presentation~~ **LOCKED (director, 2026-12-02): pot when idle.** Walks free while working, and settles into a tiny pot for idle/sleep.
 7. **Outline style:** selective dark outline (recommended, readable at night) vs no outlines (softer, painterly, riskier at night).
 
 ## 10. Not in this doc (follow-ups)
