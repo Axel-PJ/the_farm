@@ -113,7 +113,7 @@ public class ContentLoaderTests
         Assert.Equal(16, db.Recipes.Count);     // M1 (4) + M2 (12 recipes)
         Assert.Equal(2, db.Habitats.Count);
         Assert.Equal(2, db.LureRules.Count);
-        Assert.Equal(3, db.Contracts.Count);
+        Assert.Equal(12, db.Contracts.Count);   // 3 original + 9 seasonal pool contracts
         Assert.Empty(db.Warnings);
         Assert.Equal(64, db.Hash.Length);
     }
@@ -309,6 +309,33 @@ public class ContentLoaderTests
     public void MerchantEntry_NeedsExactlyOneKind() =>
         Assert.Contains(Fails(With(ContentLoader.MerchantFile, "{\"item\":\"wheat\",\"price\":3}", "{\"item\":\"wheat\",\"tech\":\"x\",\"price\":3}")).Issues,
             i => i.Message.Contains("exactly one of"));
+
+    // ---- seasonal merchant schema (visit schedule, price mods, tech-gated stock, contract pools) ----
+
+    [Fact]
+    public void ShippedSeasonalMerchant_LoadsWithExpectedShape()
+    {
+        var db = ContentLoader.LoadDirectory(TestPaths.ContentDir, strict: true);
+        Assert.Equal(3, db.Merchant.VisitEveryDays);
+        Assert.Equal(new[] { 6, 20 }, db.Merchant.VisitHours.ToArray());
+        Assert.Equal(2, db.Merchant.SeasonPriceMods.Count);
+        Assert.Equal(4, db.Merchant.ContractPools.Count);
+        Assert.Equal(3, db.Merchant.ContractPools["winter"].Count);
+        Assert.Equal("market_built", db.Merchant.Sells.Single(s => s.Item == "stone").RequiresTech);
+    }
+
+    [Theory]
+    [InlineData("\"visit_every_days\":0,\"sells\":[", "visit_every_days must be >= 1.")]
+    [InlineData("\"visit_hours\":[20,6],\"sells\":[", "visit_hours must be [start, end) within 0..24.")]
+    [InlineData("\"season_price_mods\":[{\"tag\":\"crop\",\"mult\":0}],\"sells\":[", "mult must be > 0.")]
+    [InlineData("\"season_price_mods\":[{\"tag\":\"crop\",\"mult\":1,\"seasons\":[\"monsoon\"]}],\"sells\":[", "unknown season 'monsoon'.")]
+    [InlineData("\"contract_pools\":{\"monsoon\":[\"c1\"]},\"sells\":[", "unknown season 'monsoon'.")]
+    [InlineData("\"contract_pools\":{\"spring\":[\"nope\"]},\"sells\":[", "unknown contract 'nope'.")]
+    public void SeasonalMerchantRules_RejectBadValues(string insert, string expected)
+    {
+        var ex = Fails(With(ContentLoader.MerchantFile, "\"sells\":[", insert));
+        Assert.Contains(ex.Issues, i => i.File == ContentLoader.MerchantFile && i.Message.Contains(expected));
+    }
 
     // ---- parse errors & unknown fields ----
 
