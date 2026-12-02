@@ -16,3 +16,16 @@ agent-board labels init
 # Launch the interactive terminal board
 agent-board
 ```
+
+## Development
+
+Pinned toolchain: .NET SDK 10.0.404 (`global.json`), Godot 4.7.2 .NET (see [ADR-001](docs/architecture/ADR-001-engine-and-language.md)).
+
+```
+dotnet build                    # whole solution (TheFarm.slnx)
+dotnet test                     # Farm.Sim.Tests
+dotnet run --project src/Farm.Dedicated -- --port 7777   # dedicated server
+GODOT=/path/to/godot-mono tools/godot-interop.sh          # Godot client <-> dedicated ENet check
+```
+
+Layout: `src/Farm.Sim` (pure sim), `src/Farm.Protocol` (MessagePack messages), `src/Farm.Server` (server host, ENet transport), `src/Farm.Client` (Godot project), `src/Farm.Dedicated` (console host), `tests/`, `content/` (JSON defs). `Farm.Sim`, `Farm.Protocol` and `Farm.Server` must never reference Godot (enforced by `ArchitectureTests`).

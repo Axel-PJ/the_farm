@@ -1,0 +1,10 @@
+; Engine configuration file. Godot 4.7.2 .NET (pinned; see global.json / ADR-001).
+config_version=5
+
+[application]
+config/name="The Farm"
+run/main_scene="res://Main.tscn"
+config/features=PackedStringArray("4.7", "C#")
+
+[dotnet]
+project/assembly_name="Farm.Client"

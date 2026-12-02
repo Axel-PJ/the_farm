@@ -1,6 +1,6 @@
 # ADR-001 — Engine & Language
 
-> **Status:** Accepted (pending Spike 0 verification) · **Owner:** `tech-lead`
+> **Status:** Accepted · Spike 0 verified (see below) · **Owner:** `tech-lead`
 
 ## Decisions
 | Area | Decision |
@@ -38,15 +38,32 @@ content/             # JSON defs
 - Version churn → pin Godot + .NET in repo (`global.json`, CI).
 - Crops, items and tiles are **sim data, not Nodes**; render by chunk (many entities hurt Godot node counts).
 
-## To Verify in Spike 0
-- Plain .NET console dedicated server runs on Windows + Linux with a non-Godot ENet library, and interoperates with the Godot client's ENet. If not, fall back to a headless Godot export (Windows + Linux).
-- macOS client export works.
+## Pinned Versions (Spike 0, 2026-12-02)
+| Component | Version | Where pinned |
+|---|---|---|
+| Godot (.NET build) | **4.7.2-stable** | `src/Farm.Client/Farm.Client.csproj` (`Godot.NET.Sdk/4.7.2`), `.github/workflows/ci.yml` (`GODOT_VERSION`) |
+| .NET SDK | **10.0.404** (LTS), `rollForward: latestPatch` | `global.json` |
+| Target framework | **net10.0** for every project (client included) | `*.csproj` |
+| MessagePack-CSharp | 3.1.12 | `Farm.Protocol.csproj` |
+| ENet (server) | **xENet 1.3.4** (MIT, pure managed port of upstream ENet 1.3.x) | `Farm.Server.csproj` |
+
+Upgrade only deliberately between milestones, updating all rows together.
+
+## Spike 0 Results
+- **Plain .NET dedicated server: PASS (no Godot fallback needed).** `Farm.Dedicated` is a console app on `Farm.Server`; a headless Godot 4.7.2 client using Godot's own `ENetConnection` connected, sent a MessagePack `Hello` (reliable, channel 0) and received the echo. Re-run with `tools/godot-interop.sh`; CI runs it on every PR.
+- **ENet library choice matters.** `ENet-CSharp` (nxrighthere fork, 2.4.8) is **not wire-compatible** with Godot's ENet: in both directions the handshake never completes. `ENet.Managed` 4.2.6 fails to load on current glibc (`libdl.so`) and is unmaintained. **xENet** is a faithful port of upstream ENet, needs no native binaries (so Windows/Linux/macOS are identical) and interoperates with Godot. Server code must not use ENet-CSharp.
+- **Windows:** `dotnet publish -r win-x64` of `Farm.Dedicated` builds and smoke-runs in CI (`windows-latest`). Not hand-tested against a Windows Godot client; the managed library has no platform-specific code.
+- **Channel convention:** channel 0 = reliable ordered, channel 1 = unreliable (xENet's `Packet` flags are not exposed on receive, so reliability is derived from the channel).
+- **Godot client csproj** targets `net10.0` and builds with `dotnet build` and `godot --build-solutions`.
+
+## Still To Verify (not blocking M1 Step 2)
+- macOS client export (needs a Mac runner or hardware; secondary platform).
 - Godot .NET web export is unsupported (acceptable: no web target).
-- Chosen Godot/.NET version recorded here once pinned.
+- Real Windows client ↔ Linux dedicated session, and bandwidth/latency behaviour over WAN (M1 is direct IP/LAN).
 
 ## Studio Director Decisions
 1. **M1 hosting = direct IP/LAN only.** Relay/Steam deferred behind `ITransport`.
-2. **Dedicated server = plain .NET console app** hosting `Farm.Server` (no Godot). Fallback to a headless Godot export only if Spike 0 shows a non-Godot ENet library (e.g. ENet-CSharp) is not viable. The client still uses Godot's ENet through an `ITransport` adapter.
+2. **Dedicated server = plain .NET console app** hosting `Farm.Server` (no Godot). Spike 0 confirmed this is viable using xENet; the headless Godot fallback is **not** needed. The client still uses Godot's ENet through an `ITransport` adapter.
 
 ## Out of Scope Here
 Networking → ADR-002. Data schema → ADR-003.

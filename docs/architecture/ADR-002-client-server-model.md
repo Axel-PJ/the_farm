@@ -1,6 +1,6 @@
 # ADR-002 — Authoritative Client/Server Model
 
-> **Status:** Accepted (pending Spike 0 verification) · **Owner:** `tech-lead`
+> **Status:** Accepted · Spike 0 verified · **Owner:** `tech-lead`
 > Depends on [ADR-001](./ADR-001-engine-and-language.md).
 
 ## Decisions
@@ -8,7 +8,7 @@
 |---|---|
 | Topology | One server codebase (`Farm.Server`), three launch modes (below). |
 | Authority | Server owns **all** game state. Clients send *intents*; the server validates and applies. |
-| Transport | Custom **`ITransport`** abstraction. **ENet** implementation for network, **in-memory** implementation for solo. No Godot `MultiplayerAPI` RPCs (node-bound, string-named, requires a scene tree). |
+| Transport | Custom **`ITransport`** abstraction. **ENet** implementation for network (server: xENet; client: Godot's `ENetConnection`; see ADR-001 Spike 0), **in-memory** implementation for solo. No Godot `MultiplayerAPI` RPCs (node-bound, string-named, requires a scene tree). |
 | Serialization | **MessagePack** for all `Farm.Protocol` messages. |
 | Player cap | 4 players. |
 | World size (M1) | **256×256 tiles**, stored as **sparse 16×16 chunks** so the world can grow later without a rewrite. |
@@ -70,7 +70,11 @@
 - Server validates every intent (range, ownership, resources). No trust in client state. Full anti-cheat is out of scope.
 
 ## Open Items
-- Tick rate, snapshot rate, and per-tick pathfinding budget (tune in Spike 0).
+- ~~Tick rate, snapshot rate, per-tick pathfinding budget~~ — **resolved (Spike 0 defaults; re-tune with real load in M1):**
+  - Sim tick **20 Hz** (`SimClock.DefaultTickRateHz`, `server.toml: tick_rate`).
+  - Reliable deltas flush **every tick** (20 Hz); unreliable player/worker snapshots every **2nd tick (10 Hz)** with client-side interpolation. Both inside the 10–20 Hz band above.
+  - Pathfinding budget: **≤ 2 ms per tick**, amortised (queue path requests, resume next tick). Not yet measured under load — first real number comes with workers (M1 later steps).
+  - Wire reliability is channel-based: channel 0 reliable ordered, channel 1 unreliable.
 - Wire vs save format boundaries (MessagePack on the wire; JSON/binary on disk) — revisit if saves get large.
 - Duplicate-ID policy (reject new vs kick old).
 - Workstation + Bill + Worker data schema → [ADR-003](./ADR-003-workstation-bill-worker-schema.md). Tick order, jobs and offline details → [ADR-004](./ADR-004-simulation-and-logistics.md).
