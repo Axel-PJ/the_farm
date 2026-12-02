@@ -1,3 +1,9 @@
 {
-  "days_per_season": 28
+  "days_per_season": 28,
+  "food_decay_per_hour": 0.06,
+  "eat_threshold": 0.3,
+  "refuel_threshold": 0.25,
+  "napping_speed_mult": 0.5,
+  "lure_dwell_hours": 1,
+  "path_requests_per_tick": 16
 }

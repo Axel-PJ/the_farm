@@ -30,6 +30,13 @@ internal static partial class ContentValidator
         ValidateMerchant(db, errors);
         if (db.Config.DaysPerSeason < 1)
             errors.Add(new(ContentLoader.ConfigFile, "days_per_season", "Must be at least 1."));
+        var cfg = db.Config;
+        if (cfg.FoodDecayPerHour < 0) errors.Add(new(ContentLoader.ConfigFile, "food_decay_per_hour", "Must be >= 0."));
+        if (cfg.EatThreshold is < 0 or > 1) errors.Add(new(ContentLoader.ConfigFile, "eat_threshold", "Must be within 0..1."));
+        if (cfg.RefuelThreshold is < 0 or > 1) errors.Add(new(ContentLoader.ConfigFile, "refuel_threshold", "Must be within 0..1."));
+        if (cfg.NappingSpeedMult is <= 0 or > 1) errors.Add(new(ContentLoader.ConfigFile, "napping_speed_mult", "Must be within (0, 1]."));
+        if (cfg.LureDwellHours < 0) errors.Add(new(ContentLoader.ConfigFile, "lure_dwell_hours", "Must be >= 0."));
+        if (cfg.PathRequestsPerTick < 1) errors.Add(new(ContentLoader.ConfigFile, "path_requests_per_tick", "Must be >= 1."));
     }
 
     private static void ValidateItem(ItemDef i, List<ContentIssue> e)

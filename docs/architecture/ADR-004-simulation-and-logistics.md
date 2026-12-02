@@ -36,6 +36,14 @@ Self-care actions pre-empt job picking, **between jobs only**: eat (food < 0.3),
 - Implementation: the offline run uses the **same systems** with `TimeFlags` (which clocks advance), not a forked code path. Time of day still advances so night-shift workers work; the **calendar (season/merchant) does not**.
 - Events during offline are appended to a `LedgerLog`. On the first player join the **Morning Town Ledger** is generated (items produced, fuel burned, projects completed, blocked-bill reasons).
 
+## Implementation Notes (Step 7, `Farm.Sim/Logistics`)
+- **Engine:** `LogisticsEngine.Install(loop)` registers one adapter per phase (NeedsUpkeep, JobAssign, WorkerMoveWork, Stations) plus `LureSystem` (Events). Coarse steps replay Needs → Assign → Work tick by tick, so fast-forward matches real time (cost scales with steps).
+- **Jobs** are ordered *stops* (walk next to target, optionally work, then act); every job persists its stops and its reservation claims in the worker's save data. The claim table is rebuilt from saved jobs on load. `CheckInvariants` verifies no double claims / leaks.
+- **Job board scan** runs every 5 ticks while workers are idle (immediately when a worker frees up); only the nearest ripe and nearest dry crop are offered per worker, keeping the board small.
+- **Bills:** only the highest-priority runnable bill per station feeds/starts runs (avoids mixed input buffers). "Inputs available" counts unreserved stockpile stock; per-path reachability is checked when the job walks (an unreachable offer backs off for 200 ticks).
+- **Napping** is eligible-but-slow (ADR-003: 50% speed); hard ineligibility mid-job only applies to an empty tank. Tunables (`food_decay_per_hour`, `eat_threshold`, `refuel_threshold`, `napping_speed_mult`, `lure_dwell_hours`, `path_requests_per_tick`) live in `content/config.json`.
+- **Not yet built:** ground items, station refuel jobs (no powered M1 station), mixed-item hauls, Morning Ledger roll-up (blocked-bill reasons are already logged to `World.Ledger`).
+
 ## Open Items
 - Final coarse-step size for fast-forward and offline runs.
 - Path cache invalidation rules when tiles change.

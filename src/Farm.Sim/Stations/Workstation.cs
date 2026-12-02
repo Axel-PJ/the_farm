@@ -9,6 +9,8 @@ public sealed class ActiveRun
 {
     public string Recipe { get; set; } = "";
     public double Progress { get; set; }
+    /// <summary>Bill that started this run (0 = hands-on); lets the Living Logistics engine resume and count runs.</summary>
+    public EntityId Bill { get; set; }
 }
 
 /// <summary>Runtime state of a placed workstation (ADR-003 "Workstation (placed)"). Stored in <see cref="Entity.Data"/>.</summary>
@@ -19,6 +21,7 @@ public sealed class WorkstationState
     public ActiveRun? Run { get; set; }
     public double Fuel { get; set; }
     public List<EntityId> Workers { get; set; } = [];
+    public List<Logistics.Bill> Bills { get; set; } = [];
 }
 
 /// <summary>Read/write bridge between a workstation <see cref="Entity"/> and its typed <see cref="WorkstationState"/>.</summary>
