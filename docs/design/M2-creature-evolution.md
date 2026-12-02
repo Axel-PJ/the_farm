@@ -1,6 +1,6 @@
 # M2 Draft — Creature Evolution (Age + Condition) & Golem Upgrades
 
-> Status: **DRAFT** (Julian / `designer-opus`). Locked with director in DM: player-triggered, shared Grove Shrine + hand-crafted treat, new job + stat boost, 3 stages, Golems upgrade via parts.
+> Status: **LOCKED, ready to merge** (Julian / `designer-opus`). Numbers in §3–4 are playtest-tunable defaults. Locked with director in DM: player-triggered, shared Grove Shrine + hand-crafted treat, new job + stat boost, 3 stages, Golems upgrade via parts.
 > Anchors: GDD §2 "Worker Identity" (Age + Condition growth, no XP grind), `M1-content-and-creatures.md` (`stages` hook), `M2-seasonal-calendar.md` (season turn, `compost`).
 
 ## 1. Core Rules (Locked)
@@ -30,7 +30,7 @@ What each stage adds:
 - **Sapling:** + `mill` (0.8) · `carry` 4 → 6
 - **Elder Treant:** + `haul_heavy` (moves large/bulk items, M2 logistics) · `work_speed` 1.2 → 1.4 · `carry` 6 → 8
 - **Lantern-Moth:** + `brew` (M2 station) · `move_speed` 3.8 → 4.3
-- **Luna Weaver:** + `weave` (M2 cloth/textile chain) · `work_speed` 1.2 → 1.4. Also gives off a soft light aura at night (cosmetic + lure flavor).
+- **Luna Weaver:** + `weave` (M2 cloth/textile chain) · `work_speed` 1.2 → 1.4. Also gives off a soft light aura at night (**purely cosmetic**).
 - Stage-3 treats cost more: ×2 of the stage-2 recipe plus 1 seasonal ingredient (TBD with the M2 crop list).
 
 Design notes:
@@ -56,4 +56,4 @@ Design notes:
 ## 6. Open Questions
 1. ~~Shrine unlock?~~ **Locked:** it's a pre-placed forest-hub landmark that exists from day 1 (needs a world-gen/map anchor in M2).
 2. ~~Upkeep growth on evolve?~~ **Locked: no.** Evolution is pure reward, and upkeep stays the same at every stage.
-3. Is the Luna Weaver's night light aura purely cosmetic, or does it give a small lure bonus for night species?
+3. ~~Luna Weaver aura?~~ **Locked: purely cosmetic.**
