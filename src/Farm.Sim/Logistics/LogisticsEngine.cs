@@ -27,6 +27,7 @@ public sealed class LogisticsEngine
     private readonly Dictionary<string, long> _failUntil = [];
     private readonly Dictionary<EntityId, PathRun> _runs = [];
     private readonly Dictionary<EntityId, long> _nextSelfCare = [];
+    private readonly Dictionary<string, double> _fuelBurned = [];
     private readonly Dictionary<EntityId, BlockReason> _loggedBlock = [];
     private World? _ready;
     private bool _justFreed;
@@ -156,6 +157,7 @@ public sealed class LogisticsEngine
         EnsureReady(world);
         Paths.Sync(world, _db);
         _pathBudget = _db.Config.PathRequestsPerTick;
+        if (Tick % WorldClock.TicksPerHour == 0) FlushFuelBurn(world);
         foreach (var e in Workers.All(world).ToList()) NeedsFor(world, e, band);
     }
 
@@ -306,8 +308,10 @@ public sealed class LogisticsEngine
         // Fuel burns while a construct is on a job; an empty tank interrupts it (claims released, load dropped).
         if (sp.Upkeep.Power is { } pw && s.Fuel is { } fuel)
         {
-            fuel = Math.Max(0, fuel - pw.BurnPerHour / WorldClock.TicksPerHour);
+            var burn = Math.Min(fuel, pw.BurnPerHour / WorldClock.TicksPerHour);
+            fuel -= burn;
             s.Fuel = fuel;
+            if (pw.Item is { } burnItem) _fuelBurned[burnItem] = _fuelBurned.GetValueOrDefault(burnItem) + burn;
             if (fuel <= 0)
             {
                 EndJob(world, e, s, failed: true); // releases claims and drops the load into the nearest stockpile
@@ -404,7 +408,7 @@ public sealed class LogisticsEngine
             left -= st.Items.Add(_db, carry.Item, put);
             Stockpiles.SetState(z, st);
         }
-        if (left > 0) world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, "item_lost", $"{left} {carry.Item} had nowhere to go."));
+        if (left > 0) world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, LedgerKinds.ItemLost, $"{left} {carry.Item} had nowhere to go.", carry.Item, left));
     }
 
     private GoalRect? TargetRect(World world, Stop stop)
@@ -466,6 +470,8 @@ public sealed class LogisticsEngine
         st = Workstations.GetState(station);
         var bill = st.Bills.FirstOrDefault(b => b.Id == job.Bill);
         if (bill is not null) { bill.Done++; Workstations.SetState(station, st); }
+        foreach (var o in _db.Recipes[stop.Item!].Outputs)
+            world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, LedgerKinds.Produced, $"{o.N} {o.Item} made at {station.Def} #{station.Id}.", o.Item, o.N));
         return Outcome.Advance;
     }
 
@@ -634,7 +640,7 @@ public sealed class LogisticsEngine
     // Bill status (Ledger)
     // =====================================================================================================
 
-    private void RefreshBills(World world)
+    private void RefreshBills(World world, bool force = false)
     {
         var snap = new Snapshot(world, _db, Reservations);
         foreach (var s in snap.Stations)
@@ -643,20 +649,54 @@ public sealed class LogisticsEngine
             foreach (var b in s.State.Bills)
             {
                 var reason = BillRules.Evaluate(snap, s, b);
-                // Only a block that survives two consecutive refreshes reaches the Ledger (reservations make brief NoInputs blips).
-                if (reason == b.Block && reason is BlockReason.NoInputs or BlockReason.OutputFull or BlockReason.NoPower
+                // Only a block that survives two consecutive refreshes reaches the Ledger (reservations make brief NoInputs blips);
+                // `force` (the sim is about to idle) trusts the current evaluation.
+                if ((force || reason == b.Block) && reason is BlockReason.NoInputs or BlockReason.OutputFull or BlockReason.NoPower or BlockReason.TargetMet
                     && _loggedBlock.GetValueOrDefault(b.Id) != reason)
                 {
                     _loggedBlock[b.Id] = reason;
-                    world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, "bill_blocked", $"{b.Recipe} at {s.Def.Id} #{s.Entity.Id}: {reason}"));
+                    var key = $"{b.Recipe} at {s.Def.Id} #{s.Entity.Id}";
+                    world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, LedgerKinds.BillBlocked, $"{key}: {reason}", key));
                 }
-                else if (reason != b.Block) _loggedBlock.Remove(b.Id);
+                else if (reason != b.Block && !force) _loggedBlock.Remove(b.Id);
                 if (reason == b.Block) continue;
                 b.Block = reason;
                 changed = true;
             }
             if (changed) Workstations.SetState(s.Entity, s.State);
         }
+    }
+
+    /// <summary>Records why every bill is currently blocked (called when an offline run idles so the Morning Town Ledger can say why).</summary>
+    public void ReportBlockedBills(World world) => RefreshBills(world, force: true);
+
+    /// <summary>Appends the fuel burned by workers since the last hour boundary as one Ledger entry per fuel item.</summary>
+    private void FlushFuelBurn(World world)
+    {
+        foreach (var (item, amount) in _fuelBurned.OrderBy(kv => kv.Key, StringComparer.Ordinal))
+            if (amount > 0)
+                world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, LedgerKinds.FuelBurned, $"{Math.Round(amount, 2)} {item} burned.", item, Math.Round(amount, 4)));
+        _fuelBurned.Clear();
+    }
+
+    /// <summary>
+    /// Whether the town still has something to do: a job or run in flight, a runnable bill, a lure pending, or crops needing
+    /// hands. Ends a <c>bills_and_projects</c> offline run when false (ADR-004: targets met, caps hit, no fuel, no inputs).
+    /// </summary>
+    public bool HasRunnableWork(World world)
+    {
+        var snap = new Snapshot(world, _db, Reservations);
+        if (Lures.HasPendingLure(world)) return true;
+        if (snap.Crew.Any(w => w.State.Job is not null) || snap.Stations.Any(st => st.State.Run is not null)) return true;
+        var hands = snap.Crew.Any(w => w.State.Activity != Activities.Arriving && w.State.Activity != Activities.IdleUnpowered);
+        if (!hands) return false;
+        if (snap.Zones.Count > 0 && snap.Stations.Any(st => st.State.Output.Total > 0)) return true; // finished goods waiting to be hauled
+        foreach (var st in snap.Stations)
+            foreach (var b in st.State.Bills)
+                if (BillRules.Evaluate(snap, st, b) == BlockReason.None) return true;
+        foreach (var (_, _, crop, def) in snap.Crops)
+            if (FarmingSystem.IsRipe(def, crop) || FarmingSystem.NeedsWater(crop)) return true;
+        return false;
     }
 
     /// <summary>Called by the lure system when a creature is spawned so its in-flight state is tracked.</summary>

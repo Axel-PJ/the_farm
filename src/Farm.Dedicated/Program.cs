@@ -5,12 +5,15 @@ using Farm.Sim;
 using Farm.Sim.Content;
 using Farm.Sim.Farming;
 using Farm.Sim.Logistics;
+using Farm.Sim.Time;
 using Farm.Sim.Save;
 
 // Dedicated server host (ADR-001/002): plain .NET console, no Godot. Hosts Farm.Server over xENet.
-// Usage: Farm.Dedicated [--port N] [--bind IPV4] [--content DIR] [--save DIR] [--password PW] [--smoke]
+// Usage: Farm.Dedicated [--port N] [--bind IPV4] [--content DIR] [--save DIR] [--password PW]
+//        [--sleep-percentage 0-100] [--offline-mode paused|bills_and_projects|slow_continuous] [--smoke]
 ushort port = 7777;
-string? bind = null, contentDir = null, savePath = null, password = null;
+string? bind = null, contentDir = null, savePath = null, password = null, offlineMode = null;
+int sleepPercentage = 50;
 bool smoke = args.Contains("--smoke");
 for (int i = 0; i < args.Length - 1; i++)
 {
@@ -21,6 +24,8 @@ for (int i = 0; i < args.Length - 1; i++)
         case "--content": contentDir = args[i + 1]; break;
         case "--save": savePath = args[i + 1]; break;
         case "--password": password = args[i + 1]; break;
+        case "--sleep-percentage": sleepPercentage = int.Parse(args[i + 1]); break;
+        case "--offline-mode": offlineMode = args[i + 1]; break;
     }
 }
 
@@ -49,10 +54,18 @@ else
 var farming = new FarmingSystem(db);
 var loop = new TickLoop(world);
 loop.AddSystem(farming);
-new LogisticsEngine(db, farming).Install(loop);
+var logistics = new LogisticsEngine(db, farming);
+logistics.Install(loop);
+
+var timeRules = new TimeRules { SleepPercentage = Math.Clamp(sleepPercentage, 0, 100) };
+if (offlineMode is not null)
+{
+    if (!TimeRules.TryParseMode(offlineMode, out var mode)) { Console.Error.WriteLine($"unknown --offline-mode '{offlineMode}'"); return 2; }
+    timeRules = timeRules with { OfflineMode = mode };
+}
 
 using var transport = new EnetServerTransport(port, bindAddress: bind);
-using var server = new GameServer(transport, loop, db, farming, new ServerOptions { Password = password }) { Log = Console.WriteLine };
+using var server = new GameServer(transport, loop, db, farming, new ServerOptions { Password = password, Time = timeRules }, logistics) { Log = Console.WriteLine };
 transport.PeerConnected += p => Console.WriteLine($"peer {p} connected");
 transport.PeerDisconnected += p => Console.WriteLine($"peer {p} disconnected");
 

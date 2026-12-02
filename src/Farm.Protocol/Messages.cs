@@ -4,8 +4,8 @@ namespace Farm.Protocol;
 
 public static class ProtocolInfo
 {
-    /// <summary>Bumped on any incompatible wire change. v2: Step 5 message set (union envelope, replication). v3: Step 6 client (entity/structure replication, station/transfer/placement intents, world clock).</summary>
-    public const int Version = 3;
+    /// <summary>Bumped on any incompatible wire change. v2: Step 5 message set (union envelope, replication). v3: Step 6 client (entity/structure replication, station/transfer/placement intents, world clock). v4: Step 8 sleep intent, time status, Morning Town Ledger.</summary>
+    public const int Version = 4;
 
     /// <summary>Channel semantics (ADR-002): reliable ordered for handshake/commands/deltas, unreliable for entity snapshots.</summary>
     public const bool ReliableDefault = true;
@@ -32,6 +32,8 @@ public static class Wire
 [Union(10, typeof(InventorySync))]
 [Union(11, typeof(MoveInput))]
 [Union(12, typeof(StructureSync))]
+[Union(13, typeof(TimeStatus))]
+[Union(14, typeof(MorningLedgerMsg))]
 [MessagePackObject]
 public abstract class NetMessage
 {
@@ -105,6 +107,7 @@ public sealed class Reject : NetMessage
 [Union(10, typeof(PlaceStationIntent))]
 [Union(11, typeof(PlaceStockpileIntent))]
 [Union(12, typeof(HireWorkerIntent))]
+[Union(13, typeof(SleepIntent))]
 [MessagePackObject]
 public abstract class Intent { }
 
@@ -127,6 +130,8 @@ public abstract class Intent { }
 [MessagePackObject] public sealed class PlaceStockpileIntent : Intent { [Key(0)] public int X { get; set; } [Key(1)] public int Y { get; set; } [Key(2)] public int W { get; set; } [Key(3)] public int H { get; set; } }
 /// <summary>Buys a worker species from the merchant (treasury cost) and spawns it next to the player.</summary>
 [MessagePackObject] public sealed class HireWorkerIntent : Intent { [Key(0)] public string Species { get; set; } = ""; }
+/// <summary>Get into / out of bed (ADR-002 "sleep on/off"). Sleeping is only possible at night; quorum is decided by the server.</summary>
+[MessagePackObject] public sealed class SleepIntent : Intent { [Key(0)] public bool Sleeping { get; set; } }
 
 /// <summary>
 /// Per-tick movement input (not an acked command). <see cref="DirX"/>/<see cref="DirY"/> are in -1..1; the server
@@ -339,4 +344,36 @@ public sealed class InventorySync : NetMessage
     [Key(1)] public List<int> Counts { get; set; } = [];
     /// <summary>Shared town treasury (coins).</summary>
     [Key(2)] public long Treasury { get; set; }
+}
+
+// ---------------------------------------------------------------- time (S→C)
+
+/// <summary>Sent whenever the sleep/skip state changes. Clients fade the screen while <see cref="Skipping"/>.</summary>
+[MessagePackObject]
+public sealed class TimeStatus : NetMessage
+{
+    /// <summary>True while the server is fast-forwarding to morning.</summary>
+    [Key(0)] public bool Skipping { get; set; }
+    [Key(1)] public int Sleeping { get; set; }
+    [Key(2)] public int Online { get; set; }
+    [Key(3)] public int Day { get; set; }
+    /// <summary>Tick within the day (0..23,999).</summary>
+    [Key(4)] public int TickOfDay { get; set; }
+}
+
+/// <summary>The Morning Town Ledger recap, sent to the first player to join after an offline period.</summary>
+[MessagePackObject]
+public sealed class MorningLedgerMsg : NetMessage
+{
+    [Key(0)] public long FromTick { get; set; }
+    [Key(1)] public long ToTick { get; set; }
+    [Key(2)] public List<string> ProducedItems { get; set; } = [];
+    [Key(3)] public List<int> ProducedCounts { get; set; } = [];
+    [Key(4)] public List<string> FuelItems { get; set; } = [];
+    [Key(5)] public List<double> FuelAmounts { get; set; } = [];
+    [Key(6)] public List<string> Lures { get; set; } = [];
+    [Key(7)] public List<string> BlockedBills { get; set; } = [];
+    [Key(8)] public List<string> BlockedReasons { get; set; } = [];
+    /// <summary>Pre-rendered text (same as <c>MorningLedger.Render()</c>) for UIs that just show a panel.</summary>
+    [Key(9)] public string Text { get; set; } = "";
 }

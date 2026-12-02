@@ -42,9 +42,15 @@ Self-care actions pre-empt job picking, **between jobs only**: eat (food < 0.3),
 - **Job board scan** runs every 5 ticks while workers are idle (immediately when a worker frees up); only the nearest ripe and nearest dry crop are offered per worker, keeping the board small.
 - **Bills:** only the highest-priority runnable bill per station feeds/starts runs (avoids mixed input buffers). "Inputs available" counts unreserved stockpile stock; per-path reachability is checked when the job walks (an unreachable offer backs off for 200 ticks).
 - **Napping** is eligible-but-slow (ADR-003: 50% speed); hard ineligibility mid-job only applies to an empty tank. Tunables (`food_decay_per_hour`, `eat_threshold`, `refuel_threshold`, `napping_speed_mult`, `lure_dwell_hours`, `path_requests_per_tick`) live in `content/config.json`.
-- **Not yet built:** ground items, station refuel jobs (no powered M1 station), mixed-item hauls, Morning Ledger roll-up (blocked-bill reasons are already logged to `World.Ledger`).
+- **Not yet built:** ground items, station refuel jobs (no powered M1 station), mixed-item hauls.
+
+## Implementation Notes (Step 8, `Farm.Sim/Time` + `Farm.Server`)
+- **`FastForward`** runs the normal systems at coarse steps (default 20 ticks, aligned to the `TickCount` grid so hour boundaries and the lure recheck land exactly where real time puts them) in bounded slices. `TimeRules.MaxTicksPerSlice` (400) caps ticks replayed per server frame, so a 10,000-tick night skip takes ~25 frames instead of stalling the server.
+- **Co-op sleep:** `SleepIntent` (night only) sets a per-session flag; when `sleeping/online ≥ sleep_percentage` at night the server fast-forwards to 06:00 with `TimeFlags.All` (the calendar advances). Waking up cancels the skip. `TimeStatus` tells clients when to fade; at morning everyone wakes.
+- **`OfflineSim`** (0 authed players): `paused` does nothing; `bills_and_projects` uses `TimeFlags.TimeOfDay` (calendar frozen) at `offline_speed_mult` of real time, until `LogisticsEngine.HasRunnableWork` is false (no job/run in flight, runnable bill, pending lure, haul or crop work) or `offline_max_hours` of sim time is hit, then idles until the next empty period; `slow_continuous` uses `TimeFlags.All`. Going idle logs why each bill is blocked.
+- **Ledger:** entries carry `Subject`/`Amount` (`produced`, `fuel_burned` per in-game hour, `lure`, `bill_blocked` incl. `TargetMet`). `World.LedgerCursor` (saved) marks what was already reported and follows the end of the log while players are online, so only offline events are recapped. The first player to join gets `MorningLedgerMsg` (structured + rendered text); `MorningLedger.Render()` is the golden-file format.
+- **Open:** offline catch-up for a *solo* world by wall-clock time since the last save is not implemented (solo has no running server while the game is closed); ledger entries are not yet trimmed in saves.
 
 ## Open Items
-- Final coarse-step size for fast-forward and offline runs.
 - Path cache invalidation rules when tiles change.
 - Project (Town Project) data schema — with `designer`, likely M1 stretch.

@@ -14,7 +14,21 @@ public sealed class Entity(EntityId id, string kind, string? def, int x, int y)
     public JsonObject? Data { get; set; }
 }
 
-public sealed record LedgerEntry(long Tick, string Kind, string Message);
+/// <summary>
+/// One Ledger event (ADR-004 <c>LedgerLog</c>). <see cref="Subject"/>/<see cref="Amount"/> carry the structured payload used by the
+/// Morning Town Ledger roll-up (item id, species or bill key); <see cref="Message"/> is the human-readable line.
+/// </summary>
+public sealed record LedgerEntry(long Tick, string Kind, string Message, string? Subject = null, double Amount = 0);
+
+/// <summary>Ledger entry kinds the Morning Town Ledger understands.</summary>
+public static class LedgerKinds
+{
+    public const string Produced = "produced";
+    public const string FuelBurned = "fuel_burned";
+    public const string Lure = "lure";
+    public const string BillBlocked = "bill_blocked";
+    public const string ItemLost = "item_lost";
+}
 
 /// <summary>
 /// Authoritative world state: sparse chunked tiles, entities, clock, treasury.
@@ -32,6 +46,8 @@ public sealed class World
     public long Treasury { get; set; }
     public SortedSet<string> Tech { get; } = new(StringComparer.Ordinal);
     public List<LedgerEntry> Ledger { get; } = [];
+    /// <summary>Index of the first Ledger entry not yet reported in a Morning Town Ledger (advanced while players are online and on report).</summary>
+    public int LedgerCursor { get; set; }
 
     // ---- tiles ----
     public static bool InBounds(int x, int y) => (uint)x < WorldConstants.WorldSizeTiles && (uint)y < WorldConstants.WorldSizeTiles;

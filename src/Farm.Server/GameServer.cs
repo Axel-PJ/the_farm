@@ -7,6 +7,7 @@ using Farm.Sim;
 using Farm.Sim.Content;
 using Farm.Sim.Farming;
 using Farm.Sim.Logistics;
+using Farm.Sim.Time;
 using Farm.Sim.Stations;
 
 namespace Farm.Server;
@@ -32,6 +33,7 @@ public sealed class GameServer : IDisposable
         public string IdHash = "";
         public string Name = "";
         public int Slot;
+        public bool Sleeping;
         public Entity? Player;
         public Inventory Inventory = new();
         public int CommandsThisTick;
@@ -58,8 +60,11 @@ public sealed class GameServer : IDisposable
     private readonly Dictionary<ChunkCoord, ReplicatedChunk> _tickCache = [];
     private double _accumulator;
     private (List<(ChunkCoord C, StationSnapshot S)> Stations, List<(ChunkCoord C, StockpileSnapshot S)> Stockpiles)? _structCache;
+    private readonly FastForward _skip;
+    private readonly OfflineSim _offline;
+    private (bool, int, int) _lastTimeStatus;
 
-    public GameServer(IServerTransport transport, TickLoop loop, ContentDatabase db, FarmingSystem farming, ServerOptions? options = null)
+    public GameServer(IServerTransport transport, TickLoop loop, ContentDatabase db, FarmingSystem farming, ServerOptions? options = null, LogisticsEngine? logistics = null)
     {
         _transport = transport;
         _loop = loop;
@@ -67,6 +72,8 @@ public sealed class GameServer : IDisposable
         _farming = farming;
         _stations = new StationInteraction(db);
         _opt = options ?? new ServerOptions();
+        _skip = new FastForward(loop, _opt.Time.CoarseStepTicks);
+        _offline = new OfflineSim(loop, logistics, _opt.Time);
         if (_opt.MaxPlayers is < 1 or > 4) throw new ArgumentOutOfRangeException(nameof(options), "MaxPlayers must be 1..4.");
         _passwordHash = string.IsNullOrEmpty(_opt.Password) ? null : SHA256.HashData(Encoding.UTF8.GetBytes(_opt.Password));
         transport.PeerConnected += OnConnected;
@@ -109,9 +116,58 @@ public sealed class GameServer : IDisposable
         foreach (var s in _sessions.Values.Where(s => s.Closing && Tick >= s.CloseAtTick).ToList()) _transport.Disconnect(s.Peer);
         foreach (var s in _sessions.Values.Where(s => !s.Authed && !s.Closing && Tick - s.ConnectedTick > _opt.HandshakeTimeoutTicks).ToList())
             RejectAndClose(s, RejectReason.Timeout, "Handshake timed out.");
-        _loop.Enqueue(new ServerCommand(_ => { IntegrateMovement(); WorkHandsOn(); }));
-        _loop.Step();
+        StepWorld();
         foreach (var s in _sessions.Values.Where(s => s.Authed).ToList()) Replicate(s);
+    }
+
+    // ------------------------------------------------------------ time: sleep skip & offline sim
+
+    /// <summary>True while the night is being fast-forwarded because enough players are asleep.</summary>
+    public bool SkippingNight => _skip.Active;
+    public int SleepingPlayers => _sessions.Values.Count(s => s.Authed && s.Sleeping);
+
+    /// <summary>One server tick of world time: live step, bounded sleep-skip slice, or a bounded offline slice.</summary>
+    private void StepWorld()
+    {
+        var online = _sessions.Values.Count(s => s.Authed && !s.Closing);
+        if (online == 0)
+        {
+            _skip.Cancel();
+            if (!_offlineActive) { _offline.Reset(); _offlineActive = true; } // last player just left: new offline period
+            _offline.Pump(TimeSpan.FromSeconds(1.0 / _loop.TickRateHz));
+            return;
+        }
+        _offlineActive = false;
+
+        var sleeping = SleepingPlayers;
+        var quorum = _opt.Time.SleepQuorum(sleeping, online) && _loop.World.Clock.Band == TimeBand.Night;
+        if (_skip.Active && !quorum) _skip.Cancel();
+        if (!_skip.Active && quorum)
+            _skip.Start((WorldClock.DayBandStartTick - _loop.World.Clock.TickOfDay + WorldClock.TicksPerDay) % WorldClock.TicksPerDay, TimeFlags.All);
+
+        if (_skip.Active)
+        {
+            _skip.Run(_opt.Time.MaxTicksPerSlice);
+            if (!_skip.Active) foreach (var s in _sessions.Values) s.Sleeping = false; // morning: everyone is up
+        }
+        else
+        {
+            _loop.Enqueue(new ServerCommand(_ => { IntegrateMovement(); WorkHandsOn(); }));
+            _loop.Step();
+        }
+        World.LedgerCursor = World.Ledger.Count; // only offline events belong in the Morning Town Ledger
+        BroadcastTimeStatus(online);
+    }
+
+    private bool _offlineActive;
+
+    private void BroadcastTimeStatus(int online)
+    {
+        var status = (_skip.Active, SleepingPlayers, online);
+        if (status == _lastTimeStatus) return;
+        _lastTimeStatus = status;
+        var msg = new TimeStatus { Skipping = status.Item1, Sleeping = status.Item2, Online = online, Day = World.Clock.Day, TickOfDay = World.Clock.TickOfDay }.Serialize();
+        foreach (var s in _sessions.Values.Where(s => s.Authed)) _transport.Send(s.Peer, msg, reliable: true);
     }
 
     // ------------------------------------------------------------ connection lifecycle
@@ -202,6 +258,7 @@ public sealed class GameServer : IDisposable
             player.Data = new JsonObject { ["id_hash"] = idHash, ["slot"] = slot, ["name"] = "", ["inventory"] = JsonSerializer.SerializeToNode(inv, Json) };
         }
 
+        var firstJoin = !_sessions.Values.Any(o => o.Authed);
         s.Authed = true;
         s.IdHash = idHash;
         s.Player = player;
@@ -219,7 +276,17 @@ public sealed class GameServer : IDisposable
 
         _transport.Send(s.Peer, new Welcome { Slot = s.Slot, PlayerEntityId = player.Id.Value, TickRateHz = _loop.TickRateHz, ServerTick = Tick, X = s.PosX, Y = s.PosY }.Serialize(), reliable: true);
         SendInventory(s);
+        if (firstJoin && !MorningLedger.Build(World).IsEmpty) _transport.Send(s.Peer, ToMessage(MorningLedger.Take(World)).Serialize(), reliable: true);
     }
+
+    private static MorningLedgerMsg ToMessage(MorningLedger l) => new()
+    {
+        FromTick = l.FromTick, ToTick = l.ToTick,
+        ProducedItems = l.Produced.Keys.ToList(), ProducedCounts = l.Produced.Values.ToList(),
+        FuelItems = l.FuelBurned.Keys.ToList(), FuelAmounts = l.FuelBurned.Values.ToList(),
+        Lures = l.Lures.ToList(), BlockedBills = l.Blocked.Keys.ToList(), BlockedReasons = l.Blocked.Values.ToList(),
+        Text = l.Render(),
+    };
 
     /// <summary>Writes the sub-tile position back to the entity (tile coords derived) and its persisted data.</summary>
     private static void SyncPosition(Session s)
@@ -293,6 +360,11 @@ public sealed class GameServer : IDisposable
 
         switch (msg.Command)
         {
+            case SleepIntent sl:
+                if (sl.Sleeping && world.Clock.Band != TimeBand.Night) { Fail("You can only sleep at night."); return; }
+                s.Sleeping = sl.Sleeping;
+                Ack(s, msg.ClientSeq, CommandStatus.Ok);
+                return;
             case TillIntent t: Farm(s, msg, t.X, t.Y, w => _farming.Till(w, t.X, t.Y)); return;
             case WaterIntent t: Farm(s, msg, t.X, t.Y, w => _farming.Water(w, t.X, t.Y)); return;
             case PlantIntent t:

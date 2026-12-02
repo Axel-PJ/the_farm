@@ -52,6 +52,21 @@ public sealed class LureSystem(ContentDatabase db, LogisticsEngine engine) : ISi
         }
     }
 
+    /// <summary>True while a lure is in flight or could start one (used to keep a bills-and-projects offline run going).</summary>
+    public bool HasPendingLure(World world)
+    {
+        foreach (var hab in Habitats.All(world))
+        {
+            var rule = db.LureRules.Values.OrderBy(r => r.Id, StringComparer.Ordinal).FirstOrDefault(r => r.RequiresHabitat == hab.Def);
+            if (rule is null) continue;
+            var hs = Habitats.GetState(hab);
+            if (hs.Occupant.IsValid) continue;
+            if (hs.Arriving.IsValid || hs.DwellStartTick >= 0) return true;
+            if (TimeBands.Matches(TimeBands.Parse(rule.TimeBand), world.Clock.Band) && rule.RequiresStocked.All(r => UnreservedCount(world, r.Item) >= r.N)) return true;
+        }
+        return false;
+    }
+
     private int UnreservedCount(World world, string item)
     {
         var total = 0;
@@ -74,7 +89,7 @@ public sealed class LureSystem(ContentDatabase db, LogisticsEngine engine) : ISi
         hs.Arriving = worker.Id;
         hs.DwellStartTick = -1;
         Habitats.SetState(hab, hs);
-        world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, "lure", $"{rule.Species} lured to {hab.Def} #{hab.Id}."));
+        world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, LedgerKinds.Lure, $"{rule.Species} lured to {hab.Def} #{hab.Id}.", rule.Species, 1));
         engine.NotifyWorkerAdded();
     }
 }

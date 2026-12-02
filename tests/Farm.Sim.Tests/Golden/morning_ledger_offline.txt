@@ -1,0 +1,9 @@
+Morning Town Ledger
+Produced:
+  40 x flour
+Fuel burned:
+  2.5 x mana_fuel
+Lure arrivals:
+  treant lured to loam_patch #5.
+Blocked bills:
+  flour_from_wheat at mill #2: TargetMet

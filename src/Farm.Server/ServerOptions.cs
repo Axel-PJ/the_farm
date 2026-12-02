@@ -1,10 +1,13 @@
 using Farm.Sim.Stations;
+using Farm.Sim.Time;
 
 namespace Farm.Server;
 
 /// <summary>Server rules (subset of ADR-002 <c>server.toml</c> relevant to the net layer).</summary>
 public sealed record ServerOptions
 {
+    /// <summary>Co-op sleep % and offline sim rules (ADR-002).</summary>
+    public TimeRules Time { get; init; } = new();
     public int MaxPlayers { get; init; } = 4;
     /// <summary>Optional shared password; null/empty = open.</summary>
     public string? Password { get; init; }
