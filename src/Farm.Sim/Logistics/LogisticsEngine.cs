@@ -694,8 +694,8 @@ public sealed class LogisticsEngine
         foreach (var st in snap.Stations)
             foreach (var b in st.State.Bills)
                 if (BillRules.Evaluate(snap, st, b) == BlockReason.None) return true;
-        foreach (var (_, _, crop, def) in snap.Crops)
-            if (FarmingSystem.IsRipe(def, crop) || FarmingSystem.NeedsWater(crop)) return true;
+        foreach (var (cx, cy, crop, def) in snap.Crops)
+            if (FarmingSystem.IsRipe(def, crop, snap.World.GetTile(cx, cy).Fertilized) || FarmingSystem.NeedsWater(crop)) return true;
         return false;
     }
 

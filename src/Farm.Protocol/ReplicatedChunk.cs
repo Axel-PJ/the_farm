@@ -34,8 +34,9 @@ public sealed class ReplicatedChunk
             var e = new CropEntry { Index = (ushort)index, CropId = crop.CropId, Dry = FarmingSystem.NeedsWater(crop) };
             if (db.Crops.TryGetValue(crop.CropId, out var def))
             {
-                e.Stage = (byte)Math.Clamp(FarmingSystem.Stage(def, crop), 0, 255);
-                e.Ripe = FarmingSystem.IsRipe(def, crop);
+                var fert = chunk.Get(lx, ly).Fertilized;
+                e.Stage = (byte)Math.Clamp(FarmingSystem.Stage(def, crop, fert), 0, 255);
+                e.Ripe = FarmingSystem.IsRipe(def, crop, fert);
             }
             r.Crops[index] = e;
         }

@@ -2,11 +2,17 @@ using Farm.Sim.Farming;
 
 namespace Farm.Sim;
 
-/// <summary>One tile cell: a content-agnostic kind id plus flag bits (M1: indoor, tilled).</summary>
+/// <summary>One tile cell: a content-agnostic kind id plus flag bits (indoor, tilled, fertilized).</summary>
 public readonly record struct Tile(ushort Kind, byte Flags)
 {
     public const byte IndoorFlag = 1;
     public const byte TilledFlag = 2;
+    /// <summary>Compost applied to this tilled tile for the current crop cycle (chunk format v3); cleared on harvest.</summary>
+    public const byte FertilizedFlag = 4;
+    /// <summary>Every flag bit chunk format v3 defines.</summary>
+    public const byte KnownFlags = IndoorFlag | TilledFlag | FertilizedFlag;
+    public bool Fertilized => (Flags & FertilizedFlag) != 0;
+    public Tile WithFertilized(bool fertilized) => new(Kind, (byte)(fertilized ? Flags | FertilizedFlag : Flags & ~FertilizedFlag));
     public bool Indoor => (Flags & IndoorFlag) != 0;
     public bool Tilled => (Flags & TilledFlag) != 0;
     public Tile WithTilled(bool tilled) => new(Kind, (byte)(tilled ? Flags | TilledFlag : Flags & ~TilledFlag));

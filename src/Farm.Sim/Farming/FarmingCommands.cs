@@ -20,3 +20,12 @@ public sealed record HarvestCommand(FarmingSystem Farming, int X, int Y, Action<
 {
     public void Apply(World world) => OnResult?.Invoke(Farming.Harvest(world, X, Y));
 }
+
+/// <summary>
+/// Atomic compost application: takes 1 compost from <paramref name="Inventory"/> and fertilizes the tile, or does neither.
+/// The tile is validated before the compost is removed, so a refused application never costs the player anything.
+/// </summary>
+public sealed record ApplyCompostCommand(FarmingSystem Farming, Stations.Inventory Inventory, int X, int Y, Action<FarmResult>? OnResult = null) : ISimCommand
+{
+    public void Apply(World world) => OnResult?.Invoke(Farming.ApplyCompost(world, Inventory, X, Y));
+}
