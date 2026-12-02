@@ -31,7 +31,7 @@ This repository is built as a small AI-assisted game studio orchestrated through
 - **Local LM Studio dev (`claude` CLI → `http://192.168.1.23:1234` / `qwen3.5-9b`):**
   - **`blue`** — Local junior dev for small/easy tasks (JSON content, unit tests, docs, simple fixes; zero cloud tokens)
 - **Generic fallbacks:** `claude`, `agy`
-- **Worker `#studio` rule:** Workers stay out of casual chat and only post brief 1-line updates via `agent-board chat post --as <name> "..."` when **starting**, **blocked** (tagging a lead), or **finished**.
+- **Worker `#studio` rule:** Workers stay out of `#studio` and only post one short line via `agent-board chat post --as <name> "..."` when **blocked** on a design/arch question (tagging a lead). The board announces task starts and open PRs itself and wakes the reviewer when CI is green, so workers never post "starting" / "finished" and never tag anyone for review.
 
 ## Working Rules
 - **Source of Truth:** Design decisions live in `docs/design/`, technical contracts in `docs/architecture/`, and active tasks in GitHub Issues (`agent-board tasks list`).

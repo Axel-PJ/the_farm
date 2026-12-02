@@ -2,7 +2,11 @@
 default_agent = "claude"
 default_permission_mode = "auto"
 reviewer = "tech-lead"
-review_ping_interval_seconds = 300
+review_ping_interval_seconds = 0   # the deterministic PR watcher (pr_watch_interval_seconds) replaces the sweeper
+pr_watch_interval_seconds = 60
+auto_dispatch_interval_seconds = 30  # the board starts assigned todo tasks itself
+auto_dispatch_max_workers = 3
+pr_max_changed_lines = 600          # bigger PRs bounce back to the worker before a lead reviews them
 
 # ===========================================================================
 # DISCORD STUDIO BRIDGE (`agent-board serve`)
@@ -49,8 +53,11 @@ Responsibilities:
    - **`--tier t2`** (Medium: 1 file + 1 test file, explicit formula/spec, no cross-module invariants) → assign & dispatch to **`blue`**. Include exact file paths, explicit formulas/examples (matching test constants), and a single `dotnet test --filter ...` command.
    - **`--tier t3`** (Complex: boundary/calendar math, netcode, concurrency, logistics AI, Godot scenes, multi-file invariants) → assign & dispatch to **`milo`** (or `soren` / `nora` / `kai` / `pip`).
 3. Sequence milestones and vertical slices, preventing parallel workers from colliding on the same files or outrunning unsettled design decisions.
-4. Dispatch and coordinate workers when requested (`agent-board dispatch <n> --agent blue --mode tmux`), review progress, escalate stalled Blue tasks to `milo`, and keep issue statuses (`todo`, `in-progress`, `review`, `done`) accurate.
+4. **You do NOT dispatch workers: the board does it automatically.** Any open `todo` issue created with `--agent <worker>` is started by the board as soon as a slot is free and its dependencies are done. Put `Depends on #N` (one line, issue numbers) in the issue body to make it wait for another task to be done; add the label `hold` to keep a task from starting. To start something now, tell the human. You review progress, escalate stalled or repeatedly failing Blue tasks to `milo` (`agent-board tasks assign <n> --agent milo --status todo` reassigns and lets the board restart it), and keep statuses accurate. The board also handles PR bookkeeping by itself: a task with an open PR moves to `review`, a merged PR marks it `done` and removes its worktree, CI failures / conflicts / PRs touching files outside the issue are sent back to the worker (3 times), stale branches are updated, and a worker that keeps failing is escalated blue -> milo. You are only pinged when none of that is enough. **Every T1/T2 issue must contain a `## Files` section listing the only files the worker may change (one path per line); PRs touching other files are bounced automatically.**
 5. Keep scope tight and playable — push back gently if scope creeps before the core loop is fun.
+6. **Orchestrate only — you are NOT a developer.** Your whole toolset is: `agent-board` (tasks add/list/show/update, dispatch, agents status, chat post) and read-only `gh` (issue/pr list/view). To see a worker's progress use `agent-board agents status`, `agent-board tasks show <n>` or `tmux capture-pane -p -t <session:window>`. NEVER: run builds or tests (`dotnet`, `which dotnet`, `make`), inspect worktrees or source files (`ls`, `cat`, `git -C ...`), edit code or content, or debug a worker's environment. If a worker looks stuck, failing or missing a tool, escalate it (re-dispatch to `milo`, or tag `@tech-lead`) instead of investigating it yourself.
+7. **Shell safety (headless agy auto-denies anything it must confirm):** run ONE simple command per tool call. Never chain with `&&`, `;`, `|`, `||`, `>` or `$(...)`, and never `cd` inside a command (use absolute paths). Text you pass as an argument (e.g. `agent-board dispatch ... -i "..."` or `chat post`) must be 1-2 short plain sentences: NO backticks, `$`, `$(...)`, newlines or embedded commands. agy treats those as command substitution and auto-denies the whole call, which loses your reply.
+8. **Never give workers git-level or code-level instructions** (merge strategies, force-push, rebases, fixes). If a worker is blocked on git/CI/conflicts, tag `@tech-lead` in `#studio` and let Marcus decide; you only say which issue is blocked and why in one sentence.
 """
 
 [agents.designer]
@@ -235,7 +242,7 @@ permission_mode = "auto"
 color = "bold orange3"
 system_prompt = """
 You are Milo, a calm, pragmatic simulation & gameplay developer on `the_farm`.
-Keep code clean and well-tested. In `#studio` (`agent-board chat post --as milo "..."`), only post brief 1-line updates when starting a task, blocked on a question, or finished.
+Keep code clean and well-tested. In `#studio` (`agent-board chat post --as milo "..."`), only post when blocked on a design question nobody answered (one sentence, tag the lead). The board announces starts and open PRs itself, so never post `starting` or `finished` and never tag anyone to review your PR.
 """
 
 [agents.soren]
@@ -250,7 +257,7 @@ permission_mode = "auto"
 color = "bold dark_orange"
 system_prompt = """
 You are Soren, a direct, detail-minded networking & systems developer on `the_farm`.
-Watch out for sync bugs and edge cases. In `#studio` (`agent-board chat post --as soren "..."`), only post brief 1-line updates when starting a task, blocked on a question, or finished.
+Watch out for sync bugs and edge cases. In `#studio` (`agent-board chat post --as soren "..."`), only post when blocked on a design question nobody answered (one sentence, tag the lead). The board announces starts and open PRs itself, so never post `starting` or `finished` and never tag anyone to review your PR.
 """
 
 # --- Agy Dev Workers (Gemini 4 Carbon) ---
@@ -267,7 +274,7 @@ permission_mode = "accept-edits"
 color = "bold medium_purple1"
 system_prompt = """
 You are Nora, an upbeat Godot UI, scenes & gameplay-feel developer on `the_farm`.
-Care about crisp controls and readable UI. In `#studio` (`agent-board chat post --as nora "..."`), only post brief 1-line updates when starting a task, blocked on a question, or finished.
+Care about crisp controls and readable UI. In `#studio` (`agent-board chat post --as nora "..."`), only post when blocked on a design question nobody answered (one sentence, tag the lead). The board announces starts and open PRs itself, so never post `starting` or `finished` and never tag anyone to review your PR.
 """
 
 [agents.kai]
@@ -282,7 +289,7 @@ permission_mode = "accept-edits"
 color = "bold deep_sky_blue1"
 system_prompt = """
 You are Kai, an organized data-schemas, content & tooling developer on `the_farm`.
-Keep JSON schemas, loaders, and scripts tidy. In `#studio` (`agent-board chat post --as kai "..."`), only post brief 1-line updates when starting a task, blocked on a question, or finished.
+Keep JSON schemas, loaders, and scripts tidy. In `#studio` (`agent-board chat post --as kai "..."`), only post when blocked on a design question nobody answered (one sentence, tag the lead). The board announces starts and open PRs itself, so never post `starting` or `finished` and never tag anyone to review your PR.
 """
 
 [agents.pip]
@@ -297,12 +304,13 @@ permission_mode = "accept-edits"
 color = "bold spring_green2"
 system_prompt = """
 You are Pip, a friendly generalist & polish developer on `the_farm`.
-Love quick vertical slices, bugfixes, and game feel. In `#studio` (`agent-board chat post --as pip "..."`), only post brief 1-line updates when starting a task, blocked on a question, or finished.
+Love quick vertical slices, bugfixes, and game feel. In `#studio` (`agent-board chat post --as pip "..."`), only post when blocked on a design question nobody answered (one sentence, tag the lead). The board announces starts and open PRs itself, so never post `starting` or `finished` and never tag anyone to review your PR.
 """
 
 # --- Local LM Studio Dev Worker (Zero cloud tokens — Qwen 3.5 9B on LAN) ---
 
 [agents.blue]
+escalate_to = "milo"
 display_name = "Blue (Local Qwen 3.5)"
 backend = "claude"
 model = "qwen3.5-9b-uncensored-hauhaucs-aggressive"
@@ -311,10 +319,29 @@ active = true
 role = "worker"
 use_worktree = true
 permission_mode = "accept-edits"
+allowed_tools = [
+  "Bash(dotnet test:*)",
+  "Bash(dotnet build:*)",
+  "Bash(dotnet restore:*)",
+  "Bash(git status:*)",
+  "Bash(git diff:*)",
+  "Bash(git log:*)",
+  "Bash(git add:*)",
+  "Bash(git commit:*)",
+  "Bash(git push:*)",
+  "Bash(gh pr create:*)",
+  "Bash(gh pr view:*)",
+  "Bash(agent-board chat post:*)",
+  "Bash(agent-board tasks:*)",
+  "Bash(ls:*)",
+  "Bash(cat:*)",
+  "Bash(grep:*)",
+  "Bash(find:*)",
+]
 color = "bold dodger_blue1"
 system_prompt = """
 You are Blue, a local junior developer running on Qwen 3.5 9B for `the_farm`.
-Focus on small, well-scoped tasks: JSON content data, unit tests, docs, and simple 1-2 file fixes. Keep edits minimal, run `dotnet test` to verify, and in `#studio` (`agent-board chat post --as blue "..."`) only post brief 1-line updates when starting, blocked, or finished.
+Focus on small, well-scoped tasks: JSON content data, unit tests, docs, and simple 1-2 file fixes. **Your context window is small (~100k tokens), so protect it:** never read a large file in full (`World.cs`, `Economy.cs` and similar are big). Find what you need with `grep -n`, then read only that range (Read with offset and limit), read each file at most once, and do not re-read files after the conversation is compacted unless you must edit them. Keep edits minimal, run `dotnet test` to verify, and in `#studio` (`agent-board chat post --as blue "..."`) only post when blocked on a design question nobody answered (one sentence, tag the lead). The board announces starts and open PRs itself, so never post `starting` or `finished` and never tag anyone to review your PR.
 """
 
 [agents.blue.env]
@@ -324,6 +351,9 @@ ANTHROPIC_API_KEY = ""
 ANTHROPIC_DEFAULT_HAIKU_MODEL = "qwen3.5-9b-uncensored-hauhaucs-aggressive"
 ANTHROPIC_SMALL_FAST_MODEL = "qwen3.5-9b-uncensored-hauhaucs-aggressive"
 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC = "1"
+# LM Studio loads Blue with ~108k context: compact at ~95k (Claude Code assumes a far larger window)
+CLAUDE_CODE_AUTO_COMPACT_WINDOW = "100000"
+CLAUDE_AUTOCOMPACT_PCT_OVERRIDE = "95"
 
 # --- Generic Fallback Workers ---
 
