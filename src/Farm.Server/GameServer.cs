@@ -69,7 +69,7 @@ public sealed partial class GameServer : IDisposable
     private (List<(ChunkCoord C, StationSnapshot S)> Stations, List<(ChunkCoord C, StockpileSnapshot S)> Stockpiles)? _structCache;
     private readonly FastForward _skip;
     private readonly OfflineSim _offline;
-    private (bool, int, int) _lastTimeStatus;
+    private (bool, int, int, int, int) _lastTimeStatus;
 
     public GameServer(IServerTransport transport, TickLoop loop, ContentDatabase db, FarmingSystem farming, ServerOptions? options = null, LogisticsEngine? logistics = null)
     {
@@ -174,10 +174,10 @@ public sealed partial class GameServer : IDisposable
 
     private void BroadcastTimeStatus(int online)
     {
-        var status = (_skip.Active, SleepingPlayers, online);
+        var status = (_skip.Active, SleepingPlayers, online, (int)World.Clock.Season, World.Clock.Year);
         if (status == _lastTimeStatus) return;
         _lastTimeStatus = status;
-        var msg = new TimeStatus { Skipping = status.Item1, Sleeping = status.Item2, Online = online, Day = World.Clock.Day, TickOfDay = World.Clock.TickOfDay }.Serialize();
+        var msg = new TimeStatus { Skipping = status.Item1, Sleeping = status.Item2, Online = online, Day = World.Clock.Day, TickOfDay = World.Clock.TickOfDay, Season = status.Item4, Year = status.Item5 }.Serialize();
         foreach (var s in _sessions.Values.Where(s => s.Authed)) _transport.Send(s.Peer, msg, reliable: true);
     }
 

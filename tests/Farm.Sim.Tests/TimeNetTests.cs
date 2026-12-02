@@ -49,6 +49,18 @@ public sealed class TimeNetTests
     }
 
     [Fact]
+    public void TimeStatus_ReplicatesSeasonAndYear_AndResendsWhenTheSeasonTurns()
+    {
+        using var rig = new Rig(Hour * 6);
+        rig.Town.World.Clock.Restore(4 * WorldClock.DefaultDaysPerSeason, WorldClock.TicksPerDay - 40, 0); // last day of year 1, 40 ticks to midnight
+        var c = rig.Join(1);
+        rig.Step(2);
+        Assert.Equal((3, 1), (c.WorldSeason, c.WorldYear)); // winter, year 1
+        rig.Step(60);                                        // midnight passes: winter -> spring of year 2
+        Assert.Equal((0, 2), (c.WorldSeason, c.WorldYear));
+    }
+
+    [Fact]
     public void Sleep_IsRefusedByDay()
     {
         using var rig = new Rig(WorldClock.DayBandStartTick);

@@ -35,6 +35,12 @@ public enum TimeFlags
 }
 
 /// <summary>
+/// Raised once per season turn (ADR-006): the calendar crossed into a new season. <see cref="Year"/> is the 1-based year
+/// entered; <see cref="Day"/> is the first day of the new season.
+/// </summary>
+public readonly record struct SeasonChanged(Season From, Season To, int Year, int Day);
+
+/// <summary>
 /// Server world clock. ADR-003 constants: 24,000 ticks/day (20 Hz x 20 min), 1,000 ticks/hour.
 /// <c>day</c> band is 06:00-20:00, <c>night</c> is 20:00-06:00. A new world starts Day 1 at 06:00.
 /// </summary>
@@ -68,6 +74,20 @@ public sealed class WorldClock
     public int Minute => (int)((long)TickOfDay * MinutesPerDay / TicksPerDay);
     public int Hour => TickOfDay / TicksPerHour;
     public Season Season => (Season)((Day - 1) / DaysPerSeason % SeasonCount);
+    /// <summary>1-based year (increments on winter -> spring).</summary>
+    public int Year => (Day - 1) / (DaysPerSeason * SeasonCount) + 1;
+    /// <summary>0-based day within the current season (0 = first day of the season).</summary>
+    public int DayOfSeason => (Day - 1) % DaysPerSeason;
+
+    /// <summary>
+    /// Raised synchronously from <see cref="Advance"/> (the Time phase) when a step crosses a season boundary, once per step
+    /// even if a coarse step spans several seasons. Only calendar-advancing steps can raise it, so it stays frozen offline.
+    /// </summary>
+    public event Action<SeasonChanged>? SeasonChanged;
+    /// <summary>The season turn produced by the most recent <see cref="Advance"/>, if any. Phases after Time read this instead of subscribing.</summary>
+    public SeasonChanged? LastSeasonChange { get; private set; }
+    /// <summary>Whether the most recent <see cref="Advance"/> moved the calendar to a new day.</summary>
+    public bool DayChanged { get; private set; }
     public TimeBand Band => BandAt(TickOfDay);
 
     public static TimeBand BandAt(int tickOfDay) =>
@@ -78,12 +98,23 @@ public sealed class WorldClock
     {
         ArgumentOutOfRangeException.ThrowIfNegative(ticks);
         TickCount += ticks;
+        LastSeasonChange = null;
+        DayChanged = false;
         if (!flags.HasFlag(TimeFlags.TimeOfDay)) return;
 
         var total = TickOfDay + ticks;
         var days = total / TicksPerDay;
         TickOfDay = (int)(total % TicksPerDay);
-        if (flags.HasFlag(TimeFlags.Calendar)) Day = checked(Day + (int)days);
+        if (!flags.HasFlag(TimeFlags.Calendar) || days == 0) return;
+
+        var before = Season;
+        var seasonIndexBefore = (Day - 1) / DaysPerSeason;
+        Day = checked(Day + (int)days);
+        DayChanged = true;
+        if ((Day - 1) / DaysPerSeason == seasonIndexBefore) return;
+        var change = new SeasonChanged(before, Season, Year, Day);
+        LastSeasonChange = change;
+        SeasonChanged?.Invoke(change);
     }
 
     public void Restore(int day, int tickOfDay, long tickCount)

@@ -44,6 +44,8 @@ public enum FarmError
     NoCrop,
     NotRipe,
     WrongBand,
+    OutOfSeason,
+    WrongEnvironment,
 }
 
 /// <summary>Items a harvest produced; the caller (inventory, #7) just adds it.</summary>

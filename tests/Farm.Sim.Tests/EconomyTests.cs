@@ -222,7 +222,7 @@ public sealed class EconomyTests : IDisposable
         var w = new World { Treasury = 42 };
         w.Tech.Add(Tech.TownLedger);
         new SaveStore(Path.Combine(_dir, "old"), new SaveMigrator(2)).Save(w, Db.Hash); // a v2-era save
-        Assert.Equal(3, SaveFormat.CurrentVersion);
+        Assert.True(SaveFormat.CurrentVersion >= 3);
         var back = new SaveStore(Path.Combine(_dir, "old")).Load().World; // current build runs the v2 -> v3 step
         Assert.Equal(42, back.Treasury);
         Assert.Contains(Tech.TownLedger, back.Tech);

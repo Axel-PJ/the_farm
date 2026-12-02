@@ -28,6 +28,7 @@ public static class LedgerKinds
     public const string Lure = "lure";
     public const string BillBlocked = "bill_blocked";
     public const string ItemLost = "item_lost";
+    public const string Withered = "withered";
 }
 
 /// <summary>

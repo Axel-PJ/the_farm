@@ -33,7 +33,10 @@ public sealed class CropDef : ContentObject
     public int GrowthDays { get; set; }
     public int Stages { get; set; }
     public string WaterNeed { get; set; } = "";
+    /// <summary>Seasons the crop may grow outdoors (empty = all). Indoor tiles ignore windows.</summary>
     public List<string> Seasons { get; set; } = [];
+    /// <summary><c>outdoor</c> / <c>indoor</c> tiles the crop may be planted on (empty = either).</summary>
+    public List<string> Environments { get; set; } = [];
     public string GrowBand { get; set; } = "any";
     public string HarvestBand { get; set; } = "any";
     public YieldDef Yield { get; set; } = new();
@@ -75,6 +78,8 @@ public sealed class RecipeDef : ContentObject
     public List<ItemStackDef> Inputs { get; set; } = [];
     public List<ItemStackDef> Outputs { get; set; } = [];
     public int WorkUnits { get; set; }
+    /// <summary>Hand-crafted only (M2 treats / parts): bill creation and the worker job board reject it.</summary>
+    public bool HandsOnOnly { get; set; }
 }
 
 public sealed class StatsDef : ContentObject
@@ -158,6 +163,10 @@ public sealed class MerchantDef : ContentObject
 public sealed class ConfigDef : ContentObject
 {
     public int DaysPerSeason { get; set; } = WorldClock.DefaultDaysPerSeason;
+    /// <summary>Days a mature out-of-season outdoor crop stays harvestable after the season turn before it withers to compost.</summary>
+    public int SeasonGraceDays { get; set; } = 1;
+    /// <summary>Season names in calendar order. The clock's order is fixed (spring, summer, autumn, winter); the validator enforces it.</summary>
+    public List<string> SeasonOrder { get; set; } = ["spring", "summer", "autumn", "winter"];
     /// <summary>Organic food need lost per in-game hour (0.06 ≈ 2 meals/day from a 0.3 threshold).</summary>
     public double FoodDecayPerHour { get; set; } = 0.06;
     /// <summary>Organic workers eat between jobs when <c>need.food</c> drops below this.</summary>

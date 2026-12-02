@@ -1,5 +1,7 @@
 {
   "days_per_season": 28,
+  "season_grace_days": 1,
+  "season_order": ["spring", "summer", "autumn", "winter"],
   "food_decay_per_hour": 0.06,
   "eat_threshold": 0.3,
   "refuel_threshold": 0.25,

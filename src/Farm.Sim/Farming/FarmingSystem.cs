@@ -1,4 +1,5 @@
 using Farm.Sim.Content;
+using Farm.Sim.Logistics;
 
 namespace Farm.Sim.Farming;
 
@@ -6,8 +7,11 @@ namespace Farm.Sim.Farming;
 /// Till / plant / water / harvest plus the Crops-phase growth step (ADR-004). All crop numbers come from <c>content/crops.json</c>.
 /// <para>
 /// Growth: a crop needs <c>growth_days</c> full days of its <c>grow_band</c> (14,000 ticks/day for day, 10,000 for night,
-/// 24,000 for any), accrued only while it has moisture. Dry crops pause, they do not die. Season windows are stored in
-/// content but not enforced in M1 (fixed calendar; M2).
+/// 24,000 for any), accrued only while it has moisture. Dry crops pause, they do not die. Season windows (M2, ADR-006): planting
+/// outdoors out of season is refused, and on each calendar day-change an out-of-season outdoor crop
+/// withers into 1 <c>compost</c> if it is immature, or once <c>season_grace_days</c> of the new season have passed if it is
+/// mature. The sweep is stateless (derived from the clock), so live, sleep-skip and loaded-save runs agree; it only runs
+/// when the calendar advances, so it is frozen offline. Indoor tiles ignore windows.
 /// </para>
 /// </summary>
 public sealed class FarmingSystem(ContentDatabase content) : ISimSystem
@@ -33,8 +37,11 @@ public sealed class FarmingSystem(ContentDatabase content) : ISimSystem
     {
         if (!World.InBounds(x, y)) return new(FarmError.OutOfBounds);
         if (!content.Crops.TryGetValue(cropId, out var def)) return new(FarmError.UnknownCrop);
-        if (!world.GetTile(x, y).Tilled) return new(FarmError.NotTilled);
+        var tile = world.GetTile(x, y);
+        if (!tile.Tilled) return new(FarmError.NotTilled);
         if (world.TryGetCrop(x, y, out _)) return new(FarmError.Occupied);
+        if (def.Environments.Count > 0 && !def.Environments.Contains(tile.Indoor ? "indoor" : "outdoor")) return new(FarmError.WrongEnvironment);
+        if (!tile.Indoor && !InSeason(def, world.Clock.Season)) return new(FarmError.OutOfSeason);
         world.SetCrop(x, y, new CropState(cropId, 0, 0));
         return new(FarmError.None, SeedItem: def.Seed);
     }
@@ -89,6 +96,38 @@ public sealed class FarmingSystem(ContentDatabase content) : ISimSystem
         // The Time phase already advanced the clock; this step covered [tickOfDay - steps, tickOfDay).
         var start = (int)(((world.Clock.TickOfDay - (long)ctx.Steps) % WorldClock.TicksPerDay + WorldClock.TicksPerDay) % WorldClock.TicksPerDay);
         Grow(world, start, ctx.Steps);
+        if (world.Clock.DayChanged) WitherOutOfSeason(world);
+    }
+
+    /// <summary>Empty <c>seasons</c> means every season.</summary>
+    public static bool InSeason(CropDef def, Season season) =>
+        def.Seasons.Count == 0 || def.Seasons.Contains(season.ToString().ToLowerInvariant());
+
+    /// <summary>
+    /// Season-window sweep, run on the Crops phase of every step that moved the calendar to a new day (which includes the
+    /// season turn, <see cref="WorldClock.LastSeasonChange"/>). Immature out-of-season outdoor crops wither immediately;
+    /// mature ones are harvestable until <c>season_grace_days</c> of the new season have elapsed.
+    /// </summary>
+    public void WitherOutOfSeason(World world)
+    {
+        var clock = world.Clock;
+        var graceOver = clock.DayOfSeason >= content.Config.SeasonGraceDays;
+        foreach (var (x, y, crop) in world.AllCrops().ToList())
+        {
+            if (!content.Crops.TryGetValue(crop.CropId, out var def) || InSeason(def, clock.Season)) continue;
+            if (world.GetTile(x, y).Indoor) continue;
+            if (IsRipe(def, crop) && !graceOver) continue;
+            Wither(world, x, y, crop);
+        }
+    }
+
+    private void Wither(World world, int x, int y, CropState crop)
+    {
+        world.RemoveCrop(x, y);
+        var stored = Town.Store(world, content, ContentDatabase.CompostItem, 1);
+        world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, LedgerKinds.Withered, $"{crop.CropId} at ({x},{y}) withered out of season.", crop.CropId, 1));
+        if (stored < 1)
+            world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, LedgerKinds.ItemLost, $"1 {ContentDatabase.CompostItem} had nowhere to go.", ContentDatabase.CompostItem, 1));
     }
 
     /// <summary>Grows every crop across <paramref name="ticks"/> ticks that began at <paramref name="startTickOfDay"/>.</summary>
