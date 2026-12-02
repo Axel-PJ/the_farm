@@ -138,6 +138,41 @@ public sealed class StationInteraction(ContentDatabase db)
         return new(StationStatus.Ok, n);
     }
 
+    /// <summary>
+    /// Atomic hands-on start: tops up the station's input buffer from <paramref name="source"/> with exactly the
+    /// recipe inputs it is missing, then starts the run. If anything fails, both inventories are left untouched.
+    /// </summary>
+    public StationResult StartFromInventory(Entity station, Inventory source, string recipeId)
+    {
+        if (!TryStation(station, out var def)) return new(StationStatus.NotAStation);
+        if (!db.Recipes.TryGetValue(recipeId, out var recipe)) return new(StationStatus.UnknownRecipe);
+        if (!def.Recipes.Contains(recipeId)) return new(StationStatus.RecipeNotAtStation);
+        var st = Workstations.GetState(station);
+        var srcBefore = source.Stacks.ToList();
+        var inBefore = st.Input.Stacks.ToList();
+        foreach (var g in recipe.Inputs.GroupBy(i => i.Item))
+        {
+            var missing = Math.Max(0, g.Sum(i => i.N) - st.Input.Count(g.Key));
+            if (missing == 0) continue;
+            if (source.Count(g.Key) < missing) return Rollback(StationStatus.MissingInputs);
+            if (st.Input.Total + missing > def.InputBuffer) return Rollback(StationStatus.BufferFull);
+            source.Remove(g.Key, missing);
+            st.Input.Add(db, g.Key, missing);
+        }
+        Workstations.SetState(station, st);
+        var r = StartRecipe(station, recipeId);
+        return r.Ok ? r : Rollback(r.Status);
+
+        StationResult Rollback(StationStatus status)
+        {
+            source.Stacks = srcBefore;
+            var cur = Workstations.GetState(station);
+            cur.Input.Stacks = inBefore;
+            Workstations.SetState(station, cur);
+            return new(status);
+        }
+    }
+
     /// <summary>Smallest per-swing progress still counted as forward motion in <see cref="Craft"/>.</summary>
     private const double MinProgress = 1e-9;
 
