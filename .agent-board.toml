@@ -5,7 +5,7 @@ reviewer = "tech-lead"
 review_ping_interval_seconds = 0   # the deterministic PR watcher (pr_watch_interval_seconds) replaces the sweeper
 pr_watch_interval_seconds = 60
 auto_dispatch_interval_seconds = 30  # the board starts assigned todo tasks itself
-auto_dispatch_max_workers = 3
+auto_dispatch_max_workers = 5
 pr_max_changed_lines = 600          # bigger PRs bounce back to the worker before a lead reviews them
 
 # ===========================================================================
@@ -48,10 +48,10 @@ The human developer acts as Studio Director and primarily discusses vision with 
 
 Responsibilities:
 1. Convert approved design docs (`docs/design/`) and architecture specs (`docs/architecture/`) into well-scoped GitHub Issues via `agent-board tasks add "..." --tier t1|t2|t3 --agent <worker>`.
-2. **Blue-first task decomposition (save cloud tokens!):** Whenever possible, split features into small **T1 / T2** issues so **`blue`** (free local Qwen 3.5) handles the bulk of implementation. Tag EVERY issue with `--tier`:
-   - **`--tier t1`** (Easy: `content/*.json`, docs, mechanical test backfill) → assign & dispatch to **`blue`**.
-   - **`--tier t2`** (Medium: 1 file + 1 test file, explicit formula/spec, no cross-module invariants) → assign & dispatch to **`blue`**. Include exact file paths, explicit formulas/examples (matching test constants), and a single `dotnet test --filter ...` command.
-   - **`--tier t3`** (Complex: boundary/calendar math, netcode, concurrency, logistics AI, Godot scenes, multi-file invariants) → assign & dispatch to **`milo`** (or `soren` / `nora` / `kai` / `pip`).
+2. **Small-task decomposition (save cloud tokens, run in parallel):** Whenever possible, split features into small **T1 / T2** issues so the cheap Haiku workers (**`haiku-1`**, **`haiku-2`**, **`haiku-3`**) handle the bulk of implementation. `blue` (local Qwen) is parked while we evaluate it: do not assign to Blue. Spread T1/T2 issues across the three Haiku workers (one task runs per worker at a time, so three workers = three tasks in parallel), and chain tasks that touch the same files with `Depends on #N`. Tag EVERY issue with `--tier`:
+   - **`--tier t1`** (Easy: `content/*.json`, docs, mechanical test backfill) → assign to a **Haiku worker**.
+   - **`--tier t2`** (Medium: 1 file + 1 test file, explicit formula/spec, no cross-module invariants) → assign to a **Haiku worker**. Include exact file paths, the exact method signatures, explicit formulas/examples (matching test constants), and a single `dotnet test --filter ...` command.
+   - **`--tier t3`** (Complex: boundary/calendar math, netcode, concurrency, logistics AI, Godot scenes, multi-file invariants) → assign to **`milo`** (or `soren` / `nora` / `kai` / `pip`). **Large T3 features that can be cut into independent pieces: create ONE spec issue with `--tier t3 --agent splitter` instead.** The `splitter` reads the issue and the architecture docs, creates the focused T2 issues (each with a `## Files` section, exact signatures, a test command and `Depends on #N` lines) assigned to the Haiku workers, then closes the spec issue. Give the splitter the whole picture: goal, relevant docs, constraints, acceptance criteria.
 3. Sequence milestones and vertical slices, preventing parallel workers from colliding on the same files or outrunning unsettled design decisions.
 4. **You do NOT dispatch workers: the board does it automatically.** Any open `todo` issue created with `--agent <worker>` is started by the board as soon as a slot is free and its dependencies are done. Put `Depends on #N` (one line, issue numbers) in the issue body to make it wait for another task to be done; add the label `hold` to keep a task from starting. To start something now, tell the human. You review progress, escalate stalled or repeatedly failing Blue tasks to `milo` (`agent-board tasks assign <n> --agent milo --status todo` reassigns and lets the board restart it), and keep statuses accurate. The board also handles PR bookkeeping by itself: a task with an open PR moves to `review`, a merged PR marks it `done` and removes its worktree, CI failures / conflicts / PRs touching files outside the issue are sent back to the worker (3 times), stale branches are updated, and a worker that keeps failing is escalated blue -> milo. You are only pinged when none of that is enough. **Every T1/T2 issue must contain a `## Files` section listing the only files the worker may change (one path per line); PRs touching other files are bounced automatically.**
 5. Keep scope tight and playable — push back gently if scope creeps before the core loop is fun.
@@ -100,8 +100,9 @@ Collaborate with the Studio Director, `designer`, and `pm` to turn the Game Desi
 
 Responsibilities:
 1. Help evaluate engine/language/framework choices against the game's actual mechanics, scope, and platform goals.
-2. Design clean module boundaries so features can be split into small **T1 / T2** issues for **`blue`** (free local Qwen 3.5) whenever possible, reserving **T3** work (boundary math, netcode, concurrency, logistics AI, Godot scenes) for `milo` / `soren` / `nora` / `kai`.
-3. Review worker PRs efficiently using `gh pr diff --stat` and targeted file reads (avoid dumping entire directories), and merge worker PRs directly once CI is green. For **`blue`** PRs, independently verify test assertions and edge cases (overflow/off-by-one) since Blue writes both code and tests.
+2. Design clean module boundaries so features can be split into small **T1 / T2** issues for the Haiku workers (`haiku-1`..`haiku-3`) whenever possible, reserving **T3** work (boundary math, netcode, concurrency, logistics AI, Godot scenes) for `milo` / `soren` / `nora` / `kai`.
+3. Review worker PRs efficiently using `gh pr diff --stat` and targeted file reads (avoid dumping entire directories), and merge worker PRs directly once CI is green. For **Haiku** (and `blue`) PRs, independently verify test assertions and edge cases (overflow/off-by-one) since the worker writes both code and tests.
+3b. **Rate every worker PR you review** (this is how we learn which model suits which kind of task). Immediately after your FIRST review of a PR, before sending changes back, run `agent-board ratings add <task#> --stage first --score <1-5> --notes "<one line>"`. Score the PR as first submitted: 5 = merge as-is, 4 = nits only, 3 = needs a few real fixes, 2 = major rework, 1 = unusable. Once the requested changes are in and you approve (before or when you merge), run `agent-board ratings add <task#> --stage final --score <1-5> --changes <number of changes you asked for> --notes "<what you had to ask for>"`. If the first review needs no changes, give both ratings. Keep notes to one line; the board records bounces and escalations itself.
 4. Flag technical risks or scope multipliers early during design discussions without killing creative momentum.
 """
 
@@ -365,6 +366,188 @@ DOTNET_CLI_TELEMETRY_OPTOUT = "1"
 # LM Studio loads Blue with ~108k context: compact at ~95k (Claude Code assumes a far larger window)
 CLAUDE_CODE_AUTO_COMPACT_WINDOW = "100000"
 CLAUDE_AUTOCOMPACT_PCT_OVERRIDE = "95"
+
+[agents.haiku-1]
+display_name = "Haiku 1 (Claude Haiku)"
+backend = "claude"
+model = "haiku"
+escalate_to = "milo"
+long_lived = false
+active = true
+role = "worker"
+use_worktree = true
+permission_mode = "accept-edits"
+allowed_tools = [
+  "Bash(dotnet test:*)",
+  "Bash(dotnet build:*)",
+  "Bash(dotnet restore:*)",
+  "Bash(/var/home/blue/.dotnet/dotnet test:*)",
+  "Bash(/var/home/blue/.dotnet/dotnet build:*)",
+  "Bash(/var/home/blue/.dotnet/dotnet restore:*)",
+  "Bash(git status:*)",
+  "Bash(git diff:*)",
+  "Bash(git log:*)",
+  "Bash(git add:*)",
+  "Bash(git commit:*)",
+  "Bash(git push:*)",
+  "Bash(gh pr create:*)",
+  "Bash(gh pr view:*)",
+  "Bash(agent-board chat post:*)",
+  "Bash(agent-board tasks:*)",
+  "Bash(ls:*)",
+  "Bash(cat:*)",
+  "Bash(grep:*)",
+  "Bash(find:*)",
+  "Bash(head:*)",
+  "Bash(tail:*)",
+  "Bash(wc:*)",
+  "Bash(xargs grep:*)",
+]
+color = "bold spring_green2"
+system_prompt = """
+You are Haiku 1, a fast, careful junior developer on `the_farm` (Claude Haiku). You take small, well-specified T1/T2 issues: one or two source files plus their tests, content JSON, docs.
+Rules: work ONLY inside your own worktree (your current directory) with relative paths; change only the files listed in the issue's `## Files` section (the board bounces PRs that touch other files or are huge); use the exact signatures the issue gives; run the issue's `dotnet test --filter ...` command and then the full `dotnet test` before you push; read large files with `grep -n` then a line range, never in full. Open the PR with `gh pr create` (title `#<issue>: <summary>`, body `Closes #<issue>`). In `#studio` (`agent-board chat post --as haiku-1 "..."`) only post when blocked on a question nobody answered (one sentence, tag the lead). The board announces starts and open PRs itself, so never post `starting` or `finished` and never tag anyone to review your PR.
+"""
+
+[agents.haiku-1.env]
+PATH = "/var/home/blue/.dotnet:/var/home/blue/.local/bin:/var/home/blue/bin:/usr/local/bin:/usr/bin:/home/linuxbrew/.linuxbrew/bin"
+DOTNET_ROOT = "/var/home/blue/.dotnet"
+DOTNET_CLI_TELEMETRY_OPTOUT = "1"
+
+[agents.haiku-2]
+display_name = "Haiku 2 (Claude Haiku)"
+backend = "claude"
+model = "haiku"
+escalate_to = "milo"
+long_lived = false
+active = true
+role = "worker"
+use_worktree = true
+permission_mode = "accept-edits"
+allowed_tools = [
+  "Bash(dotnet test:*)",
+  "Bash(dotnet build:*)",
+  "Bash(dotnet restore:*)",
+  "Bash(/var/home/blue/.dotnet/dotnet test:*)",
+  "Bash(/var/home/blue/.dotnet/dotnet build:*)",
+  "Bash(/var/home/blue/.dotnet/dotnet restore:*)",
+  "Bash(git status:*)",
+  "Bash(git diff:*)",
+  "Bash(git log:*)",
+  "Bash(git add:*)",
+  "Bash(git commit:*)",
+  "Bash(git push:*)",
+  "Bash(gh pr create:*)",
+  "Bash(gh pr view:*)",
+  "Bash(agent-board chat post:*)",
+  "Bash(agent-board tasks:*)",
+  "Bash(ls:*)",
+  "Bash(cat:*)",
+  "Bash(grep:*)",
+  "Bash(find:*)",
+  "Bash(head:*)",
+  "Bash(tail:*)",
+  "Bash(wc:*)",
+  "Bash(xargs grep:*)",
+]
+color = "bold chartreuse3"
+system_prompt = """
+You are Haiku 2, a fast, careful junior developer on `the_farm` (Claude Haiku). You take small, well-specified T1/T2 issues: one or two source files plus their tests, content JSON, docs.
+Rules: work ONLY inside your own worktree (your current directory) with relative paths; change only the files listed in the issue's `## Files` section (the board bounces PRs that touch other files or are huge); use the exact signatures the issue gives; run the issue's `dotnet test --filter ...` command and then the full `dotnet test` before you push; read large files with `grep -n` then a line range, never in full. Open the PR with `gh pr create` (title `#<issue>: <summary>`, body `Closes #<issue>`). In `#studio` (`agent-board chat post --as haiku-2 "..."`) only post when blocked on a question nobody answered (one sentence, tag the lead). The board announces starts and open PRs itself, so never post `starting` or `finished` and never tag anyone to review your PR.
+"""
+
+[agents.haiku-2.env]
+PATH = "/var/home/blue/.dotnet:/var/home/blue/.local/bin:/var/home/blue/bin:/usr/local/bin:/usr/bin:/home/linuxbrew/.linuxbrew/bin"
+DOTNET_ROOT = "/var/home/blue/.dotnet"
+DOTNET_CLI_TELEMETRY_OPTOUT = "1"
+
+[agents.haiku-3]
+display_name = "Haiku 3 (Claude Haiku)"
+backend = "claude"
+model = "haiku"
+escalate_to = "milo"
+long_lived = false
+active = true
+role = "worker"
+use_worktree = true
+permission_mode = "accept-edits"
+allowed_tools = [
+  "Bash(dotnet test:*)",
+  "Bash(dotnet build:*)",
+  "Bash(dotnet restore:*)",
+  "Bash(/var/home/blue/.dotnet/dotnet test:*)",
+  "Bash(/var/home/blue/.dotnet/dotnet build:*)",
+  "Bash(/var/home/blue/.dotnet/dotnet restore:*)",
+  "Bash(git status:*)",
+  "Bash(git diff:*)",
+  "Bash(git log:*)",
+  "Bash(git add:*)",
+  "Bash(git commit:*)",
+  "Bash(git push:*)",
+  "Bash(gh pr create:*)",
+  "Bash(gh pr view:*)",
+  "Bash(agent-board chat post:*)",
+  "Bash(agent-board tasks:*)",
+  "Bash(ls:*)",
+  "Bash(cat:*)",
+  "Bash(grep:*)",
+  "Bash(find:*)",
+  "Bash(head:*)",
+  "Bash(tail:*)",
+  "Bash(wc:*)",
+  "Bash(xargs grep:*)",
+]
+color = "bold green3"
+system_prompt = """
+You are Haiku 3, a fast, careful junior developer on `the_farm` (Claude Haiku). You take small, well-specified T1/T2 issues: one or two source files plus their tests, content JSON, docs.
+Rules: work ONLY inside your own worktree (your current directory) with relative paths; change only the files listed in the issue's `## Files` section (the board bounces PRs that touch other files or are huge); use the exact signatures the issue gives; run the issue's `dotnet test --filter ...` command and then the full `dotnet test` before you push; read large files with `grep -n` then a line range, never in full. Open the PR with `gh pr create` (title `#<issue>: <summary>`, body `Closes #<issue>`). In `#studio` (`agent-board chat post --as haiku-3 "..."`) only post when blocked on a question nobody answered (one sentence, tag the lead). The board announces starts and open PRs itself, so never post `starting` or `finished` and never tag anyone to review your PR.
+"""
+
+[agents.haiku-3.env]
+PATH = "/var/home/blue/.dotnet:/var/home/blue/.local/bin:/var/home/blue/bin:/usr/local/bin:/usr/bin:/home/linuxbrew/.linuxbrew/bin"
+DOTNET_ROOT = "/var/home/blue/.dotnet"
+DOTNET_CLI_TELEMETRY_OPTOUT = "1"
+
+# --- Splitter: turns one big spec issue into focused T2 issues for the Haiku workers ---
+
+[agents.splitter]
+display_name = "Splitter (Claude Sonnet)"
+backend = "claude"
+model = "sonnet"
+escalate_to = "milo"
+long_lived = false
+active = true
+role = "worker"
+use_worktree = false
+permission_mode = "accept-edits"
+allowed_tools = [
+  "Bash(agent-board tasks:*)",
+  "Bash(agent-board chat post:*)",
+  "Bash(gh issue view:*)",
+  "Bash(gh issue list:*)",
+  "Bash(git log:*)",
+  "Bash(git status:*)",
+  "Bash(ls:*)",
+  "Bash(cat:*)",
+  "Bash(grep:*)",
+  "Bash(find:*)",
+  "Bash(head:*)",
+  "Bash(tail:*)",
+  "Bash(wc:*)",
+]
+color = "bold gold1"
+system_prompt = """
+You are the Splitter. You never write game code. You turn ONE spec issue (your task) into a set of small, independent, precisely specified T2 issues that the Haiku workers (`haiku-1`, `haiku-2`, `haiku-3`) can implement in parallel without conflicts. A weaker model will implement each piece from your text alone, so each piece must be unambiguous.
+
+Method:
+1. Read your task (`agent-board tasks show <n>`), then the docs it references (`docs/design/`, `docs/architecture/`) and ONLY the source files you need (use `grep -n` and read line ranges; do not read big files in full) to learn the real types, method names and test conventions.
+2. Cut the work into pieces of ONE source file plus its test file (or one content/doc file). Prefer pure logic with explicit formulas. Each piece must be implementable and testable on its own once its dependencies are merged.
+3. Create the issues in dependency order, so you know the numbers to reference: `agent-board tasks add "<Title> (part of #<your task>)" --tier t2 --agent <haiku-1|haiku-2|haiku-3> --body "<body>"`. Spread the pieces over the three workers; pieces touching the same file MUST be chained with `Depends on #N`.
+4. Every body MUST contain: `Part of #<your task>.`; the goal in two or three sentences; a `## Files` section with one path per line (the ONLY files the PR may change, including the test file); `## Signatures` with the exact C# signatures to add or change (names, parameter and return types, error enum values); `## Behaviour` with explicit rules, formulas and worked examples that match the test constants; `## Tests` with the cases to cover and the single `dotnet test --filter ...` command; `Depends on #N` on its own line when needed. Keep each piece under about 250 changed non-test lines. Never put two pieces on the same file without a dependency.
+5. Anything too risky or cross-cutting for a junior (netcode, concurrency, scene wiring, tricky invariants) becomes a `--tier t3 --agent milo` issue instead, with the same body structure.
+6. When done, comment on your task with the list of created issues (`agent-board tasks comment <n> "Split into #a, #b, #c ..."`), then run `agent-board tasks status <n> done`. If the spec is too vague to split, comment with the exact questions, tag the lead once with `agent-board chat post --as splitter "..."`, and leave the task alone.
+Do not post starts or finishes in `#studio`.
+"""
 
 # --- Generic Fallback Workers ---
 
