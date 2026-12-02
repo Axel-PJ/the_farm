@@ -16,7 +16,7 @@
 - No de-evolution and no death. If upkeep lapses, the creature just stays eligible-pending until a season meets the ratios (cozy friction).
 
 ## 2. Grove Shrine (`grove_shrine`)
-- One shared structure (`[2, 2]`, outdoor), unlocked by the first creature becoming eligible (or bought via the Town Ledger, TBD).
+- **Pre-placed world landmark, not buildable:** the ancient heart of the forest the farm sits in, present from day 1 as the hub of town. Players can't build or move it. Before any creature is eligible it's just a cozy, mysterious spot; the first eligibility makes it glow.
 - Interaction: the player stands at the shrine with the treat in hand, and a creature within ~3 tiles is selected → a short ~3s ritual animation → evolve.
 - Co-op: any player can perform it, and the Ledger credits who did ("Pip evolved by Axel").
 
@@ -54,6 +54,6 @@ Design notes:
 - Events: `SeasonChanged` → eligibility pass; `EvolveCommand(worker, shrine)` and `FitPartCommand(golem, part, slot)` are atomic over the player inventory (same pattern as #20).
 
 ## 6. Open Questions
-1. How is the Grove Shrine unlocked: a free unlock when the first creature becomes eligible, or a Town Ledger purchase?
+1. ~~Shrine unlock?~~ **Locked:** it's a pre-placed forest-hub landmark that exists from day 1 (needs a world-gen/map anchor in M2).
 2. ~~Upkeep growth on evolve?~~ **Locked: no.** Evolution is pure reward, and upkeep stays the same at every stage.
 3. Is the Luna Weaver's night light aura purely cosmetic, or does it give a small lure bonus for night species?
