@@ -30,6 +30,7 @@ internal static partial class ContentValidator
         foreach (var l in db.LureRules.Values) ValidateLure(db, l, errors);
         foreach (var c in db.Contracts.Values) ValidateContract(db, c, errors);
         ValidateMerchant(db, errors);
+        ValidateTools(db, errors);
         if (db.Config.DaysPerSeason < 1)
             errors.Add(new(ContentLoader.ConfigFile, "days_per_season", "Must be at least 1."));
         var cfg = db.Config;
