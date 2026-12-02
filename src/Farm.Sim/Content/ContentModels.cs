@@ -158,4 +158,16 @@ public sealed class MerchantDef : ContentObject
 public sealed class ConfigDef : ContentObject
 {
     public int DaysPerSeason { get; set; } = WorldClock.DefaultDaysPerSeason;
+    /// <summary>Organic food need lost per in-game hour (0.06 ≈ 2 meals/day from a 0.3 threshold).</summary>
+    public double FoodDecayPerHour { get; set; } = 0.06;
+    /// <summary>Organic workers eat between jobs when <c>need.food</c> drops below this.</summary>
+    public double EatThreshold { get; set; } = 0.3;
+    /// <summary>Golems self-refuel between jobs when the tank fraction drops below this.</summary>
+    public double RefuelThreshold { get; set; } = 0.25;
+    /// <summary>Speed multiplier for a napping (hungry, nothing to eat) organic worker.</summary>
+    public double NappingSpeedMult { get; set; } = 0.5;
+    /// <summary>In-game hours a habitat + lure items must stay valid before the creature arrives.</summary>
+    public int LureDwellHours { get; set; } = 1;
+    /// <summary>A* requests the logistics engine may start per tick.</summary>
+    public int PathRequestsPerTick { get; set; } = 16;
 }

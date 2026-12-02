@@ -1,0 +1,664 @@
+using Farm.Sim.Content;
+using Farm.Sim.Farming;
+using Farm.Sim.Stations;
+
+namespace Farm.Sim.Logistics;
+
+/// <summary>
+/// Living Logistics Engine (ADR-004): needs/upkeep, job assignment, worker movement and work. Registers one adapter per tick
+/// phase (<see cref="SimPhase.NeedsUpkeep"/>, <see cref="SimPhase.JobAssign"/>, <see cref="SimPhase.WorkerMoveWork"/>,
+/// <see cref="SimPhase.Stations"/>) plus the <see cref="LureSystem"/>. Coarse steps (fast-forward / offline) replay the same
+/// logic tick by tick so behaviour is identical to real-time play.
+/// </summary>
+public sealed class LogisticsEngine
+{
+    /// <summary>Work units per tick at work_speed 1.0 (10 wu per real second at 20 Hz; GDD §5.4).</summary>
+    public const double WorkUnitsPerTick = 0.5;
+    /// <summary>Ticks between job-board scans while workers sit idle (a worker finishing a job triggers an immediate scan).</summary>
+    public const int AssignIntervalTicks = 5;
+    /// <summary>How long a failed offer (unreachable, vanished target...) is ignored.</summary>
+    public const int FailCooldownTicks = 200;
+    private const int BillRefreshTicks = 20;
+    private const int SelfCareRetryTicks = 20;
+
+    private readonly ContentDatabase _db;
+    private readonly FarmingSystem _farming;
+    private readonly StationInteraction _stations;
+    private readonly Dictionary<string, long> _failUntil = [];
+    private readonly Dictionary<EntityId, PathRun> _runs = [];
+    private readonly Dictionary<EntityId, long> _nextSelfCare = [];
+    private readonly Dictionary<EntityId, BlockReason> _loggedBlock = [];
+    private World? _ready;
+    private bool _justFreed;
+    private int _pathBudget;
+
+    private sealed class PathRun
+    {
+        public GoalRect Goal;
+        public int[] Path = [];
+        public int Index;
+    }
+
+    public LogisticsEngine(ContentDatabase db, FarmingSystem farming)
+    {
+        _db = db;
+        _farming = farming;
+        _stations = new StationInteraction(db);
+    }
+
+    public Reservations Reservations { get; } = new();
+    public Pathfinder Paths { get; } = new();
+    /// <summary>World tick being simulated (derived from the clock, so it survives save/load and is exact inside coarse steps).</summary>
+    public long Tick { get; internal set; }
+    public LureSystem Lures => _lures ??= new LureSystem(_db, this);
+    private LureSystem? _lures;
+
+    /// <summary>Registers the engine's systems on the loop (call once per <see cref="TickLoop"/>).</summary>
+    public void Install(TickLoop loop)
+    {
+        loop.AddSystem(new Adapter(this, SimPhase.NeedsUpkeep));
+        loop.AddSystem(new Adapter(this, SimPhase.JobAssign));
+        loop.AddSystem(new Adapter(this, SimPhase.WorkerMoveWork));
+        loop.AddSystem(new Adapter(this, SimPhase.Stations));
+        loop.AddSystem(Lures);
+    }
+
+    private sealed class Adapter(LogisticsEngine eng, SimPhase phase) : ISimSystem
+    {
+        public SimPhase Phase => phase;
+
+        public void Update(World world, in TickContext ctx)
+        {
+            if (ctx.Steps > 1)
+            {
+                // Coarse step: the first adapter replays Needs → Assign → Work per tick; the others have nothing to do.
+                if (phase == SimPhase.NeedsUpkeep) eng.RunCoarse(world, ctx.Steps);
+                else if (phase == SimPhase.Stations) eng.RefreshBills(world);
+                return;
+            }
+            var band = world.Clock.Band;
+            eng.Tick = world.Clock.TickCount;
+            switch (phase)
+            {
+                case SimPhase.NeedsUpkeep: eng.NeedsPhase(world, band); break;
+                case SimPhase.JobAssign: eng.AssignPhase(world, band); break;
+                case SimPhase.WorkerMoveWork: eng.WorkPhase(world, band); break;
+                case SimPhase.Stations:
+                    if (eng.Tick % BillRefreshTicks == 0) eng.RefreshBills(world);
+                    break;
+            }
+        }
+    }
+
+    private void RunCoarse(World world, int steps)
+    {
+        var tod = world.Clock.TickOfDay;
+        for (var i = 1; i <= steps; i++)
+        {
+            var band = WorldClock.BandAt(((tod - steps + i) % WorldClock.TicksPerDay + WorldClock.TicksPerDay) % WorldClock.TicksPerDay);
+            Tick = world.Clock.TickCount - steps + i;
+            NeedsPhase(world, band);
+            AssignPhase(world, band);
+            WorkPhase(world, band);
+        }
+    }
+
+    // =====================================================================================================
+    // Public helpers
+    // =====================================================================================================
+
+    /// <summary>Block reasons for a station's bills using the live reservation table.</summary>
+    public IReadOnlyList<(Bill Bill, BlockReason Reason)> BillReport(World world, Entity station)
+    {
+        var snap = new Snapshot(world, _db, Reservations);
+        var info = snap.Stations.First(s => s.Entity.Id == station.Id);
+        return info.State.Bills.Select(b => (b, BillRules.Evaluate(snap, info, b))).ToList();
+    }
+
+    /// <summary>
+    /// Verifies the reservation invariants: the table equals the sum of all job claims, and exclusive claims
+    /// (tiles, target workers, station slots) are never held more than once. Returns violations (empty = healthy).
+    /// </summary>
+    public IReadOnlyList<string> CheckInvariants(World world)
+    {
+        var problems = new List<string>();
+        var sums = new Dictionary<string, int>();
+        foreach (var e in Workers.All(world))
+            foreach (var c in Workers.GetState(e).Job?.Claims ?? [])
+                sums[c.Key] = sums.GetValueOrDefault(c.Key) + c.N;
+        foreach (var (k, n) in sums)
+        {
+            if (Reservations.Get(k) != n) problems.Add($"table[{k}]={Reservations.Get(k)} but jobs hold {n}");
+            if ((k.StartsWith("tile:") || k.StartsWith("worker:")) && n > 1) problems.Add($"{k} double-claimed ({n})");
+            if (k.StartsWith("station:") && ulong.TryParse(k["station:".Length..], out var id)
+                && world.TryGetEntity(new EntityId(id), out var st) && Workstations.IsStation(st) && n > _db.Workstations[st.Def!].WorkerSlots)
+                problems.Add($"{k} over slot capacity ({n})");
+        }
+        foreach (var (k, n) in Reservations.Held)
+            if (!sums.ContainsKey(k)) problems.Add($"table[{k}]={n} held by no job (leak)");
+        return problems;
+    }
+
+    // =====================================================================================================
+    // Phase: needs & upkeep
+    // =====================================================================================================
+
+    private void EnsureReady(World world)
+    {
+        if (ReferenceEquals(_ready, world)) return;
+        _ready = world;
+        _runs.Clear();
+        Reservations.Rebuild(Workers.All(world).Select(e => Workers.GetState(e).Job).Where(j => j is not null)!);
+    }
+
+    private void NeedsPhase(World world, TimeBand band)
+    {
+        EnsureReady(world);
+        Paths.Sync(world, _db);
+        _pathBudget = _db.Config.PathRequestsPerTick;
+        foreach (var e in Workers.All(world).ToList()) NeedsFor(world, e, band);
+    }
+
+    private void NeedsFor(World world, Entity e, TimeBand band)
+    {
+        if (!_db.Species.TryGetValue(e.Def!, out var sp)) return;
+        var cfg = _db.Config;
+        var s = Workers.GetState(e);
+
+        if (world.Clock.Day > s.LastAgedDay)
+        {
+            s.AgeDays += world.Clock.Day - s.LastAgedDay;
+            s.LastAgedDay = world.Clock.Day;
+        }
+        if (sp.Kind == "organic") s.Need.Food = Math.Max(0, s.Need.Food - cfg.FoodDecayPerHour / WorldClock.TicksPerHour);
+        s.Need.HabitatOk = HomeValid(world, e.Id, s.Home);
+        s.StageId = Workers.StageFor(sp, s.AgeDays, s.Need.Food >= cfg.EatThreshold, s.Need.HabitatOk);
+
+        if (s.Job is null && s.Activity != Activities.Arriving) SelfCare(world, e, sp, s, band);
+        Workers.SetState(e, s);
+    }
+
+    private static bool HomeValid(World world, EntityId worker, EntityId home) =>
+        home.IsValid && world.TryGetEntity(home, out var h) && Habitats.IsHabitat(h) && Habitats.GetState(h).Occupant == worker;
+
+    /// <summary>Between-jobs behaviours (ADR-004 "Needs System"): eat, refuel, go home. Not job-board jobs.</summary>
+    private void SelfCare(World world, Entity e, SpeciesDef sp, WorkerState s, TimeBand band)
+    {
+        var cfg = _db.Config;
+        var canRetry = Tick >= _nextSelfCare.GetValueOrDefault(e.Id);
+
+        if (sp.Upkeep.Power is { Item: { } fuelItem } pw && s.Fuel is { } fuel)
+        {
+            if (fuel <= 0) { s.Activity = Activities.IdleUnpowered; return; }
+            if (fuel < pw.Tank * cfg.RefuelThreshold && canRetry)
+            {
+                var want = (int)Math.Floor(pw.Tank - fuel);
+                var job = FindStockJob(world, e, JobKind.SelfRefuel, StopAction.Fill, [fuelItem], want);
+                if (job is not null) { Begin(s, job); return; }
+                _nextSelfCare[e.Id] = Tick + SelfCareRetryTicks;
+            }
+        }
+        else if (sp.Kind == "organic")
+        {
+            if (s.Need.Food < cfg.EatThreshold)
+            {
+                if (canRetry)
+                {
+                    var job = FindStockJob(world, e, JobKind.Eat, StopAction.Eat, sp.Upkeep.Food, 1);
+                    if (job is not null) { Begin(s, job); return; }
+                    s.Napping = true; // no food in any stockpile: napping (reduced speed) until a meal arrives
+                    _nextSelfCare[e.Id] = Tick + SelfCareRetryTicks;
+                }
+            }
+            else s.Napping = false;
+        }
+
+        var onShift = JobBoard.OnShift(sp, band);
+        if (!onShift && HomeValid(world, e.Id, s.Home) && s.Activity != Activities.Resting)
+        {
+            var home = world.TryGetEntity(s.Home, out var h) ? h : null;
+            if (home is not null)
+            {
+                Begin(s, new JobState
+                {
+                    Kind = JobKind.GoHome, Key = $"home:{e.Id}",
+                    Stops = [new Stop { Action = StopAction.Rest, Entity = home.Id }],
+                });
+                return;
+            }
+        }
+        s.Activity = s.Napping ? Activities.Napping
+            : s.Activity == Activities.Resting && !onShift ? Activities.Resting
+            : Activities.Idle;
+    }
+
+    private static void Begin(WorkerState s, JobState job)
+    {
+        s.Job = job;
+        s.Activity = Activities.Working;
+    }
+
+    /// <summary>Nearest stockpile holding an unreserved item from <paramref name="items"/>; builds a one-stop self-care job and claims it.</summary>
+    private JobState? FindStockJob(World world, Entity e, JobKind kind, StopAction action, IReadOnlyList<string> items, int n)
+    {
+        foreach (var z in Stockpiles.All(world).OrderBy(z => Snapshot.Manhattan(z.X, z.Y, e.X, e.Y)).ThenBy(z => z.Id.Value))
+        {
+            var inv = Stockpiles.GetState(z).Items;
+            foreach (var item in items)
+            {
+                var free = inv.Count(item) - Reservations.Get(Keys.Src(z.Id, item));
+                if (free <= 0) continue;
+                var take = Math.Min(n, free);
+                var job = new JobState
+                {
+                    Kind = kind, Key = $"{kind}:{e.Id}", WorkType = "",
+                    Stops = [new Stop { Action = action, Entity = z.Id, Item = item, N = take }],
+                };
+                if (Reservations.TryClaim(job, [(Keys.Src(z.Id, item), take, inv.Count(item))])) return job;
+            }
+        }
+        return null;
+    }
+
+    // =====================================================================================================
+    // Phase: job assignment
+    // =====================================================================================================
+
+    private void AssignPhase(World world, TimeBand band)
+    {
+        if (!_justFreed && Tick % AssignIntervalTicks != 0) return;
+        _justFreed = false;
+        var snap = new Snapshot(world, _db, Reservations, band);
+        foreach (var w in snap.Crew)
+        {
+            if (w.State.Job is not null || w.State.Activity == Activities.Arriving) continue;
+            var job = JobBoard.Pick(snap, w, Reservations, _failUntil, Tick);
+            if (job is null) continue;
+            var s = Workers.GetState(w.Entity);
+            Begin(s, job);
+            Workers.SetState(w.Entity, s);
+        }
+    }
+
+    // =====================================================================================================
+    // Phase: movement & work
+    // =====================================================================================================
+
+    private void WorkPhase(World world, TimeBand band)
+    {
+        foreach (var e in Workers.All(world).ToList())
+        {
+            if (!_db.Species.TryGetValue(e.Def!, out var sp)) continue;
+            var s = Workers.GetState(e);
+            if (s.Job is null) continue;
+            StepWorker(world, e, sp, s);
+            if (world.TryGetEntity(e.Id, out _)) Workers.SetState(e, s);
+        }
+    }
+
+    private enum Outcome { Continue, Advance, Fail }
+
+    private void StepWorker(World world, Entity e, SpeciesDef sp, WorkerState s)
+    {
+        var cfg = _db.Config;
+        var job = s.Job!;
+
+        // Fuel burns while a construct is on a job; an empty tank interrupts it (claims released, load dropped).
+        if (sp.Upkeep.Power is { } pw && s.Fuel is { } fuel)
+        {
+            fuel = Math.Max(0, fuel - pw.BurnPerHour / WorldClock.TicksPerHour);
+            s.Fuel = fuel;
+            if (fuel <= 0)
+            {
+                EndJob(world, e, s, failed: true); // releases claims and drops the load into the nearest stockpile
+                s.Activity = Activities.IdleUnpowered;
+                return;
+            }
+        }
+
+        var stop = job.Stops[job.Index];
+        var goal = TargetRect(world, stop);
+        if (goal is null) { EndJob(world, e, s, failed: true); return; }
+
+        if (!goal.Value.Reached(e.X, e.Y))
+        {
+            var haulMult = job.Kind == JobKind.Haul && s.Carry is not null ? sp.Capabilities.GetValueOrDefault("haul", 1.0) : 1.0;
+            var speed = sp.Stats.MoveSpeed * haulMult * (s.Napping ? cfg.NappingSpeedMult : 1.0) / SimClock.DefaultTickRateHz;
+            switch (Move(world, e, s, goal.Value, speed))
+            {
+                case MoveResult.NoPath when job.Kind == JobKind.Arrive:
+                    // Can't walk in from the edge: the creature just appears at its habitat.
+                    e.X = goal.Value.X; e.Y = goal.Value.Y;
+                    break;
+                case MoveResult.NoPath:
+                    EndJob(world, e, s, failed: true);
+                    return;
+                default:
+                    return;
+            }
+        }
+
+        var cap = sp.Capabilities.GetValueOrDefault(job.WorkType, 1.0);
+        var wu = sp.Stats.WorkSpeed * cap * WorkUnitsPerTick * (s.Napping ? cfg.NappingSpeedMult : 1.0);
+
+        if (stop.Action == StopAction.Craft)
+        {
+            switch (DoCraft(world, job, stop, wu))
+            {
+                case Outcome.Fail: EndJob(world, e, s, failed: true); return;
+                case Outcome.Continue: return;
+            }
+        }
+        else
+        {
+            if (stop.Units > 0)
+            {
+                job.Progress += wu;
+                if (job.Progress < stop.Units) return;
+                job.Progress = 0;
+            }
+            switch (Act(world, e, sp, s, stop))
+            {
+                case Outcome.Fail: EndJob(world, e, s, failed: true); return;
+                case Outcome.Continue: return;
+            }
+        }
+
+        job.Index++;
+        job.Progress = 0;
+        if (job.Index < job.Stops.Count) return;
+        var kind = job.Kind;
+        EndJob(world, e, s, failed: false);
+        if (kind == JobKind.GoHome) s.Activity = Activities.Resting;
+    }
+
+    private void EndJob(World world, Entity e, WorkerState s, bool failed)
+    {
+        var job = s.Job;
+        if (job is null) return;
+        Reservations.Release(job);
+        if (failed)
+        {
+            _failUntil[job.Key] = Tick + FailCooldownTicks;
+            DropCarried(world, e, s);
+        }
+        s.Job = null;
+        s.Activity = Activities.Idle;
+        _runs.Remove(e.Id);
+        _justFreed = true;
+    }
+
+    /// <summary>Carried items go into the nearest stockpile that accepts them (ADR-004 step 3); water simply spills.</summary>
+    private void DropCarried(World world, Entity e, WorkerState s)
+    {
+        if (s.Carry is not { } carry) return;
+        s.Carry = null;
+        if (carry.Item == StationInteraction.WaterItem) return;
+        var left = carry.N;
+        foreach (var z in Stockpiles.All(world).OrderBy(z => Snapshot.Manhattan(z.X, z.Y, e.X, e.Y)).ThenBy(z => z.Id.Value))
+        {
+            if (left <= 0) break;
+            var st = Stockpiles.GetState(z);
+            var put = Math.Min(left, Stockpiles.Room(_db, st, carry.Item));
+            if (put <= 0) continue;
+            left -= st.Items.Add(_db, carry.Item, put);
+            Stockpiles.SetState(z, st);
+        }
+        if (left > 0) world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, "item_lost", $"{left} {carry.Item} had nowhere to go."));
+    }
+
+    private GoalRect? TargetRect(World world, Stop stop)
+    {
+        if (!stop.Entity.IsValid) return new GoalRect(stop.X, stop.Y, 1, 1);
+        if (!world.TryGetEntity(stop.Entity, out var t)) return null;
+        if (Workstations.IsStation(t)) { var d = _db.Workstations[t.Def!]; return new GoalRect(t.X, t.Y, d.Size[0], d.Size[1]); }
+        if (Stockpiles.IsStockpile(t)) { var st = Stockpiles.GetState(t); return new GoalRect(t.X, t.Y, st.W, st.H); }
+        if (Habitats.IsHabitat(t)) { var d = _db.Habitats[t.Def!]; return new GoalRect(t.X, t.Y, d.Size[0], d.Size[1]); }
+        return new GoalRect(t.X, t.Y, 1, 1);
+    }
+
+    // ---- movement ----
+
+    private enum MoveResult { Moving, Waiting, NoPath }
+
+    private MoveResult Move(World world, Entity e, WorkerState s, GoalRect goal, double tilesPerTick)
+    {
+        if (!_runs.TryGetValue(e.Id, out var run) || run.Goal != goal || run.Index >= run.Path.Length)
+        {
+            if (_pathBudget <= 0) return MoveResult.Waiting; // budgeted: try again next tick
+            _pathBudget--;
+            var path = Paths.FindPath(e.X, e.Y, goal);
+            if (path is null) return MoveResult.NoPath;
+            _runs[e.Id] = run = new PathRun { Goal = goal, Path = path };
+        }
+        s.MoveProgress += tilesPerTick;
+        while (s.MoveProgress >= 1 && run.Index < run.Path.Length)
+        {
+            var next = run.Path[run.Index];
+            var (nx, ny) = (next % WorldConstants.WorldSizeTiles, next / WorldConstants.WorldSizeTiles);
+            if (!Paths.Walkable(nx, ny)) { _runs.Remove(e.Id); s.MoveProgress = 0; return MoveResult.Moving; } // blocked: repath
+            e.X = nx; e.Y = ny;
+            run.Index++;
+            s.MoveProgress -= 1;
+        }
+        if (run.Index >= run.Path.Length) s.MoveProgress = Math.Min(s.MoveProgress, 1);
+        return MoveResult.Moving;
+    }
+
+    // ---- actions at a stop ----
+
+    private Outcome DoCraft(World world, JobState job, Stop stop, double wu)
+    {
+        if (!world.TryGetEntity(stop.Entity, out var station) || !Workstations.IsStation(station)) return Outcome.Fail;
+        var st = Workstations.GetState(station);
+        if (st.Run is null)
+        {
+            if (!_stations.StartRecipe(station, stop.Item!).Ok) return Outcome.Fail;
+            st = Workstations.GetState(station);
+            st.Run!.Bill = job.Bill;
+            Workstations.SetState(station, st);
+        }
+        else if (st.Run.Recipe != stop.Item) return Outcome.Fail;
+        var r = _stations.Work(station, wu);
+        if (!r.Ok) return Outcome.Fail;
+        if (r.Amount == 0) return Outcome.Continue;
+
+        st = Workstations.GetState(station);
+        var bill = st.Bills.FirstOrDefault(b => b.Id == job.Bill);
+        if (bill is not null) { bill.Done++; Workstations.SetState(station, st); }
+        return Outcome.Advance;
+    }
+
+    private Outcome Act(World world, Entity e, SpeciesDef sp, WorkerState s, Stop stop)
+    {
+        switch (stop.Action)
+        {
+            case StopAction.PickUp:
+            {
+                if (!world.TryGetEntity(stop.Entity, out var src)) return Outcome.Fail;
+                var inv = InventoryOf(src, out var save);
+                if (inv is null) return Outcome.Fail;
+                var take = Math.Min(Math.Min(stop.N, inv.Count(stop.Item!)), sp.Stats.Carry - (s.Carry?.N ?? 0));
+                if (take <= 0 || !inv.Remove(stop.Item!, take)) return Outcome.Fail;
+                save();
+                s.Carry = new ItemStack(stop.Item!, (s.Carry?.N ?? 0) + take);
+                var job = s.Job!;
+                if (job.Stops[job.Index + 1] is { Action: StopAction.DropOff } drop) drop.N = s.Carry.N;
+                return Outcome.Advance;
+            }
+            case StopAction.DropOff:
+                return DropOff(world, e, s, stop);
+            case StopAction.Harvest:
+            {
+                var r = _farming.Harvest(world, stop.X, stop.Y);
+                if (!r.Ok || r.Yield is not { } y) return Outcome.Fail;
+                s.Carry = new ItemStack(y.ItemId, y.Count);
+                var job = s.Job!;
+                if (job.Stops[job.Index + 1] is { Action: StopAction.DropOff } drop) { drop.N = y.Count; drop.Item = y.ItemId; }
+                return Outcome.Advance;
+            }
+            case StopAction.FetchWater:
+            {
+                if (!world.TryGetEntity(stop.Entity, out var well)) return Outcome.Fail;
+                var tmp = new Inventory();
+                if (!_stations.FetchWater(well, tmp).Ok) return Outcome.Fail;
+                s.Carry = new ItemStack(StationInteraction.WaterItem, 1);
+                return Outcome.Advance;
+            }
+            case StopAction.Water:
+                if (s.Carry is not { Item: StationInteraction.WaterItem } || !_farming.Water(world, stop.X, stop.Y).Ok) return Outcome.Fail;
+                s.Carry = null;
+                return Outcome.Advance;
+            case StopAction.Eat:
+            {
+                if (!world.TryGetEntity(stop.Entity, out var z) || !Stockpiles.IsStockpile(z)) return Outcome.Fail;
+                var st = Stockpiles.GetState(z);
+                var food = sp.Upkeep.Food.FirstOrDefault(f => st.Items.Count(f) > 0);
+                if (food is null || !st.Items.Remove(food, 1)) return Outcome.Fail;
+                Stockpiles.SetState(z, st);
+                s.Need.Food = 1.0;
+                s.Napping = false;
+                return Outcome.Advance;
+            }
+            case StopAction.Fill:
+            {
+                if (!world.TryGetEntity(stop.Entity, out var z) || !Stockpiles.IsStockpile(z) || sp.Upkeep.Power is not { } pw) return Outcome.Fail;
+                var st = Stockpiles.GetState(z);
+                var n = (int)Math.Min(Math.Min(stop.N, st.Items.Count(stop.Item!)), Math.Floor(pw.Tank - (s.Fuel ?? 0)));
+                if (n <= 0 || !st.Items.Remove(stop.Item!, n)) return Outcome.Fail;
+                Stockpiles.SetState(z, st);
+                s.Fuel = (s.Fuel ?? 0) + n;
+                return Outcome.Advance;
+            }
+            case StopAction.Rest:
+                return Outcome.Advance; // the job ends next; StepWorker then marks the worker Resting
+            case StopAction.Claim:
+                return ClaimHabitat(world, e, s, stop) ? Outcome.Advance : Outcome.Fail;
+        }
+        return Outcome.Fail;
+    }
+
+    private Outcome DropOff(World world, Entity e, WorkerState s, Stop stop)
+    {
+        if (s.Carry is not { } carry) return Outcome.Fail;
+        if (!world.TryGetEntity(stop.Entity, out var dst)) return Outcome.Fail;
+        var left = carry.N;
+        if (Stockpiles.IsStockpile(dst))
+        {
+            var st = Stockpiles.GetState(dst);
+            var put = Math.Min(left, Stockpiles.Room(_db, st, carry.Item));
+            if (put > 0) { left -= st.Items.Add(_db, carry.Item, put); Stockpiles.SetState(dst, st); }
+            if (left > 0)
+            {
+                // Destination full or no longer accepting: redirect to the best other stockpile, else give up (items get dropped).
+                var snap = new Snapshot(world, _db, Reservations);
+                if (JobBoard.BestStockpile(snap, carry.Item, e.X, e.Y, exclude: dst.Id, minRoom: 1) is { } alt)
+                {
+                    stop.Entity = alt.Zone.Entity.Id;
+                    s.Carry = new ItemStack(carry.Item, left);
+                    return Outcome.Continue;
+                }
+            }
+        }
+        else if (Workstations.IsStation(dst))
+        {
+            var st = Workstations.GetState(dst);
+            var put = Math.Min(left, Math.Max(0, _db.Workstations[dst.Def!].InputBuffer - st.Input.Total));
+            if (put > 0) { left -= st.Input.Add(_db, carry.Item, put); Workstations.SetState(dst, st); }
+        }
+        else if (Workers.IsWorker(dst) && _db.Species[dst.Def!].Upkeep.Power is { } pw)
+        {
+            var t = Workers.GetState(dst);
+            var put = (int)Math.Min(left, Math.Max(0, Math.Floor(pw.Tank - (t.Fuel ?? 0))));
+            if (put > 0)
+            {
+                t.Fuel = (t.Fuel ?? 0) + put;
+                if (t.Activity == Activities.IdleUnpowered) t.Activity = Activities.Idle;
+                Workers.SetState(dst, t);
+                left -= put;
+            }
+        }
+        else return Outcome.Fail;
+
+        s.Carry = left > 0 ? new ItemStack(carry.Item, left) : null;
+        return left > 0 ? Outcome.Fail : Outcome.Advance;
+    }
+
+    private bool ClaimHabitat(World world, Entity e, WorkerState s, Stop stop)
+    {
+        if (!world.TryGetEntity(stop.Entity, out var hab) || !Habitats.IsHabitat(hab)) return false;
+        var hs = Habitats.GetState(hab);
+        hs.Arriving = EntityId.None;
+        if (hs.Occupant.IsValid && hs.Occupant != e.Id) { Habitats.SetState(hab, hs); return false; }
+        // Lure items are consumed on arrival; if they vanished meanwhile the creature wanders off again.
+        var rule = _db.LureRules.Values.OrderBy(r => r.Id, StringComparer.Ordinal)
+            .FirstOrDefault(r => r.RequiresHabitat == hab.Def && r.Species == e.Def);
+        if (rule is not null)
+        {
+            if (rule.RequiresStocked.Any(r => Town.Count(world, r.Item) < r.N))
+            {
+                Habitats.SetState(hab, hs);
+                world.RemoveEntity(e.Id);
+                return false;
+            }
+            foreach (var r in rule.RequiresStocked) Town.Take(world, r.Item, r.N);
+        }
+        hs.Occupant = e.Id;
+        hs.DwellStartTick = -1;
+        Habitats.SetState(hab, hs);
+        s.Home = hab.Id;
+        s.Need.HabitatOk = true;
+        s.Activity = Activities.Idle;
+        return true;
+    }
+
+    private static Inventory? InventoryOf(Entity src, out Action save)
+    {
+        if (Stockpiles.IsStockpile(src))
+        {
+            var st = Stockpiles.GetState(src);
+            save = () => Stockpiles.SetState(src, st);
+            return st.Items;
+        }
+        if (Workstations.IsStation(src))
+        {
+            var st = Workstations.GetState(src);
+            save = () => Workstations.SetState(src, st);
+            return st.Output;
+        }
+        save = () => { };
+        return null;
+    }
+
+    // =====================================================================================================
+    // Bill status (Ledger)
+    // =====================================================================================================
+
+    private void RefreshBills(World world)
+    {
+        var snap = new Snapshot(world, _db, Reservations);
+        foreach (var s in snap.Stations)
+        {
+            var changed = false;
+            foreach (var b in s.State.Bills)
+            {
+                var reason = BillRules.Evaluate(snap, s, b);
+                // Only a block that survives two consecutive refreshes reaches the Ledger (reservations make brief NoInputs blips).
+                if (reason == b.Block && reason is BlockReason.NoInputs or BlockReason.OutputFull or BlockReason.NoPower
+                    && _loggedBlock.GetValueOrDefault(b.Id) != reason)
+                {
+                    _loggedBlock[b.Id] = reason;
+                    world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, "bill_blocked", $"{b.Recipe} at {s.Def.Id} #{s.Entity.Id}: {reason}"));
+                }
+                else if (reason != b.Block) _loggedBlock.Remove(b.Id);
+                if (reason == b.Block) continue;
+                b.Block = reason;
+                changed = true;
+            }
+            if (changed) Workstations.SetState(s.Entity, s.State);
+        }
+    }
+
+    /// <summary>Called by the lure system when a creature is spawned so its in-flight state is tracked.</summary>
+    internal void NotifyWorkerAdded() => _justFreed = true;
+}
