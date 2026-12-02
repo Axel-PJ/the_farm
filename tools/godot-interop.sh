@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Spike 0 regression check: a headless Godot client (Godot's own ENet) must complete a
-# MessagePack Hello round-trip against the plain .NET Farm.Dedicated server.
+# MessagePack Hello -> Reject round-trip against the plain .NET Farm.Dedicated server.
 # Usage: GODOT=/path/to/Godot_..._mono_linux.x86_64 tools/godot-interop.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."

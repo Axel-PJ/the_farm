@@ -18,6 +18,9 @@ public static class WorldConstants
     public const int ChunkSize = 16;
     public const int ChunkTiles = ChunkSize * ChunkSize;
     public const int WorldSizeTiles = 256;
+    /// <summary>Fixed-point sub-tile units per tile for entity positions (independent of art size).</summary>
+    public const int SubTile = 16;
+    public const int WorldSizeSubTiles = WorldSizeTiles * SubTile;
     public const int ChunksPerSide = WorldSizeTiles / ChunkSize;
 }
 
@@ -33,14 +36,19 @@ public sealed class Chunk
 {
     private readonly Tile[] _tiles = new Tile[WorldConstants.ChunkTiles];
     private readonly SortedDictionary<int, CropState> _crops = [];
+    private static long s_revisionSource;
+
+    /// <summary>Process-unique revision, bumped on every tile/crop mutation. Lets replication skip unchanged chunks cheaply.</summary>
+    public long Revision { get; private set; } = Interlocked.Increment(ref s_revisionSource);
+    private void Touch() => Revision = Interlocked.Increment(ref s_revisionSource);
 
     public Tile Get(int lx, int ly) => _tiles[Index(lx, ly)];
-    public void Set(int lx, int ly, Tile tile) => _tiles[Index(lx, ly)] = tile;
+    public void Set(int lx, int ly, Tile tile) { _tiles[Index(lx, ly)] = tile; Touch(); }
 
     /// <summary>The crop on a local tile, if any. Crops live in the chunk, not as entities (ADR-004).</summary>
     public bool TryGetCrop(int lx, int ly, out CropState crop) => _crops.TryGetValue(Index(lx, ly), out crop);
-    public void SetCrop(int lx, int ly, CropState crop) => _crops[Index(lx, ly)] = crop;
-    public bool RemoveCrop(int lx, int ly) => _crops.Remove(Index(lx, ly));
+    public void SetCrop(int lx, int ly, CropState crop) { _crops[Index(lx, ly)] = crop; Touch(); }
+    public bool RemoveCrop(int lx, int ly) { var removed = _crops.Remove(Index(lx, ly)); if (removed) Touch(); return removed; }
     public int CropCount => _crops.Count;
 
     /// <summary>Crops as (local x, local y, state) in deterministic index order.</summary>
