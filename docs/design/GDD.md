@@ -123,4 +123,5 @@
 ### Open Questions (Non-Blocking for Milestone 1)
 - [ ] **Game Title:** Working title `the_farm` — finalize later or brainstorm when ready.
 - [ ] **Art Bible & Palette:** Expand *Core Keeper*-style pixel art direction with `art-ux` when activated.
+- [ ] **Beds & Sleep Location (M2):** M1 allows sleeping anywhere at night (no beds yet). M2 adds a starter farmhouse bed that is required for co-op sleep and doubles as the respawn point.
 - [ ] **Milestone 2 Content:** Full seasonal calendar, Age + Condition multi-stage evolution (e.g., Treants), and indoor/cave environments.
