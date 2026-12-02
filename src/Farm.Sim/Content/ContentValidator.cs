@@ -265,6 +265,28 @@ internal static partial class ContentValidator
             if (s.Species is not null) Ref(f, $"{p}.species", "species", s.Species, db.Species, e);
             if (s.Tech is not null) CheckId(f, s.Tech, e, $"{p}.tech");
             if (s.Price < 0) e.Add(new(f, p, "price must be >= 0."));
+            if (s.RequiresTech is not null) CheckId(f, s.RequiresTech, e, $"{p}.requires_tech");
+        }
+
+        var m = db.Merchant;
+        if (m.VisitEveryDays < 1) e.Add(new(f, "visit_every_days", "visit_every_days must be >= 1."));
+        if (m.VisitHours.Count != 2 || m.VisitHours[0] < 0 || m.VisitHours[0] >= m.VisitHours[1] || m.VisitHours[1] > 24)
+            e.Add(new(f, "visit_hours", "visit_hours must be [start, end) within 0..24."));
+
+        for (var i = 0; i < m.SeasonPriceMods.Count; i++)
+        {
+            var mod = m.SeasonPriceMods[i]; var p = $"season_price_mods[{i}]";
+            if (mod.Mult <= 0) e.Add(new(f, $"{p}.mult", "mult must be > 0."));
+            if (string.IsNullOrWhiteSpace(mod.Tag)) e.Add(new(f, $"{p}.tag", "tag is required."));
+            foreach (var season in mod.Seasons)
+                if (!Seasons.Contains(season)) e.Add(new(f, $"{p}.seasons", $"unknown season '{season}'."));
+        }
+
+        foreach (var (season, ids) in m.ContractPools)
+        {
+            var p = $"contract_pools.{season}";
+            if (!Seasons.Contains(season)) e.Add(new(f, p, $"unknown season '{season}'."));
+            foreach (var id in ids) Ref(f, p, "contract", id, db.Contracts, e);
         }
     }
 

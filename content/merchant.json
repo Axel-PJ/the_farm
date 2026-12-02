@@ -4,6 +4,20 @@
     { "item": "sunberry_seed", "price": 6 },
     { "item": "mana_bloom_seed", "price": 10 },
     { "tech": "town_ledger", "price": 150 },
-    { "species": "cobble_golem", "price": 500 }
-  ]
+    { "species": "cobble_golem", "price": 500 },
+    { "item": "stone", "price": 4, "requires_tech": "market_built" },
+    { "item": "copper_bar", "price": 25, "requires_tech": "market_built" }
+  ],
+  "visit_every_days": 3,
+  "visit_hours": [6, 20],
+  "season_price_mods": [
+    { "tag": "crop", "mult": 0.8, "crop_in_season": true },
+    { "tag": "preserve", "mult": 1.3, "seasons": ["autumn", "winter"] }
+  ],
+  "contract_pools": {
+    "spring": ["contract_spring_sprouts", "contract_bakery_restock"],
+    "summer": ["contract_melon_fair", "contract_jam_harvest"],
+    "autumn": ["contract_autumn_harvest", "contract_mana_reserve"],
+    "winter": ["contract_hearth_feast", "contract_winter_warmth", "contract_starlight_weave"]
+  }
 }

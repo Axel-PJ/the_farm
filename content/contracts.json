@@ -1,5 +1,14 @@
 [
   { "id": "contract_flour_starter", "wants": [{ "item": "flour", "n": 5 }], "reward_gold": 80 },
   { "id": "contract_jam_order", "wants": [{ "item": "sunberry_jam", "n": 4 }], "reward_gold": 100 },
-  { "id": "contract_tart_feast", "wants": [{ "item": "sunberry_tart", "n": 5 }], "reward_gold": 250 }
+  { "id": "contract_tart_feast", "wants": [{ "item": "sunberry_tart", "n": 5 }], "reward_gold": 250 },
+  { "id": "contract_spring_sprouts", "wants": [{ "item": "clover_tea", "n": 6 }], "reward_gold": 180 },
+  { "id": "contract_bakery_restock", "wants": [{ "item": "flour", "n": 5 }], "reward_gold": 80 },
+  { "id": "contract_melon_fair", "wants": [{ "item": "golden_melon", "n": 4 }], "reward_gold": 140 },
+  { "id": "contract_jam_harvest", "wants": [{ "item": "sunberry_jam", "n": 5 }], "reward_gold": 130 },
+  { "id": "contract_autumn_harvest", "wants": [{ "item": "amber_pumpkin", "n": 4 }, { "item": "flour", "n": 4 }], "reward_gold": 180 },
+  { "id": "contract_mana_reserve", "wants": [{ "item": "mana_fuel", "n": 6 }], "reward_gold": 140 },
+  { "id": "contract_hearth_feast", "wants": [{ "item": "sunberry_tart", "n": 5 }], "reward_gold": 320 },
+  { "id": "contract_winter_warmth", "wants": [{ "item": "frost_mint_tea", "n": 4 }], "reward_gold": 280 },
+  { "id": "contract_starlight_weave", "wants": [{ "item": "glow_cloth", "n": 3 }], "reward_gold": 260 }
 ]

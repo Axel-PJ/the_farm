@@ -190,11 +190,33 @@ public sealed class MerchantSellDef : ContentObject
     public string? Species { get; set; }
     public string? Tech { get; set; }
     public long Price { get; set; }
+    /// <summary>Tech that must be unlocked before this entry is sold; null = always sold.</summary>
+    public string? RequiresTech { get; set; }
+}
+
+/// <summary>Seasonal price multiplier applied to items carrying <see cref="Tag"/>.</summary>
+public sealed class SeasonPriceModDef : ContentObject
+{
+    /// <summary>Item tag the mod applies to.</summary>
+    public string Tag { get; set; } = "";
+    /// <summary>Price multiplier, must be &gt; 0.</summary>
+    public double Mult { get; set; } = 1.0;
+    /// <summary>Lowercase season names; empty = every season.</summary>
+    public List<string> Seasons { get; set; } = [];
+    /// <summary>true: only applies if some crop with Yield.Item == item is in season now.</summary>
+    public bool CropInSeason { get; set; }
 }
 
 public sealed class MerchantDef : ContentObject
 {
     public List<MerchantSellDef> Sells { get; set; } = [];
+    /// <summary>Merchant visits the farm every N days.</summary>
+    public int VisitEveryDays { get; set; } = 3;
+    /// <summary>[startHour inclusive, endHour exclusive], within 0..24.</summary>
+    public List<int> VisitHours { get; set; } = [6, 20];
+    public List<SeasonPriceModDef> SeasonPriceMods { get; set; } = [];
+    /// <summary>Key = lowercase season, value = contract ids.</summary>
+    public Dictionary<string, List<string>> ContractPools { get; set; } = [];
 }
 
 /// <summary>World-level tunables from <c>config.json</c>.</summary>
