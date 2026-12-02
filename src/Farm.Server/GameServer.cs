@@ -51,6 +51,9 @@ public sealed partial class GameServer : IDisposable
         public byte[]? LastEconomy;
     }
 
+    /// <summary>A dropped player's character during the grace period: stays visible and stationary until <see cref="ExpiresTick"/>.</summary>
+    private sealed record Ghost(int Slot, string Name, int X, int Y, uint LastMoveSeq, long ExpiresTick);
+
     private readonly IServerTransport _transport;
     private readonly TickLoop _loop;
     private readonly ContentDatabase _db;
@@ -60,6 +63,8 @@ public sealed partial class GameServer : IDisposable
     private readonly byte[]? _passwordHash;
     private readonly Dictionary<PeerId, Session> _sessions = [];
     private readonly Dictionary<ChunkCoord, ReplicatedChunk> _tickCache = [];
+    private readonly Dictionary<string, Ghost> _ghosts = [];
+    private readonly List<ReassignCandidate> _candidates = [];
     private double _accumulator;
     private (List<(ChunkCoord C, StationSnapshot S)> Stations, List<(ChunkCoord C, StockpileSnapshot S)> Stockpiles)? _structCache;
     private readonly FastForward _skip;
@@ -90,6 +95,8 @@ public sealed partial class GameServer : IDisposable
     /// <summary>Ticks this server has run (replication clock; distinct from the in-world clock).</summary>
     public long Tick { get; private set; }
     public int ConnectedPlayers => _sessions.Values.Count(s => s.Authed);
+    /// <summary>Dropped characters still inside the reconnect grace period.</summary>
+    public int GraceCharacters => _ghosts.Count;
     public int RejectedHandshakes { get; private set; }
     public int MalformedPackets { get; private set; }
 
@@ -116,6 +123,7 @@ public sealed partial class GameServer : IDisposable
         _economyCache = null;
         foreach (var s in _sessions.Values) s.CommandsThisTick = 0;
         _transport.Poll();
+        ExpireGhosts();
         foreach (var s in _sessions.Values.Where(s => s.Closing && Tick >= s.CloseAtTick).ToList()) _transport.Disconnect(s.Peer);
         foreach (var s in _sessions.Values.Where(s => !s.Authed && !s.Closing && Tick - s.ConnectedTick > _opt.HandshakeTimeoutTicks).ToList())
             RejectAndClose(s, RejectReason.Timeout, "Handshake timed out.");
@@ -180,7 +188,75 @@ public sealed partial class GameServer : IDisposable
     private void OnDisconnected(PeerId peer)
     {
         if (!_sessions.Remove(peer, out var s)) return;
-        if (s.Authed) PersistInventory(s); // character stays in the world/save; only the connection goes
+        if (!s.Authed) return;
+        PersistInventory(s); // character stays in the world/save; only the connection goes
+        // Grace period: the character lingers (visible, stationary) so a flaky connection can resume seamlessly.
+        var grace = (long)Math.Ceiling(_opt.DisconnectGraceSeconds * _loop.TickRateHz);
+        if (grace > 0) _ghosts[s.IdHash] = new Ghost(s.Slot, s.Name, s.PosX, s.PosY, s.LastMoveSeq, Tick + grace);
+        Log?.Invoke($"slot {s.Slot} dropped; character held {_opt.DisconnectGraceSeconds:0.#}s");
+    }
+
+    private void ExpireGhosts()
+    {
+        if (_ghosts.Count == 0) return;
+        foreach (var (hash, g) in _ghosts.Where(kv => Tick >= kv.Value.ExpiresTick).ToList())
+        {
+            _ghosts.Remove(hash);
+            Log?.Invoke($"slot {g.Slot} parked at saved state");
+        }
+    }
+
+    // ------------------------------------------------------------ host admin: slot reassignment (lost ID / new PC)
+
+    public enum ReassignResult { Ok, NoSuchSlot, InvalidHash, HashInUse, SlotConnected }
+
+    /// <summary>An identity that was turned away because the server was full; the host can hand it a lost slot.</summary>
+    public sealed record ReassignCandidate(string IdHash, string Name);
+
+    /// <summary>Recent "server full" identities (newest last), for the admin's reassign command.</summary>
+    public IReadOnlyList<ReassignCandidate> Candidates => _candidates;
+
+    public sealed record PlayerInfo(int Slot, string Name, string IdHash, bool Online, bool InGrace);
+
+    public IReadOnlyList<PlayerInfo> ListPlayers() => Players()
+        .OrderBy(p => p.Data!["slot"]!.GetValue<int>())
+        .Select(p =>
+        {
+            var hash = p.Data!["id_hash"]?.GetValue<string>() ?? "";
+            return new PlayerInfo(p.Data["slot"]!.GetValue<int>(), p.Data["name"]?.GetValue<string>() ?? "", hash,
+                _sessions.Values.Any(s => s.Authed && s.IdHash == hash), _ghosts.ContainsKey(hash));
+        }).ToList();
+
+    /// <summary>
+    /// Host admin action (ADR-002): bind the character in <paramref name="slot"/> (inventory, position, ...) to a new identity hash,
+    /// e.g. after the player lost their client id or moved PC. A slot whose current owner is online is refused unless <paramref name="force"/> kicks them.
+    /// </summary>
+    public ReassignResult ReassignSlot(int slot, string newIdHash, bool force = false)
+    {
+        newIdHash = (newIdHash ?? "").Trim().ToLowerInvariant();
+        if (newIdHash.Length != 64 || !newIdHash.All(Uri.IsHexDigit)) return ReassignResult.InvalidHash;
+        var player = Players().FirstOrDefault(p => p.Data!["slot"]!.GetValue<int>() == slot);
+        if (player is null) return ReassignResult.NoSuchSlot;
+        var oldHash = player.Data!["id_hash"]?.GetValue<string>() ?? "";
+        if (oldHash == newIdHash) return ReassignResult.Ok;
+        if (FindPlayer(newIdHash) is not null) return ReassignResult.HashInUse;
+        var online = _sessions.Values.FirstOrDefault(s => s.Authed && s.IdHash == oldHash);
+        if (online is not null)
+        {
+            if (!force) return ReassignResult.SlotConnected;
+            _transport.Disconnect(online.Peer); // raises OnDisconnected (persists + would start a grace period)
+        }
+        _ghosts.Remove(oldHash); // the old identity no longer owns the character
+        player.Data["id_hash"] = newIdHash;
+        _candidates.RemoveAll(c => c.IdHash == newIdHash);
+        Log?.Invoke($"slot {slot} reassigned to identity {newIdHash[..12]}");
+        return ReassignResult.Ok;
+    }
+
+    /// <summary>Writes every connected player's live state into the world so a save taken now is complete.</summary>
+    public void PersistAll()
+    {
+        foreach (var s in _sessions.Values.Where(s => s.Authed)) { PersistInventory(s); SyncPosition(s); }
     }
 
     private void OnPacket(PeerId peer, byte[] data, bool reliable)
@@ -252,7 +328,12 @@ public sealed partial class GameServer : IDisposable
         if (player is null)
         {
             var slots = Players().Select(p => p.Data!["slot"]!.GetValue<int>()).ToHashSet();
-            if (slots.Count >= _opt.MaxPlayers) { RejectAndClose(s, RejectReason.ServerFull, $"Server is full ({_opt.MaxPlayers} players)."); return; }
+            if (slots.Count >= _opt.MaxPlayers)
+            {
+                RememberCandidate(idHash, CleanName(h.DisplayName));
+                RejectAndClose(s, RejectReason.ServerFull, $"Server is full ({_opt.MaxPlayers} players).");
+                return;
+            }
             var slot = Enumerable.Range(0, _opt.MaxPlayers).First(i => !slots.Contains(i));
             if (_opt.StartingTreasury > 0 && !Players().Any()) World.Treasury += _opt.StartingTreasury;
             player = World.Spawn(PlayerKind, null, _opt.SpawnX, _opt.SpawnY);
@@ -262,6 +343,7 @@ public sealed partial class GameServer : IDisposable
         }
 
         var firstJoin = !_sessions.Values.Any(o => o.Authed);
+        if (_ghosts.Remove(idHash)) Log?.Invoke($"slot {player.Data!["slot"]} reconnected within grace period");
         s.Authed = true;
         s.IdHash = idHash;
         s.Player = player;
@@ -300,6 +382,13 @@ public sealed partial class GameServer : IDisposable
         p.Y = s.PosY / WorldConstants.SubTile;
         p.Data!["px"] = s.PosX;
         p.Data["py"] = s.PosY;
+    }
+
+    private void RememberCandidate(string idHash, string name)
+    {
+        _candidates.RemoveAll(c => c.IdHash == idHash);
+        _candidates.Add(new ReassignCandidate(idHash, name));
+        while (_candidates.Count > Math.Max(1, _opt.MaxReassignCandidates)) _candidates.RemoveAt(0);
     }
 
     private static string CleanName(string? name)
@@ -593,6 +682,12 @@ public sealed partial class GameServer : IDisposable
                 var oc = ChunkCoord.FromTile(o.Player!.X, o.Player.Y);
                 if (Math.Max(Math.Abs(oc.X - center.X), Math.Abs(oc.Y - center.Y)) > _opt.InterestRadius) continue;
                 snap.Players.Add(new PlayerSnapshot { Slot = o.Slot, Name = o.Name, X = o.PosX, Y = o.PosY, LastMoveSeq = o.LastMoveSeq });
+            }
+            foreach (var g in _ghosts.Values)
+            {
+                var gc = ChunkCoord.FromTile(g.X / WorldConstants.SubTile, g.Y / WorldConstants.SubTile);
+                if (Math.Max(Math.Abs(gc.X - center.X), Math.Abs(gc.Y - center.Y)) > _opt.InterestRadius) continue;
+                snap.Players.Add(new PlayerSnapshot { Slot = g.Slot, Name = g.Name, X = g.X, Y = g.Y, LastMoveSeq = g.LastMoveSeq });
             }
             snap.Day = World.Clock.Day;
             snap.TickOfDay = World.Clock.TickOfDay;

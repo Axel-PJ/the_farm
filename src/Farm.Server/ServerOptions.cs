@@ -41,4 +41,8 @@ public sealed record ServerOptions
     public int MaxStockpileEdge { get; init; } = 8;
     /// <summary>Granted once, when a new character is created.</summary>
     public IReadOnlyList<ItemStack> StartingItems { get; init; } = [];
+    /// <summary>A dropped player's character stays in the world (visible, stationary) this long, then is parked at its saved state (ADR-002).</summary>
+    public double DisconnectGraceSeconds { get; init; } = 30;
+    /// <summary>Max remembered "server full" identities offered to the host's slot-reassignment command.</summary>
+    public int MaxReassignCandidates { get; init; } = 8;
 }
