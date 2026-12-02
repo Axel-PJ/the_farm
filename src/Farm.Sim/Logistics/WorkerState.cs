@@ -78,6 +78,21 @@ public sealed class WorkerState
     public double MoveProgress { get; set; }
     /// <summary>Hungry with nothing to eat: works at reduced speed until a meal is available (organics never die).</summary>
     public bool Napping { get; set; }
+
+    // ---- M2 evolution (ADR-006 Step 5): only advance while the calendar advances, so they freeze offline ----
+    /// <summary>Full seasons lived on the farm.</summary>
+    public int AgeSeasons { get; set; }
+    /// <summary>Calendar day last folded into the season counters (0 = not yet tracked).</summary>
+    public int EvoLastDay { get; set; }
+    public int DaysTrackedThisSeason { get; set; }
+    public int DaysFedThisSeason { get; set; }
+    public int DaysHousedThisSeason { get; set; }
+    /// <summary>Ticks spent per environment (<c>outdoor</c> / <c>indoor</c>) this season; drives Stage-3 branching.</summary>
+    public Dictionary<string, int> EnvTicksThisSeason { get; set; } = [];
+    /// <summary>Id of the evolution stage the creature may be taken to the Grove Shrine for ("" = not eligible).</summary>
+    public string EligibleStage { get; set; } = "";
+    /// <summary>Branch the creature is currently growing toward ("" = the next stage does not branch).</summary>
+    public string LeadingBranch { get; set; } = "";
 }
 
 /// <summary>Spawning, reading and hand-interacting with workers.</summary>
@@ -107,6 +122,7 @@ public static class Workers
             BackstoryKey = $"{speciesId}_{name.ToLowerInvariant()}_01",
             AgeDays = 0,
             LastAgedDay = world.Clock.Day,
+            EvoLastDay = world.Clock.Day,
             StageId = StageFor(sp, 0, true, false),
             Fuel = sp.Upkeep.Power?.Tank,
         });
@@ -119,6 +135,7 @@ public static class Workers
         var id = sp.Stages[0].Id;
         foreach (var st in sp.Stages)
         {
+            if (st.IsEvolution) break; // evolution stages are entered via the Grove Shrine, never by age alone
             if (st.MinAgeDays > ageDays) break;
             if (st.Requires.All(r => r == "fed" ? fed : r != "habitat_ok" || habitatOk)) id = st.Id;
         }

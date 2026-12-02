@@ -58,6 +58,7 @@ public sealed class Pathfinder
         _blocked.Clear();
         foreach (var e in world.Entities)
         {
+            if (Landmarks.IsLandmark(e)) { Block(e.X, e.Y); continue; }
             if (!Workstations.IsStation(e)) continue;
             var d = db.Workstations[e.Def!];
             for (var y = e.Y; y < e.Y + d.Size[1]; y++)
@@ -68,6 +69,13 @@ public sealed class Pathfinder
                     arr[(y % Cs) * Cs + x % Cs] = true;
                 }
         }
+    }
+
+    private void Block(int x, int y)
+    {
+        var c = ChunkCoord.FromTile(x, y);
+        if (!_blocked.TryGetValue(c, out var arr)) _blocked[c] = arr = new bool[Cs * Cs];
+        arr[(y % Cs) * Cs + x % Cs] = true;
     }
 
     public bool Walkable(int x, int y)

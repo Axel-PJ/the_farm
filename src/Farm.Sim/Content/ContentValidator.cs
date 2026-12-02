@@ -175,8 +175,52 @@ internal static partial class ContentValidator
             var st = s.Stages[i];
             CheckId(f, st.Id, e, $"{p}.stages[{i}].id");
             if (!seen.Add(st.Id)) e.Add(new(f, $"{p}.stages[{i}]", $"duplicate stage id '{st.Id}'."));
-            if (i > 0 && st.MinAgeDays <= s.Stages[i - 1].MinAgeDays) e.Add(new(f, $"{p}.stages[{i}]", "min_age_days must increase."));
+            var sp = $"{p}.stages[{i}]";
+            if (!st.IsEvolution)
+            {
+                if (i > 0 && st.MinAgeDays <= s.Stages[i - 1].MinAgeDays) e.Add(new(f, sp, "min_age_days must increase."));
+                if (i > 0 && s.Stages[i - 1].IsEvolution) e.Add(new(f, sp, "legacy day-based stages cannot follow evolution stages."));
+                continue;
+            }
+            if (i == 0) e.Add(new(f, sp, "stage 0 is the starting stage and cannot be an evolution stage."));
+            if (st.MinAgeSeasons < 1) e.Add(new(f, sp, "min_age_seasons must be >= 1."));
+            if (i > 1 && s.Stages[i - 1].MinAgeSeasons is { } prev && st.MinAgeSeasons <= prev) e.Add(new(f, sp, "min_age_seasons must increase."));
+            if (st.FedRatio is < 0 or > 1) e.Add(new(f, sp, "fed_ratio must be within 0..1."));
+            if (st.HabitatRatio is < 0 or > 1) e.Add(new(f, sp, "habitat_ratio must be within 0..1."));
+            if (st.TreatItem is null) e.Add(new(f, sp, "treat_item required."));
+            else Ref(f, $"{sp}.treat_item", "item", st.TreatItem, db.Items, e);
+            if (st.Branches.Count > 0)
+            {
+                if (st.AddCapabilities.Count + st.StatMods.Count + st.AddEnvironments.Count > 0)
+                    e.Add(new(f, sp, "a stage with branches carries its effects in the branches."));
+                if (i != s.Stages.Count - 1) e.Add(new(f, sp, "a branching stage must be the last stage."));
+                foreach (var b in st.Branches) ValidateEffects(f, $"{sp}.branches[{b.Id}]", b, seen, e);
+                foreach (var b in st.Branches)
+                    Enum(f, $"{sp}.branches[{b.Id}].when.environment", b.When.Environment, CropEnvironments, e);
+                if (st.Branches.Select(b => b.When.Environment).Distinct().Count() != st.Branches.Count)
+                    e.Add(new(f, sp, "branch environments must be unique."));
+            }
+            else ValidateEffects(f, sp, st, null, e);
         }
+    }
+
+    private static readonly HashSet<string> StatKeys = ["work_speed", "move_speed", "carry"];
+
+    private static void ValidateEffects(string f, string p, StageEffectsDef fx, HashSet<string>? seen, List<ContentIssue> e)
+    {
+        if (seen is not null)
+        {
+            CheckId(f, fx.Id, e, $"{p}.id");
+            if (!seen.Add(fx.Id)) e.Add(new(f, p, $"duplicate stage id '{fx.Id}'."));
+        }
+        foreach (var (work, mult) in fx.AddCapabilities)
+        {
+            CheckId(f, work, e, $"{p}.add_capabilities");
+            if (mult <= 0) e.Add(new(f, $"{p}.add_capabilities.{work}", "multiplier must be > 0."));
+        }
+        foreach (var env in fx.AddEnvironments) Enum(f, $"{p}.add_environments", env, Environments, e);
+        foreach (var (k, v) in fx.StatMods)
+            if (!StatKeys.Contains(k) || v <= 0) e.Add(new(f, $"{p}.stat_mods.{k}", "must be work_speed, move_speed or carry with a value > 0."));
     }
 
     private static void ValidateHabitat(HabitatDef h, List<ContentIssue> e)

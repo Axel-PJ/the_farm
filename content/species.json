@@ -4,13 +4,30 @@
     "schedule": "day", "environments": ["outdoor"],
     "stats": { "work_speed": 1.2, "move_speed": 3.5, "carry": 4 },
     "upkeep": { "food": ["wheat", "sunberry"], "habitat": ["loam_patch"] },
-    "stages": [{ "id": "sproutling", "min_age_days": 0 }] },
+    "stages": [
+      { "id": "sproutling", "min_age_days": 0 },
+      { "id": "sapling", "min_age_seasons": 1, "fed_ratio": 0.8, "habitat_ratio": 0.8, "treat_item": "rich_mulch",
+        "add_capabilities": { "mill": 0.8 }, "stat_mods": { "carry": 6 }, "sprite": "treant_sapling" },
+      { "id": "treant_mature", "min_age_seasons": 3, "fed_ratio": 0.8, "habitat_ratio": 0.8, "treat_item": "heartwood_mulch",
+        "branches": [
+          { "id": "elder_oak_treant", "when": { "environment": "outdoor" },
+            "add_capabilities": { "haul_heavy": 1.0 }, "stat_mods": { "work_speed": 1.4, "carry": 8 }, "sprite": "treant_elder_oak" },
+          { "id": "bonsai_treant", "when": { "environment": "indoor" },
+            "add_capabilities": { "prune": 1.0, "tend": 1.5 }, "add_environments": ["indoor"], "stat_mods": { "carry": 6 }, "sprite": "treant_bonsai" }
+        ] }
+    ] },
   { "id": "lantern_moth", "name": "Lantern-Moth", "kind": "organic",
     "capabilities": { "farm": 1.1, "infuse": 1.3, "cook": 1.25, "haul": 0.75 },
     "schedule": "night", "environments": ["outdoor", "indoor"],
     "stats": { "work_speed": 1.2, "move_speed": 3.8, "carry": 4 },
     "upkeep": { "food": ["sunberry_jam", "sunberry_tart", "sunberry"], "habitat": ["lantern_roost"] },
-    "stages": [{ "id": "mothling", "min_age_days": 0 }] },
+    "stages": [
+      { "id": "mothling", "min_age_days": 0 },
+      { "id": "lantern_moth", "min_age_seasons": 1, "fed_ratio": 0.8, "habitat_ratio": 0.8, "treat_item": "moon_nectar",
+        "add_capabilities": { "brew": 1.0 }, "stat_mods": { "move_speed": 4.3 }, "sprite": "moth_lantern" },
+      { "id": "luna_weaver", "min_age_seasons": 3, "fed_ratio": 0.8, "habitat_ratio": 0.8, "treat_item": "starlight_nectar",
+        "add_capabilities": { "weave": 1.0 }, "stat_mods": { "work_speed": 1.4 }, "sprite": "moth_luna_weaver" }
+    ] },
   { "id": "cobble_golem", "name": "Moss-Cobble Golem", "kind": "construct",
     "capabilities": { "haul": 1.2, "build": 1.0, "mill": 1.0, "press": 1.0, "refuel": 1.0, "smelt": 1.0 },
     "schedule": "24_7", "environments": ["outdoor", "indoor"],
