@@ -17,7 +17,7 @@ namespace Farm.Server;
 /// Godot-free. One <see cref="Tick"/> = poll network → apply queued intents + step the sim → replicate.
 /// Peers are untrusted: every packet is size-checked, safely decoded, validated and rate limited.
 /// </summary>
-public sealed class GameServer : IDisposable
+public sealed partial class GameServer : IDisposable
 {
     public const string PlayerKind = "player";
     private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
@@ -47,6 +47,8 @@ public sealed class GameServer : IDisposable
         public Dictionary<ChunkCoord, ReplicatedChunk> Known { get; } = [];
         /// <summary>Serialized (tick-less) <see cref="StructureSync"/> last sent; resend only when it changes.</summary>
         public byte[]? LastStructures;
+        /// <summary>Serialized <see cref="EconomySync"/> last sent (resend only on change).</summary>
+        public byte[]? LastEconomy;
     }
 
     private readonly IServerTransport _transport;
@@ -111,6 +113,7 @@ public sealed class GameServer : IDisposable
         Tick++;
         _tickCache.Clear();
         _structCache = null;
+        _economyCache = null;
         foreach (var s in _sessions.Values) s.CommandsThisTick = 0;
         _transport.Poll();
         foreach (var s in _sessions.Values.Where(s => s.Closing && Tick >= s.CloseAtTick).ToList()) _transport.Disconnect(s.Peer);
@@ -277,6 +280,7 @@ public sealed class GameServer : IDisposable
         _transport.Send(s.Peer, new Welcome { Slot = s.Slot, PlayerEntityId = player.Id.Value, TickRateHz = _loop.TickRateHz, ServerTick = Tick, X = s.PosX, Y = s.PosY }.Serialize(), reliable: true);
         SendInventory(s);
         if (firstJoin && !MorningLedger.Build(World).IsEmpty) _transport.Send(s.Peer, ToMessage(MorningLedger.Take(World)).Serialize(), reliable: true);
+        SendEconomy(s, force: true);
     }
 
     private static MorningLedgerMsg ToMessage(MorningLedger l) => new()
@@ -390,6 +394,13 @@ public sealed class GameServer : IDisposable
             case PlaceStationIntent t: PlaceStation(s, msg, t); return;
             case PlaceStockpileIntent t: PlaceStockpile(s, msg, t); return;
             case HireWorkerIntent t: Hire(s, msg, t); return;
+            case BuyItemIntent t: BuyItem(s, msg, t); return;
+            case BuyTechIntent t: BuyTech(s, msg, t); return;
+            case FulfillContractIntent t: FulfillContract(s, msg, t); return;
+            case SetWorkerPriorityIntent t: SetPriority(s, msg, t); return;
+            case AddBillIntent t: AddBill(s, msg, t); return;
+            case BillControlIntent t: ControlBill(s, msg, t); return;
+            case SetStockpilePriorityIntent t: SetStockpilePriority(s, msg, t); return;
             default: Fail("Unknown command.", CommandStatus.Invalid); return;
         }
     }
@@ -545,6 +556,7 @@ public sealed class GameServer : IDisposable
     private void Replicate(Session s)
     {
         var interest = Interest(s);
+        SendEconomy(s);
         foreach (var gone in s.Known.Keys.Where(k => !interest.Contains(k)).ToList())
         {
             s.Known.Remove(gone);
@@ -589,7 +601,7 @@ public sealed class GameServer : IDisposable
                 var wc = ChunkCoord.FromTile(w.X, w.Y);
                 if (Math.Max(Math.Abs(wc.X - center.X), Math.Abs(wc.Y - center.Y)) > _opt.InterestRadius) continue;
                 var ws = Workers.GetState(w);
-                snap.Workers.Add(new WorkerSnapshot { Id = w.Id.Value, Species = w.Def ?? "", Name = ws.Name, X = w.X, Y = w.Y, Activity = ws.Activity, CarryItem = ws.Carry?.Item ?? "", CarryN = ws.Carry?.N ?? 0 });
+                snap.Workers.Add(new WorkerSnapshot { Id = w.Id.Value, Species = w.Def ?? "", Name = ws.Name, X = w.X, Y = w.Y, Activity = ws.Activity, CarryItem = ws.Carry?.Item ?? "", CarryN = ws.Carry?.N ?? 0, Priorities = PriorityCounts(ws) });
             }
             _transport.Send(s.Peer, snap.Serialize(), reliable: false);
             SendStructures(s, interest);

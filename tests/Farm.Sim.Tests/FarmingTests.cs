@@ -380,7 +380,7 @@ public sealed class FarmingTests : IDisposable
 
         var store = new SaveStore(Path.Combine(_dir, "save"));
         store.Save(w, Content.Hash);
-        Assert.Equal(2, JsonSchemaVersion());
+        Assert.Equal(SaveFormat.CurrentVersion, JsonSchemaVersion());
 
         var loaded = store.Load().World;
         Assert.Equal(w.AllCrops().ToList(), loaded.AllCrops().ToList());
@@ -415,7 +415,7 @@ public sealed class FarmingTests : IDisposable
         Assert.True(_farm.Plant(loaded, 0, 1, "wheat").Ok);
         var store = new SaveStore(path);
         store.Save(loaded, "h");
-        Assert.Equal(2, JsonSchemaVersion());
+        Assert.Equal(SaveFormat.CurrentVersion, JsonSchemaVersion());
         Assert.Single(store.Load().World.AllCrops());
     }
 

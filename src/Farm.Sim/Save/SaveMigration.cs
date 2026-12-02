@@ -43,7 +43,7 @@ public sealed class SaveMigrator
     }
 
     /// <summary>Migrator for the shipped format: current version plus every historical step.</summary>
-    public static SaveMigrator Default { get; } = new(SaveFormat.CurrentVersion, [new ChunkFormatV1ToV2()]);
+    public static SaveMigrator Default { get; } = new(SaveFormat.CurrentVersion, [new ChunkFormatV1ToV2(), new ContractsV2ToV3()]);
 
     public int CurrentVersion { get; }
 
@@ -68,7 +68,7 @@ public sealed class SaveMigrator
 public static class SaveFormat
 {
     /// <summary>Bump together with a new <see cref="ISaveMigration"/> whenever any persisted shape changes.</summary>
-    public const int CurrentVersion = 2; // v2: chunks carry crops (M1 Step 3)
+    public const int CurrentVersion = 3; // v2: chunks carry crops (M1 Step 3); v3: contract progress in world.json.gz (M1 Step 9)
     public const string WorldFile = "world.json.gz";
     public const string EntitiesFile = "entities.json.gz";
     public const string ChunksDir = "chunks";

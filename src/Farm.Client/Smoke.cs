@@ -13,13 +13,15 @@ public sealed class Smoke(GameSession s)
     private const int MinFrames = 150;
     private const double TimeoutSeconds = 30;
 
-    private enum Phase { WaitReady, Moving, Tilling, Settle }
+    private enum Phase { WaitReady, Moving, Tilling, Settle, Buying, Unlocking }
     private Phase _phase;
     private int _frames;
     private double _elapsed;
     private int _startX, _startY;
     private uint _tillSeq;
     private (int X, int Y) _tillTile;
+    private uint _buySeq, _techSeq;
+    private long _treasuryBefore;
 
     public (int X, int Y) Wish => _phase == Phase.Moving ? (1, 0) : (0, 0);
 
@@ -55,7 +57,23 @@ public sealed class Smoke(GameSession s)
                 if (!c.Chunks.TryGetValue(coord, out var chunk)) break;
                 var i = _tillTile.Y % 16 * 16 + _tillTile.X % 16;
                 if (!chunk.Cells[i].Tilled || _frames < MinFrames) break;
-                GD.Print($"SMOKE OK (frames={_frames}, moved {c.X - _startX} units, tilled {_tillTile})");
+                _treasuryBefore = c.Treasury;
+                _buySeq = s.Send(new BuyItemIntent { Item = "wheat_seed", N = 2 }, "Buy");
+                _phase = Phase.Buying;
+                break;
+            case Phase.Buying:
+                if (!c.Acks.TryGetValue(_buySeq, out var buy)) break;
+                if (buy.Status != CommandStatus.Ok) return Fail($"merchant buy rejected: {buy.Status} {buy.Error}");
+                if (c.Treasury >= _treasuryBefore) break; // wait for the replicated treasury
+                if (c.HasTech(Farm.Sim.Economy.Tech.TownLedger)) return Fail("town_ledger unlocked before purchase");
+                _techSeq = s.Send(new BuyTechIntent { Tech = Farm.Sim.Economy.Tech.TownLedger }, "Unlock");
+                _phase = Phase.Unlocking;
+                break;
+            case Phase.Unlocking:
+                if (!c.Acks.TryGetValue(_techSeq, out var tech)) break;
+                if (tech.Status != CommandStatus.Ok) return Fail($"town_ledger unlock rejected: {tech.Status} {tech.Error}");
+                if (!c.HasTech(Farm.Sim.Economy.Tech.TownLedger)) break;
+                GD.Print($"SMOKE OK (frames={_frames}, moved {c.X - _startX} units, tilled {_tillTile}, bought seeds, unlocked town_ledger, treasury {c.Treasury})");
                 return 0;
         }
         return null;
