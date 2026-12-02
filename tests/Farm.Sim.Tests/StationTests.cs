@@ -255,3 +255,81 @@ public class StationTests
         Assert.NotNull(Workstations.Place(_world, Db, "mill", 50, 50));
     }
 }
+
+public class StationCommandTests
+{
+    private static readonly ContentDatabase Db = ContentLoader.LoadDirectory(TestPaths.ContentDir);
+    private readonly World _world = new();
+    private readonly StationInteraction _s = new(Db);
+
+    private Entity Mill() => Workstations.Place(_world, Db, "mill", 0, 0)!;
+
+    private static Inventory Bag(params (string, int)[] items)
+    {
+        var inv = new Inventory(10);
+        foreach (var (i, n) in items) inv.Add(Db, i, n);
+        return inv;
+    }
+
+    [Fact]
+    public void TwoStartCrafts_SameTick_OneBatchOfInputs_OnlyOneSucceeds()
+    {
+        var mill = Mill();
+        var bag = Bag(("wheat", 2)); // exactly one run's worth
+        var loop = new TickLoop(_world);
+        var results = new List<StationStatus>();
+        loop.Enqueue(new StartCraftCommand(_s, mill.Id, bag, "flour_from_wheat", r => results.Add(r.Status)));
+        loop.Enqueue(new StartCraftCommand(_s, mill.Id, bag, "flour_from_wheat", r => results.Add(r.Status)));
+        loop.Step();
+        Assert.Equal(new[] { StationStatus.Ok, StationStatus.MissingInputs }, results);
+        Assert.Equal(0, bag.Count("wheat")); // consumed once, not twice
+    }
+
+    [Fact]
+    public void StartCraft_MissingInputs_LeavesInventoryAndStationUntouched()
+    {
+        var mill = Mill();
+        var bag = Bag(("wheat", 1));
+        var r = _s.StartFromInventory(mill, bag, "flour_from_wheat");
+        Assert.Equal(StationStatus.MissingInputs, r.Status);
+        Assert.Equal(1, bag.Count("wheat"));
+        Assert.Equal(0, Workstations.GetState(mill).Input.Total);
+    }
+
+    [Fact]
+    public void StartCraft_RollsBack_WhenStartFails()
+    {
+        var mill = Mill();
+        var bag = Bag(("wheat", 2));
+        Assert.Equal(StationStatus.UnknownRecipe, _s.StartFromInventory(mill, bag, "nope").Status);
+        Assert.Equal(StationStatus.RecipeNotAtStation, _s.StartFromInventory(mill, bag, "jam_from_sunberry").Status);
+        Assert.Equal(2, bag.Count("wheat"));
+    }
+
+    [Fact]
+    public void Collect_FullInventory_ReportsInventoryFull_AndKeepsOutput()
+    {
+        var mill = Mill();
+        var bag = Bag(("wheat", 2));
+        Assert.True(_s.StartFromInventory(mill, bag, "flour_from_wheat").Ok);
+        Assert.True(_s.Work(mill, 10_000).Ok);
+        var full = new Inventory(1);
+        full.Add(Db, "wheat", 1);
+        StationResult? res = null;
+        var loop = new TickLoop(_world);
+        loop.Enqueue(new CollectOutputCommand(_s, mill.Id, full, r => res = r));
+        loop.Step();
+        Assert.Equal(StationStatus.InventoryFull, res!.Value.Status);
+        Assert.True(Workstations.GetState(mill).Output.Total > 0);
+    }
+
+    [Fact]
+    public void Command_OnMissingStation_ReportsNotAStation()
+    {
+        StationResult? res = null;
+        var loop = new TickLoop(_world);
+        loop.Enqueue(new LoadInputCommand(_s, new EntityId(999), Bag(("wheat", 1)), "wheat", 1, r => res = r));
+        loop.Step();
+        Assert.Equal(StationStatus.NotAStation, res!.Value.Status);
+    }
+}
