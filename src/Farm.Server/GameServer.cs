@@ -6,6 +6,7 @@ using Farm.Protocol;
 using Farm.Sim;
 using Farm.Sim.Content;
 using Farm.Sim.Farming;
+using Farm.Sim.Logistics;
 using Farm.Sim.Stations;
 
 namespace Farm.Server;
@@ -42,17 +43,21 @@ public sealed class GameServer : IDisposable
         public long LastResyncAllTick = long.MinValue / 2;
         public Dictionary<ChunkCoord, long> LastResyncTick { get; } = [];
         public Dictionary<ChunkCoord, ReplicatedChunk> Known { get; } = [];
+        /// <summary>Serialized (tick-less) <see cref="StructureSync"/> last sent; resend only when it changes.</summary>
+        public byte[]? LastStructures;
     }
 
     private readonly IServerTransport _transport;
     private readonly TickLoop _loop;
     private readonly ContentDatabase _db;
     private readonly FarmingSystem _farming;
+    private readonly StationInteraction _stations;
     private readonly ServerOptions _opt;
     private readonly byte[]? _passwordHash;
     private readonly Dictionary<PeerId, Session> _sessions = [];
     private readonly Dictionary<ChunkCoord, ReplicatedChunk> _tickCache = [];
     private double _accumulator;
+    private (List<(ChunkCoord C, StationSnapshot S)> Stations, List<(ChunkCoord C, StockpileSnapshot S)> Stockpiles)? _structCache;
 
     public GameServer(IServerTransport transport, TickLoop loop, ContentDatabase db, FarmingSystem farming, ServerOptions? options = null)
     {
@@ -60,6 +65,7 @@ public sealed class GameServer : IDisposable
         _loop = loop;
         _db = db;
         _farming = farming;
+        _stations = new StationInteraction(db);
         _opt = options ?? new ServerOptions();
         if (_opt.MaxPlayers is < 1 or > 4) throw new ArgumentOutOfRangeException(nameof(options), "MaxPlayers must be 1..4.");
         _passwordHash = string.IsNullOrEmpty(_opt.Password) ? null : SHA256.HashData(Encoding.UTF8.GetBytes(_opt.Password));
@@ -97,12 +103,13 @@ public sealed class GameServer : IDisposable
     {
         Tick++;
         _tickCache.Clear();
+        _structCache = null;
         foreach (var s in _sessions.Values) s.CommandsThisTick = 0;
         _transport.Poll();
         foreach (var s in _sessions.Values.Where(s => s.Closing && Tick >= s.CloseAtTick).ToList()) _transport.Disconnect(s.Peer);
         foreach (var s in _sessions.Values.Where(s => !s.Authed && !s.Closing && Tick - s.ConnectedTick > _opt.HandshakeTimeoutTicks).ToList())
             RejectAndClose(s, RejectReason.Timeout, "Handshake timed out.");
-        _loop.Enqueue(new ServerCommand(_ => IntegrateMovement()));
+        _loop.Enqueue(new ServerCommand(_ => { IntegrateMovement(); WorkHandsOn(); }));
         _loop.Step();
         foreach (var s in _sessions.Values.Where(s => s.Authed).ToList()) Replicate(s);
     }
@@ -188,6 +195,7 @@ public sealed class GameServer : IDisposable
             var slots = Players().Select(p => p.Data!["slot"]!.GetValue<int>()).ToHashSet();
             if (slots.Count >= _opt.MaxPlayers) { RejectAndClose(s, RejectReason.ServerFull, $"Server is full ({_opt.MaxPlayers} players)."); return; }
             var slot = Enumerable.Range(0, _opt.MaxPlayers).First(i => !slots.Contains(i));
+            if (_opt.StartingTreasury > 0 && !Players().Any()) World.Treasury += _opt.StartingTreasury;
             player = World.Spawn(PlayerKind, null, _opt.SpawnX, _opt.SpawnY);
             var inv = new Inventory(_opt.InventorySlots);
             foreach (var st in _opt.StartingItems) if (_db.Items.ContainsKey(st.Item)) inv.Add(_db, st.Item, st.N);
@@ -301,7 +309,117 @@ public sealed class GameServer : IDisposable
                     if (r.Yield is { } y) s.Inventory.Add(_db, y.ItemId, y.Count);
                 });
                 return;
+            case StationLoadIntent t: Station(s, msg, t.StationId, (st, inv) => _stations.LoadInput(st, inv, t.Item ?? "", t.N)); return;
+            case StationStartIntent t: Station(s, msg, t.StationId, (st, _) => _stations.StartRecipe(st, t.Recipe ?? ""), persist: false); return;
+            case StationCollectIntent t: Station(s, msg, t.StationId, (st, inv) => _stations.CollectOutput(st, inv)); return;
+            case StationRefuelIntent t: Station(s, msg, t.StationId, (st, inv) => _stations.Refuel(st, inv)); return;
+            case FetchWaterIntent t: Station(s, msg, t.StationId, (st, inv) => _stations.FetchWater(st, inv)); return;
+            case StockpileTransferIntent t: Transfer(s, msg, t); return;
+            case PlaceStationIntent t: PlaceStation(s, msg, t); return;
+            case PlaceStockpileIntent t: PlaceStockpile(s, msg, t); return;
+            case HireWorkerIntent t: Hire(s, msg, t); return;
             default: Fail("Unknown command.", CommandStatus.Invalid); return;
+        }
+    }
+
+    /// <summary>Chebyshev distance from the player's tile to the nearest tile of a (x,y,w,h) footprint.</summary>
+    private static int DistanceTo(Session s, int x, int y, int w, int h)
+    {
+        var dx = Math.Max(Math.Max(x - s.Player!.X, s.Player.X - (x + w - 1)), 0);
+        var dy = Math.Max(Math.Max(y - s.Player.Y, s.Player.Y - (y + h - 1)), 0);
+        return Math.Max(dx, dy);
+    }
+
+    private bool TryFindStation(Session s, CommandMsg msg, ulong id, out Entity station)
+    {
+        station = null!;
+        if (!World.TryGetEntity(new EntityId(id), out var e) || !Workstations.IsStation(e) || !_db.Workstations.TryGetValue(e.Def!, out var def))
+        { Ack(s, msg.ClientSeq, CommandStatus.Invalid, "Unknown station."); return false; }
+        if (DistanceTo(s, e.X, e.Y, def.Size[0], def.Size[1]) > _opt.InteractRange)
+        { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Too far away."); return false; }
+        station = e;
+        return true;
+    }
+
+    private void Station(Session s, CommandMsg msg, ulong id, Func<Entity, Inventory, StationResult> op, bool persist = true)
+    {
+        if (!TryFindStation(s, msg, id, out var st)) return;
+        var r = op(st, s.Inventory);
+        if (!r.Ok) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, r.Status.ToString()); return; }
+        if (persist) { PersistInventory(s); SendInventory(s); }
+        Ack(s, msg.ClientSeq, CommandStatus.Ok);
+    }
+
+    private void Transfer(Session s, CommandMsg msg, StockpileTransferIntent t)
+    {
+        if (!World.TryGetEntity(new EntityId(t.StockpileId), out var e) || !Stockpiles.IsStockpile(e) || t.N < 1 || !_db.Items.ContainsKey(t.Item ?? ""))
+        { Ack(s, msg.ClientSeq, CommandStatus.Invalid, "Unknown stockpile or item."); return; }
+        var item = t.Item!;
+        var zone = Stockpiles.GetState(e);
+        if (DistanceTo(s, e.X, e.Y, zone.W, zone.H) > _opt.InteractRange) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Too far away."); return; }
+        int moved;
+        if (t.Deposit)
+        {
+            if (!Stockpiles.Accepts(_db, zone, item)) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Stockpile does not accept this item."); return; }
+            var want = Math.Min(Math.Min(t.N, s.Inventory.Count(item)), Stockpiles.Room(_db, zone, item));
+            if (want <= 0) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Nothing to deposit or no room."); return; }
+            moved = zone.Items.Add(_db, item, want);
+            s.Inventory.Remove(item, moved);
+        }
+        else
+        {
+            var want = Math.Min(t.N, zone.Items.Count(item));
+            if (want <= 0) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Nothing to withdraw."); return; }
+            moved = s.Inventory.Add(_db, item, want);
+            if (moved == 0) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Inventory full."); return; }
+            zone.Items.Remove(item, moved);
+        }
+        Stockpiles.SetState(e, zone);
+        PersistInventory(s); SendInventory(s);
+        Ack(s, msg.ClientSeq, CommandStatus.Ok);
+    }
+
+    private void PlaceStation(Session s, CommandMsg msg, PlaceStationIntent t)
+    {
+        if (!_db.Workstations.TryGetValue(t.Def ?? "", out var def) || !World.InBounds(t.X, t.Y)) { Ack(s, msg.ClientSeq, CommandStatus.Invalid, "Unknown station type or bad position."); return; }
+        if (DistanceTo(s, t.X, t.Y, def.Size[0], def.Size[1]) > _opt.InteractRange) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Too far away."); return; }
+        if (Workstations.All(World).Count() >= _opt.MaxStations) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Station limit reached."); return; }
+        if (Stockpiles.All(World).Any(z => { var zs = Stockpiles.GetState(z); return Stockpiles.Overlaps(t.X, t.Y, def.Size[0], def.Size[1], z.X, z.Y, zs.W, zs.H); }))
+        { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Blocked by a stockpile."); return; }
+        if (Workstations.Place(World, _db, t.Def!, t.X, t.Y) is null) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Cannot place here."); return; }
+        Ack(s, msg.ClientSeq, CommandStatus.Ok);
+    }
+
+    private void PlaceStockpile(Session s, CommandMsg msg, PlaceStockpileIntent t)
+    {
+        if (t.W < 1 || t.H < 1 || t.W > _opt.MaxStockpileEdge || t.H > _opt.MaxStockpileEdge || !World.InBounds(t.X, t.Y)) { Ack(s, msg.ClientSeq, CommandStatus.Invalid, "Bad stockpile size or position."); return; }
+        if (DistanceTo(s, t.X, t.Y, t.W, t.H) > _opt.InteractRange) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Too far away."); return; }
+        if (Stockpiles.All(World).Count() >= _opt.MaxStockpiles) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Stockpile limit reached."); return; }
+        if (Stockpiles.Create(World, _db, t.X, t.Y, t.W, t.H) is null) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Cannot place here."); return; }
+        Ack(s, msg.ClientSeq, CommandStatus.Ok);
+    }
+
+    private void Hire(Session s, CommandMsg msg, HireWorkerIntent t)
+    {
+        if (Workers.All(World).Count() >= _opt.MaxWorkers) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Worker limit reached."); return; }
+        if (Workers.Purchase(World, _db, t.Species ?? "", s.Player!.X, s.Player.Y) is null) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Not for sale or not enough coins."); return; }
+        foreach (var o in _sessions.Values.Where(o => o.Authed)) SendInventory(o); // treasury changed
+        Ack(s, msg.ClientSeq, CommandStatus.Ok);
+    }
+
+    /// <summary>
+    /// Hands-on crafting: a run started by a player (no bill) advances every tick at the base work rate while any
+    /// player stands within interact range, so crafting takes real sim time just like worker runs.
+    /// </summary>
+    private void WorkHandsOn()
+    {
+        foreach (var e in Workstations.All(World).ToList())
+        {
+            var st = Workstations.GetState(e);
+            if (st.Run is null || st.Run.Bill.IsValid || st.Workers.Count > 0) continue;
+            var def = _db.Workstations[e.Def!];
+            if (!_sessions.Values.Any(o => o.Authed && o.Player is not null && DistanceTo(o, e.X, e.Y, def.Size[0], def.Size[1]) <= _opt.InteractRange)) continue;
+            _stations.Work(e, LogisticsEngine.WorkUnitsPerTick);
         }
     }
 
@@ -325,6 +443,7 @@ public sealed class GameServer : IDisposable
     private void SendInventory(Session s)
     {
         var m = new InventorySync();
+        m.Treasury = World.Treasury;
         foreach (var g in s.Inventory.Stacks.GroupBy(x => x.Item)) { m.Items.Add(g.Key); m.Counts.Add(g.Sum(x => x.N)); }
         _transport.Send(s.Peer, m.Serialize(), reliable: true);
     }
@@ -391,8 +510,66 @@ public sealed class GameServer : IDisposable
                 if (Math.Max(Math.Abs(oc.X - center.X), Math.Abs(oc.Y - center.Y)) > _opt.InterestRadius) continue;
                 snap.Players.Add(new PlayerSnapshot { Slot = o.Slot, Name = o.Name, X = o.PosX, Y = o.PosY, LastMoveSeq = o.LastMoveSeq });
             }
+            snap.Day = World.Clock.Day;
+            snap.TickOfDay = World.Clock.TickOfDay;
+            foreach (var w in Workers.All(World))
+            {
+                var wc = ChunkCoord.FromTile(w.X, w.Y);
+                if (Math.Max(Math.Abs(wc.X - center.X), Math.Abs(wc.Y - center.Y)) > _opt.InterestRadius) continue;
+                var ws = Workers.GetState(w);
+                snap.Workers.Add(new WorkerSnapshot { Id = w.Id.Value, Species = w.Def ?? "", Name = ws.Name, X = w.X, Y = w.Y, Activity = ws.Activity, CarryItem = ws.Carry?.Item ?? "", CarryN = ws.Carry?.N ?? 0 });
+            }
             _transport.Send(s.Peer, snap.Serialize(), reliable: false);
+            SendStructures(s, interest);
         }
+    }
+
+    private (List<(ChunkCoord C, StationSnapshot S)> Stations, List<(ChunkCoord C, StockpileSnapshot S)> Stockpiles) Structures()
+    {
+        if (_structCache is { } cached) return cached;
+        var stations = new List<(ChunkCoord, StationSnapshot)>();
+        var stockpiles = new List<(ChunkCoord, StockpileSnapshot)>();
+        static List<ItemCount> Counts(Inventory inv) =>
+            inv.Stacks.GroupBy(x => x.Item).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => new ItemCount { Item = g.Key, N = g.Sum(x => x.N) }).ToList();
+        foreach (var e in World.Entities)
+        {
+            var c = ChunkCoord.FromTile(e.X, e.Y);
+            if (Workstations.IsStation(e))
+            {
+                var st = Workstations.GetState(e);
+                var pct = 0;
+                if (st.Run is not null && _db.Recipes.TryGetValue(st.Run.Recipe, out var rd) && rd.WorkUnits > 0)
+                    pct = (int)Math.Clamp(st.Run.Progress / rd.WorkUnits * 100, 0, 100);
+                stations.Add((c, new StationSnapshot
+                {
+                    Id = e.Id.Value, Def = e.Def!, X = e.X, Y = e.Y, Input = Counts(st.Input), Output = Counts(st.Output),
+                    Run = st.Run?.Recipe ?? "", RunPercent = pct, Fuel = (int)Math.Round(st.Fuel),
+                    Workers = st.Workers.Select(w => w.Value).ToList(),
+                    Bills = st.Bills.Select(b => new BillSnapshot { Id = b.Id.Value, Recipe = b.Recipe, Mode = b.Mode, Target = b.Target, Done = b.Done, Paused = b.Paused, Block = (int)b.Block }).ToList(),
+                }));
+            }
+            else if (Stockpiles.IsStockpile(e))
+            {
+                var z = Stockpiles.GetState(e);
+                stockpiles.Add((c, new StockpileSnapshot { Id = e.Id.Value, X = e.X, Y = e.Y, W = z.W, H = z.H, Priority = z.Priority, Items = Counts(z.Items) }));
+            }
+        }
+        return (_structCache = (stations, stockpiles)).Value;
+    }
+
+    private void SendStructures(Session s, HashSet<ChunkCoord> interest)
+    {
+        var (stations, stockpiles) = Structures();
+        var msg = new StructureSync
+        {
+            Stations = stations.Where(x => interest.Contains(x.C)).Select(x => x.S).ToList(),
+            Stockpiles = stockpiles.Where(x => interest.Contains(x.C)).Select(x => x.S).ToList(),
+        };
+        var bytes = msg.Serialize(); // Tick is 0 here: it must not make every comparison differ
+        if (s.LastStructures is not null && bytes.AsSpan().SequenceEqual(s.LastStructures)) return;
+        s.LastStructures = bytes;
+        msg.Tick = Tick;
+        _transport.Send(s.Peer, msg.Serialize(), reliable: true);
     }
 
     private static ReplicatedChunk CloneAt(ReplicatedChunk src, uint version)

@@ -29,3 +29,13 @@ GODOT=/path/to/godot-mono tools/godot-interop.sh          # Godot client <-> ded
 ```
 
 Layout: `src/Farm.Sim` (pure sim), `src/Farm.Protocol` (MessagePack messages), `src/Farm.Server` (server host, ENet transport), `src/Farm.Client` (Godot project), `src/Farm.Dedicated` (console host), `tests/`, `content/` (JSON defs). `Farm.Sim`, `Farm.Protocol` and `Farm.Server` must never reference Godot (enforced by `ArchitectureTests`).
+
+## Running the Godot client (M1 Step 6)
+
+```bash
+godot --path src/Farm.Client                            # solo: integrated Farm.Server over the in-memory transport
+godot --path src/Farm.Client -- --dev                   # solo with extra starting goods (craft immediately)
+godot --path src/Farm.Client -- --connect 127.0.0.1:7777 [--password pw]   # network (Godot ENet)
+```
+
+Controls: WASD move; 1 Till, 2 Plant, 3 Water, 4 Harvest, 5 Place station, 6 Place stockpile; Q/E cycle seed/station; click uses the tool; F or right-click opens a station/stockpile panel; H hires a golem (500 coins). The per-install client secret lives in Godot's user dir (`client_id.secret`).

@@ -27,6 +27,14 @@ public sealed record ServerOptions
     /// <summary>Spawn tile.</summary>
     public int SpawnX { get; init; } = 128;
     public int SpawnY { get; init; } = 128;
+    /// <summary>Coins added to the treasury when the very first character of a world is created (solo bootstrap so a worker can be hired).</summary>
+    public long StartingTreasury { get; init; }
+    /// <summary>Server-side caps on player-placed structures / hired workers (anti-abuse).</summary>
+    public int MaxStations { get; init; } = 64;
+    public int MaxStockpiles { get; init; } = 64;
+    public int MaxWorkers { get; init; } = 16;
+    /// <summary>Largest stockpile zone edge, tiles.</summary>
+    public int MaxStockpileEdge { get; init; } = 8;
     /// <summary>Granted once, when a new character is created.</summary>
     public IReadOnlyList<ItemStack> StartingItems { get; init; } = [];
 }
