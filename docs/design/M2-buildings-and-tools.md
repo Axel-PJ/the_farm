@@ -27,5 +27,5 @@ Tiers: **Wood → Copper → Iron → Mana**. Upgrades come from **The Smithy** 
 - Axes/picks: tier gates which nodes they can break (M3 biomes) plus speed, with no area.
 - Design intent: hands-on play stays competitive with workers on *small* plots, while workers win on scale (Pillar 1).
 
-## 4. Open Question
-1. "Use speed" vs. **stamina**: M1 has no stamina/energy system. Proposal: **no stamina** (cozy, nothing to manage), with tier speed as the only cost/benefit. Confirm?
+## 4. Decisions
+- [x] **No stamina/energy system.** Tool tier (area + speed) is the only progression lever, so there's nothing extra to manage (cozy).
