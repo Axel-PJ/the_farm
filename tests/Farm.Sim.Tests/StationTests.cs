@@ -224,4 +224,34 @@ public class StationTests
         Assert.Equal(1, s.Work(e, 40).Amount);
         Assert.Equal(3 - 5.0 * 40 / StationInteraction.WorkUnitsPerHour, Workstations.GetState(e).Fuel, 6);
     }
+
+    [Fact]
+    public void Craft_WithFuelRemainder_TerminatesWithoutSpinning()
+    {
+        var db2 = ContentLoader.LoadDirectory(TestPaths.ContentDir);
+        var mill = db2.Workstations["mill"];
+        ((Dictionary<string, WorkstationDef>)db2.Workstations)["mill"] = new WorkstationDef
+        {
+            Id = "mill", Name = mill.Name, Size = mill.Size, WorkType = mill.WorkType, WorkerSlots = 1,
+            Environment = "outdoor", InputBuffer = 20, OutputBuffer = 20, Recipes = mill.Recipes,
+            Power = new PowerDef { Kind = "fuel", Item = "mana_fuel", BurnPerHour = 5, Tank = 8 },
+        };
+        var s = new StationInteraction(db2);
+        var e = Workstations.Place(_world, db2, "mill", 0, 0)!;
+        var st = Workstations.GetState(e);
+        st.Input.Add(db2, "wheat", 2);
+        st.Fuel = 1e-12; // dust left in the tank
+        Workstations.SetState(e, st);
+        var r = s.Craft(e, "flour_from_wheat");
+        Assert.Equal(StationStatus.NoPower, r.Status);
+        Assert.NotNull(Workstations.GetState(e).Run); // run stays active, resumable after refuel
+    }
+
+    [Fact]
+    public void Placement_EnforcesIndoorFlagAgainstEnvironment()
+    {
+        _world.SetTile(40, 40, new Tile(1, 0).WithIndoor(true));
+        Assert.Null(Workstations.Place(_world, Db, "mill", 40, 40)); // outdoor station on an indoor tile
+        Assert.NotNull(Workstations.Place(_world, Db, "mill", 50, 50));
+    }
 }

@@ -138,18 +138,32 @@ public sealed class StationInteraction(ContentDatabase db)
         return new(StationStatus.Ok, n);
     }
 
-    /// <summary>Hands-on crafting: run the active recipe to completion in one go (a player standing at the station supplies <paramref name="workSpeed"/> units per call).</summary>
+    /// <summary>Smallest per-swing progress still counted as forward motion in <see cref="Craft"/>.</summary>
+    private const double MinProgress = 1e-9;
+
+    /// <summary>Hard cap on swings per <see cref="Craft"/> call.</summary>
+    private const int MaxSwings = 10_000;
+
+    /// <summary>
+    /// TEST / HANDS-ON HELPER ONLY: starts a recipe and runs it to completion instantly in a single call.
+    /// The server must NOT use this; it drives <see cref="StartRecipe"/> and <see cref="Work"/> once per tick
+    /// so crafting takes real sim time. Guarded against stalls: returns <see cref="StationStatus.NoPower"/>
+    /// (run left active) if a swing makes no meaningful progress, e.g. a floating-point fuel remainder.
+    /// </summary>
     public StationResult Craft(Entity station, string recipeId, double workSpeed = 1.0)
     {
         var start = StartRecipe(station, recipeId);
         if (!start.Ok) return start;
-        // Each call is one "swing"; loop until finished or stalled (e.g. out of fuel).
-        while (true)
+        var last = 0.0;
+        for (var i = 0; i < MaxSwings; i++)
         {
-            var r = Work(station, workSpeed * 10); // 10 work units per real second at speed 1.0 (GDD §5.4), one second per swing
-            if (!r.Ok) return r;
-            if (r.Amount == 1) return r;
+            var r = Work(station, workSpeed * 10); // 10 work units per real second at speed 1.0 (GDD §5.4)
+            if (!r.Ok || r.Amount == 1) return r;
+            var progress = Workstations.GetState(station).Run!.Progress;
+            if (progress - last < MinProgress) return new(StationStatus.NoPower);
+            last = progress;
         }
+        return new(StationStatus.NoPower);
     }
 
     /// <summary>Well: fills <paramref name="dest"/> with up to one stack of water.</summary>

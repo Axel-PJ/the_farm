@@ -41,7 +41,7 @@ public static class Workstations
 
     public static IEnumerable<Entity> All(World world) => world.Entities.Where(IsStation);
 
-    /// <summary>Footprint-checked placement (top-left anchor). Returns null when out of bounds or overlapping another station.</summary>
+    /// <summary>Footprint-checked placement (top-left anchor). Returns null when out of bounds, overlapping another station, or the footprint's indoor flag contradicts the station's environment.</summary>
     public static Entity? Place(World world, ContentDatabase db, string defId, int x, int y)
     {
         if (!db.Workstations.TryGetValue(defId, out var def)) throw new ArgumentException($"Unknown workstation '{defId}'.", nameof(defId));
@@ -52,6 +52,15 @@ public static class Workstations
             var od = db.Workstations[other.Def!];
             if (x < other.X + od.Size[0] && other.X < x + w && y < other.Y + od.Size[1] && other.Y < y + h) return null;
         }
+        // Environment vs. tile indoor flag. TODO(M1 Step 3/world-gen): terrain kinds (water, rock, ...) and "cave"
+        // environment aren't modelled yet, so only the indoor flag is enforced here.
+        for (var ty = y; ty < y + h; ty++)
+            for (var tx = x; tx < x + w; tx++)
+            {
+                var indoor = world.GetTile(tx, ty).Indoor;
+                if (def.Environment == "indoor" && !indoor) return null;
+                if (def.Environment == "outdoor" && indoor) return null;
+            }
         var e = world.Spawn(EntityKind, defId, x, y);
         SetState(e, new WorkstationState { Fuel = 0 });
         return e;
