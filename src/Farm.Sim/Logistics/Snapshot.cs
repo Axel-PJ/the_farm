@@ -6,6 +6,7 @@ namespace Farm.Sim.Logistics;
 
 internal sealed record StationInfo(Entity Entity, WorkstationDef Def, WorkstationState State);
 internal sealed record StockInfo(Entity Entity, StockpileState State);
+internal sealed record SiteInfo(Entity Entity, BuildingDef Def, Construction.SiteState State);
 internal sealed record WorkerInfo(Entity Entity, WorkerState State, SpeciesDef Species);
 
 /// <summary>
@@ -32,6 +33,8 @@ internal sealed class Snapshot
             else if (Workers.IsWorker(e) && db.Species.TryGetValue(e.Def!, out var sp))
                 Crew.Add(new WorkerInfo(e, Workers.GetState(e), sp));
             else if (Habitats.IsHabitat(e)) HabitatEntities.Add(e);
+            else if (Construction.Construction.IsSite(e) && db.Buildings.TryGetValue(e.Def!, out var bd))
+                Sites.Add(new SiteInfo(e, bd, Construction.Construction.GetState(e)));
         }
     }
 
@@ -43,6 +46,7 @@ internal sealed class Snapshot
     public List<StockInfo> Zones { get; } = [];
     public List<WorkerInfo> Crew { get; } = [];
     public List<Entity> HabitatEntities { get; } = [];
+    public List<SiteInfo> Sites { get; } = [];
 
     public StockInfo? Stockpile(EntityId id) => _stockIndex.GetValueOrDefault(id);
 

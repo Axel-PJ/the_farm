@@ -40,6 +40,7 @@ public sealed class ServerHost : IDisposable
         else
         {
             World = new World(db.Config.DaysPerSeason);
+            Farm.Sim.Construction.WorldSeeder.Seed(World, db); // run-down Farmhouse + Landmark ruins
             Log(_store is null ? "no save_path: world is not persisted" : $"new world at {config.SavePath}");
         }
 

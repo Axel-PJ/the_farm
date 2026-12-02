@@ -131,6 +131,8 @@ public sealed class LogisticsEngine
         {
             if (Reservations.Get(k) != n) problems.Add($"table[{k}]={Reservations.Get(k)} but jobs hold {n}");
             if ((k.StartsWith("tile:") || k.StartsWith("worker:")) && n > 1) problems.Add($"{k} double-claimed ({n})");
+            if (k.StartsWith("build:") && n > Construction.Construction.BuildSlots) problems.Add($"{k} over build slots ({n})");
+            if (k.StartsWith("site:") && !SiteClaimWithinBill(world, k, n)) problems.Add($"{k} claims more than the building's bill ({n})");
             if (k.StartsWith("station:") && ulong.TryParse(k["station:".Length..], out var id)
                 && world.TryGetEntity(new EntityId(id), out var st) && Workstations.IsStation(st) && n > _db.Workstations[st.Def!].WorkerSlots)
                 problems.Add($"{k} over slot capacity ({n})");
@@ -138,6 +140,15 @@ public sealed class LogisticsEngine
         foreach (var (k, n) in Reservations.Held)
             if (!sums.ContainsKey(k)) problems.Add($"table[{k}]={n} held by no job (leak)");
         return problems;
+    }
+
+    /// <summary>A <c>site:&lt;id&gt;:&lt;item&gt;</c> claim may never exceed the bill's amount of that item (the site may be gone mid-job).</summary>
+    private bool SiteClaimWithinBill(World world, string key, int n)
+    {
+        var parts = key.Split(':');
+        if (parts.Length != 3 || !ulong.TryParse(parts[1], out var id)) return false;
+        if (!world.TryGetEntity(new EntityId(id), out var site)) return true;
+        return Construction.Construction.TryGetDef(_db, site, out var def) && def.Materials.TryGetValue(parts[2], out var need) && n <= need;
     }
 
     // =====================================================================================================
@@ -418,6 +429,7 @@ public sealed class LogisticsEngine
         if (Workstations.IsStation(t)) { var d = _db.Workstations[t.Def!]; return new GoalRect(t.X, t.Y, d.Size[0], d.Size[1]); }
         if (Stockpiles.IsStockpile(t)) { var st = Stockpiles.GetState(t); return new GoalRect(t.X, t.Y, st.W, st.H); }
         if (Habitats.IsHabitat(t)) { var d = _db.Habitats[t.Def!]; return new GoalRect(t.X, t.Y, d.Size[0], d.Size[1]); }
+        if (Construction.Construction.IsSite(t)) { var cs = Construction.Construction.GetState(t); return new GoalRect(t.X, t.Y, cs.W, cs.H); }
         return new GoalRect(t.X, t.Y, 1, 1);
     }
 
@@ -536,6 +548,8 @@ public sealed class LogisticsEngine
                 s.Fuel = (s.Fuel ?? 0) + n;
                 return Outcome.Advance;
             }
+            case StopAction.Build:
+                return world.TryGetEntity(stop.Entity, out var bs) && Construction.Construction.AddWork(world, _db, bs, stop.Units).Ok ? Outcome.Advance : Outcome.Fail;
             case StopAction.Rest:
                 return Outcome.Advance; // the job ends next; StepWorker then marks the worker Resting
             case StopAction.Claim:
@@ -565,6 +579,10 @@ public sealed class LogisticsEngine
                     return Outcome.Continue;
                 }
             }
+        }
+        else if (Construction.Construction.IsSite(dst))
+        {
+            left -= Construction.Construction.Accept(_db, dst, carry.Item, left); // overflow (hand-delivered meanwhile) fails the job and returns to a stockpile
         }
         else if (Workstations.IsStation(dst))
         {
@@ -694,6 +712,12 @@ public sealed class LogisticsEngine
         foreach (var st in snap.Stations)
             foreach (var b in st.State.Bills)
                 if (BillRules.Evaluate(snap, st, b) == BlockReason.None) return true;
+        foreach (var site in snap.Sites)
+        {
+            if (!site.State.Started) continue;
+            var missing = Construction.Construction.Missing(site.Def, site.State);
+            if (missing.Count == 0 ? Construction.Construction.RemainingWork(site.Def, site.State) > 0 : missing.Any(m => snap.UnreservedStock(m.Item) > 0)) return true;
+        }
         foreach (var (cx, cy, crop, def) in snap.Crops)
             if (FarmingSystem.IsRipe(def, crop, snap.World.GetTile(cx, cy).Fertilized) || FarmingSystem.NeedsWater(crop)) return true;
         return false;

@@ -58,10 +58,15 @@ public sealed class WorkstationDef : ContentObject
     public string WorkType { get; set; } = "";
     public int WorkerSlots { get; set; }
     public string Environment { get; set; } = "";
+    /// <summary>Extra/alternative environments the station may stand in (M2, e.g. <c>["outdoor","indoor"]</c>). Empty = only <see cref="Environment"/>.</summary>
+    public List<string> Environments { get; set; } = [];
     public PowerDef? Power { get; set; }
     public int InputBuffer { get; set; }
     public int OutputBuffer { get; set; }
     public List<string> Recipes { get; set; } = [];
+
+    /// <summary>True when the station may stand on a tile of environment <paramref name="env"/> (<c>indoor</c>/<c>outdoor</c>).</summary>
+    public bool AllowsEnvironment(string env) => Environments.Count > 0 ? Environments.Contains(env) || Environment == env : Environment == env;
 }
 
 public sealed class ItemStackDef : ContentObject
@@ -179,4 +184,45 @@ public sealed class ConfigDef : ContentObject
     public int LureDwellHours { get; set; } = 1;
     /// <summary>A* requests the logistics engine may start per tick.</summary>
     public int PathRequestsPerTick { get; set; } = 16;
+}
+
+/// <summary>A structure a finished building leaves behind, positioned relative to the building's anchor.</summary>
+public sealed class BuildingSpawnDef : ContentObject
+{
+    /// <summary><c>stockpile</c> (storage zone) or <c>bed</c>.</summary>
+    public string Kind { get; set; } = "";
+    public int X { get; set; }
+    public int Y { get; set; }
+    public int W { get; set; } = 1;
+    public int H { get; set; } = 1;
+}
+
+/// <summary>
+/// An M2 building or town landmark (<c>buildings.json</c>). Built via a construction site: <see cref="Materials"/> are hauled in,
+/// then <see cref="BuildWorkUnits"/> of work are applied. <c>kind: landmark</c> sites are pre-placed ruins that charge
+/// <see cref="CharterFee"/> from the treasury when started and settle <see cref="Npc"/> on completion.
+/// </summary>
+public sealed class BuildingDef : ContentObject
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    /// <summary><c>building</c> (player-placed blueprint) or <c>landmark</c> (pre-placed ruin).</summary>
+    public string Kind { get; set; } = "building";
+    /// <summary>Footprint <c>[w, h]</c> in tiles.</summary>
+    public int[] Footprint { get; set; } = [];
+    /// <summary>Roof-off interior <c>[x, y, w, h]</c> relative to the anchor; those tiles become <c>indoor</c> on completion. Empty = none.</summary>
+    public int[] Interior { get; set; } = [];
+    public Dictionary<string, int> Materials { get; set; } = [];
+    public int BuildWorkUnits { get; set; }
+    /// <summary>Tech flag required before the blueprint can be placed.</summary>
+    public string? Unlock { get; set; }
+    /// <summary>Gold taken from the treasury when a landmark site is started (refunded on cancel).</summary>
+    public long CharterFee { get; set; }
+    /// <summary>Tech flags set on completion.</summary>
+    public List<string> GrantsTech { get; set; } = [];
+    /// <summary>NPC that settles in when a landmark is finished (fires <c>NpcSettled</c>).</summary>
+    public string? Npc { get; set; }
+    public List<BuildingSpawnDef> Spawns { get; set; } = [];
+
+    public bool IsLandmark => Kind == "landmark";
 }

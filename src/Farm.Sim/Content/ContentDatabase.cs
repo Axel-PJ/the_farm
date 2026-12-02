@@ -28,6 +28,7 @@ public sealed class ContentDatabase
     /// <summary>Personal tools and their tiers (M2 Step 4). Empty when <c>tools.json</c> is absent.</summary>
     public IReadOnlyDictionary<string, ToolDef> Tools { get; init; } = new Dictionary<string, ToolDef>();
     public IReadOnlyDictionary<string, ResourceNodeDef> ResourceNodes { get; init; } = new Dictionary<string, ResourceNodeDef>();
+    public IReadOnlyDictionary<string, BuildingDef> Buildings { get; init; } = new Dictionary<string, BuildingDef>();
     public required MerchantDef Merchant { get; init; }
     public required ConfigDef Config { get; init; }
     /// <summary>Lowercase hex SHA-256 over canonicalised content files.</summary>

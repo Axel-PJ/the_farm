@@ -57,13 +57,15 @@ public static class Workstations
         }
         // Environment vs. tile indoor flag. TODO(M1 Step 3/world-gen): terrain kinds (water, rock, ...) and "cave"
         // environment aren't modelled yet, so only the indoor flag is enforced here.
+        var anchorIndoor = world.GetTile(x, y).Indoor;
         for (var ty = y; ty < y + h; ty++)
             for (var tx = x; tx < x + w; tx++)
             {
                 var indoor = world.GetTile(tx, ty).Indoor;
-                if (def.Environment == "indoor" && !indoor) return null;
-                if (def.Environment == "outdoor" && indoor) return null;
+                if (indoor != anchorIndoor) return null; // a station never straddles a wall, even a multi-environment one
+                if (!def.AllowsEnvironment(indoor ? "indoor" : "outdoor")) return null; // multi-environment stations fit either
             }
+        if (Construction.Construction.BlocksFootprint(world, x, y, w, h)) return null; // not on top of a construction site
         var e = world.Spawn(EntityKind, defId, x, y);
         SetState(e, new WorkstationState { Fuel = 0 });
         return e;

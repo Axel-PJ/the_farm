@@ -6,13 +6,13 @@
   { "id": "press", "name": "Berry Press", "size": [2, 2], "work_type": "press", "worker_slots": 1,
     "environment": "outdoor", "power": null, "input_buffer": 20, "output_buffer": 20, "recipes": ["jam_from_sunberry", "treat_moon_nectar", "treat_starlight_nectar"] },
   { "id": "hearth", "name": "Stone Hearth", "size": [2, 2], "work_type": "cook", "worker_slots": 1,
-    "environment": "outdoor", "power": null, "input_buffer": 20, "output_buffer": 20, "recipes": ["tart_from_flour_jam"] },
+    "environment": "outdoor", "environments": ["outdoor", "indoor"], "power": null, "input_buffer": 20, "output_buffer": 20, "recipes": ["tart_from_flour_jam"] },
   { "id": "infuser", "name": "Mana Infuser", "size": [2, 2], "work_type": "infuse", "worker_slots": 1,
     "environment": "outdoor", "power": null, "input_buffer": 20, "output_buffer": 20, "recipes": ["fuel_from_mana_bloom"] },
   { "id": "smelter", "name": "Stone Smelter", "size": [2, 2], "work_type": "smelt", "worker_slots": 1,
-    "environment": "outdoor", "power": null, "input_buffer": 20, "output_buffer": 20, "recipes": ["smelt_copper_bar", "smelt_iron_bar", "part_brass_core", "part_moss_treads", "part_rune_tank"] },
+    "environment": "outdoor", "environments": ["outdoor", "indoor"], "power": null, "input_buffer": 20, "output_buffer": 20, "recipes": ["smelt_copper_bar", "smelt_iron_bar", "part_brass_core", "part_moss_treads", "part_rune_tank"] },
   { "id": "brewer", "name": "Copper Kettle", "size": [2, 2], "work_type": "brew", "worker_slots": 1,
-    "environment": "outdoor", "power": null, "input_buffer": 20, "output_buffer": 20, "recipes": ["brew_clover_tea", "brew_frost_tea"] },
+    "environment": "outdoor", "environments": ["outdoor", "indoor"], "power": null, "input_buffer": 20, "output_buffer": 20, "recipes": ["brew_clover_tea", "brew_frost_tea"] },
   { "id": "loom", "name": "Moon Loom", "size": [2, 2], "work_type": "weave", "worker_slots": 1,
     "environment": "indoor", "power": null, "input_buffer": 20, "output_buffer": 20, "recipes": ["weave_glow_cloth"] }
 ]
