@@ -116,12 +116,15 @@ public sealed class Reject : NetMessage
 [Union(18, typeof(AddBillIntent))]
 [Union(19, typeof(BillControlIntent))]
 [Union(20, typeof(SetStockpilePriorityIntent))]
+[Union(21, typeof(ApplyCompostIntent))]
 [MessagePackObject]
 public abstract class Intent { }
 
 [MessagePackObject] public sealed class TillIntent : Intent { [Key(0)] public int X { get; set; } [Key(1)] public int Y { get; set; } }
 [MessagePackObject] public sealed class PlantIntent : Intent { [Key(0)] public int X { get; set; } [Key(1)] public int Y { get; set; } [Key(2)] public string CropId { get; set; } = ""; }
 [MessagePackObject] public sealed class WaterIntent : Intent { [Key(0)] public int X { get; set; } [Key(1)] public int Y { get; set; } }
+/// <summary>Spends 1 compost from the player's inventory to fertilize a tilled tile (atomic: nothing is lost on refusal).</summary>
+[MessagePackObject] public sealed class ApplyCompostIntent : Intent { [Key(0)] public int X { get; set; } [Key(1)] public int Y { get; set; } }
 [MessagePackObject] public sealed class HarvestIntent : Intent { [Key(0)] public int X { get; set; } [Key(1)] public int Y { get; set; } }
 
 /// <summary>Moves items from the player's inventory into a workstation's input buffer.</summary>

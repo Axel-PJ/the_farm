@@ -465,6 +465,9 @@ public sealed partial class GameServer : IDisposable
                 if (crop.Seed is null || s.Inventory.Count(crop.Seed) < 1) { Fail("No seed in inventory."); return; }
                 Farm(s, msg, t.X, t.Y, w => _farming.Plant(w, t.X, t.Y, t.CropId!), r => { s.Inventory.Remove(r.SeedItem ?? crop.Seed!, 1); });
                 return;
+            case ApplyCompostIntent t:
+                Farm(s, msg, t.X, t.Y, w => _farming.ApplyCompost(w, s.Inventory, t.X, t.Y), _ => { });
+                return;
             case HarvestIntent t:
                 // Pre-check inventory room for the worst-case yield so a harvest can never destroy produce.
                 if (World.InBounds(t.X, t.Y) && world.TryGetCrop(t.X, t.Y, out var cs) && _db.Crops.TryGetValue(cs.CropId, out var cd)

@@ -18,7 +18,7 @@ public sealed class ChunkFormatV1ToV2 : ISaveMigration
             if (old[4] != ChunkCodec.FormatV1) throw new SaveException($"Chunk {coord} has format {old[4]}, expected 1 in a schema v1 save.");
             var upgraded = new byte[ChunkCodec.FileSize]; // trailing u16 crop count stays 0
             old.CopyTo(upgraded, 0);
-            upgraded[4] = ChunkCodec.Format;
+            upgraded[4] = ChunkCodec.FormatV2; // loads as-is; the codec writes format 3 on the next save
             doc.Chunks[coord] = upgraded;
         }
     }

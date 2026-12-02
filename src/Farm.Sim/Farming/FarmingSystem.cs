@@ -46,6 +46,35 @@ public sealed class FarmingSystem(ContentDatabase content) : ISimSystem
         return new(FarmError.None, SeedItem: def.Seed);
     }
 
+    /// <summary>
+    /// Marks a tilled tile fertilized (<c>-1</c> growth day, min 1, until harvest). This only flips the tile bit; use the
+    /// inventory overload (or <see cref="ApplyCompostCommand"/>) so the compost is consumed atomically.
+    /// </summary>
+    public FarmResult ApplyCompost(World world, int x, int y)
+    {
+        if (!World.InBounds(x, y)) return new(FarmError.OutOfBounds);
+        var tile = world.GetTile(x, y);
+        if (!tile.Tilled) return new(FarmError.NotTilled);
+        if (tile.Fertilized) return new(FarmError.AlreadyFertilized);
+        world.SetTile(x, y, tile.WithFertilized(true));
+        return new(FarmError.None);
+    }
+
+    /// <summary>Inventory-consuming form: the compost leaves the inventory only when the tile is fertilized.</summary>
+    public FarmResult ApplyCompost(World world, Stations.Inventory inventory, int x, int y)
+    {
+        if (inventory.Count(ContentDatabase.CompostItem) < 1) return new(FarmError.NoCompost);
+        var r = ApplyCompost(world, x, y);
+        if (r.Ok) inventory.Remove(ContentDatabase.CompostItem, 1);
+        return r;
+    }
+
+    private static void ClearFertilized(World world, int x, int y)
+    {
+        var tile = world.GetTile(x, y);
+        if (tile.Fertilized) world.SetTile(x, y, tile.WithFertilized(false));
+    }
+
     /// <summary>Fills the crop's moisture (does not stack). Watering an empty tile is an error.</summary>
     public FarmResult Water(World world, int x, int y)
     {
@@ -62,23 +91,27 @@ public sealed class FarmingSystem(ContentDatabase content) : ISimSystem
         if (!World.InBounds(x, y)) return new(FarmError.OutOfBounds);
         if (!world.TryGetCrop(x, y, out var crop)) return new(FarmError.NoCrop);
         if (!content.Crops.TryGetValue(crop.CropId, out var def)) return new(FarmError.UnknownCrop);
-        if (!IsRipe(def, crop)) return new(FarmError.NotRipe);
+        var tile = world.GetTile(x, y);
+        if (!IsRipe(def, crop, tile.Fertilized)) return new(FarmError.NotRipe);
         if (!TimeBands.Matches(TimeBands.Parse(def.HarvestBand), world.Clock.Band)) return new(FarmError.WrongBand);
         world.RemoveCrop(x, y);
+        if (tile.Fertilized) world.SetTile(x, y, tile.WithFertilized(false)); // compost is spent for one crop cycle
         return new(FarmError.None, new HarvestYield(def.Yield.Item, RollYield(def.Yield, world.Clock.TickCount, x, y)));
     }
 
     // ---- queries ----
 
-    public static int RequiredGrowthTicks(CropDef def) => def.GrowthDays * BandTicksPerDay(TimeBands.Parse(def.GrowBand));
-    public static bool IsRipe(CropDef def, CropState crop) => crop.Progress >= RequiredGrowthTicks(def);
+    /// <summary>Growth ticks to ripen. A fertilized tile (compost) shaves one day off, but never below 1 day.</summary>
+    public static int RequiredGrowthTicks(CropDef def, bool fertilized = false) =>
+        Math.Max(1, fertilized ? def.GrowthDays - 1 : def.GrowthDays) * BandTicksPerDay(TimeBands.Parse(def.GrowBand));
+    public static bool IsRipe(CropDef def, CropState crop, bool fertilized = false) => crop.Progress >= RequiredGrowthTicks(def, fertilized);
     public static bool NeedsWater(CropState crop) => crop.Moisture <= 0;
 
     /// <summary>Display stage 0..stages-1; the last stage is reached only when ripe.</summary>
-    public static int Stage(CropDef def, CropState crop)
+    public static int Stage(CropDef def, CropState crop, bool fertilized = false)
     {
-        if (IsRipe(def, crop)) return def.Stages - 1;
-        return (int)((long)crop.Progress * (def.Stages - 1) / RequiredGrowthTicks(def));
+        if (IsRipe(def, crop, fertilized)) return def.Stages - 1;
+        return (int)((long)crop.Progress * (def.Stages - 1) / RequiredGrowthTicks(def, fertilized));
     }
 
     public static int BandTicksPerDay(TimeBand band) => band switch
@@ -116,7 +149,7 @@ public sealed class FarmingSystem(ContentDatabase content) : ISimSystem
         {
             if (!content.Crops.TryGetValue(crop.CropId, out var def) || InSeason(def, clock.Season)) continue;
             if (world.GetTile(x, y).Indoor) continue;
-            if (IsRipe(def, crop) && !graceOver) continue;
+            if (IsRipe(def, crop, world.GetTile(x, y).Fertilized) && !graceOver) continue;
             Wither(world, x, y, crop);
         }
     }
@@ -124,6 +157,7 @@ public sealed class FarmingSystem(ContentDatabase content) : ISimSystem
     private void Wither(World world, int x, int y, CropState crop)
     {
         world.RemoveCrop(x, y);
+        ClearFertilized(world, x, y);
         var stored = Town.Store(world, content, ContentDatabase.CompostItem, 1);
         world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, LedgerKinds.Withered, $"{crop.CropId} at ({x},{y}) withered out of season.", crop.CropId, 1));
         if (stored < 1)
@@ -137,7 +171,7 @@ public sealed class FarmingSystem(ContentDatabase content) : ISimSystem
         foreach (var (x, y, crop) in world.AllCrops().ToList())
         {
             if (!content.Crops.TryGetValue(crop.CropId, out var def)) continue;
-            var required = RequiredGrowthTicks(def);
+            var required = RequiredGrowthTicks(def, world.GetTile(x, y).Fertilized);
             var wet = (int)Math.Min(ticks, crop.Moisture); // water is available during the first `wet` ticks of the step
             var gained = crop.Progress >= required ? 0 : CountBandTicks(TimeBands.Parse(def.GrowBand), startTickOfDay, wet);
             var next = new CropState(crop.CropId, (int)Math.Min(required, (long)crop.Progress + gained), (int)Math.Max(0, crop.Moisture - ticks));

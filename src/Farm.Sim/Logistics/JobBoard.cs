@@ -224,7 +224,7 @@ internal static class JobBoard
         {
             if (res.Get(Keys.Tile(c.X, c.Y)) > 0) continue;
             var d = Snapshot.Manhattan(wx, wy, c.X, c.Y);
-            if (FarmingSystem.IsRipe(c.Def, c.Crop))
+            if (FarmingSystem.IsRipe(c.Def, c.Crop, snap.World.GetTile(c.X, c.Y).Fertilized))
             {
                 if (d < ripeD && TimeBands.Matches(TimeBands.Parse(c.Def.HarvestBand), snap.Band)) { ripe = c; ripeD = d; }
             }
