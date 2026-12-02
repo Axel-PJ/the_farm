@@ -39,6 +39,7 @@ public static class Stockpiles
         if (w < 1 || h < 1 || capacityPerTile < 1) return null;
         if (!World.InBounds(x, y) || !World.InBounds(x + w - 1, y + h - 1)) return null;
         if (Construction.Construction.BlocksFootprint(world, x, y, w, h)) return null;
+        if (Landmarks.Blocks(world, x, y, w, h)) return null;
         foreach (var other in world.Entities)
         {
             if (other.Kind == EntityKind)

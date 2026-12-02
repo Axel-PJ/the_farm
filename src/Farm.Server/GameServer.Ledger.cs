@@ -13,7 +13,7 @@ public sealed partial class GameServer
 {
     /// <summary>Priority per capability work type (default when never set), so clients can draw the full matrix.</summary>
     private List<ItemCount> PriorityCounts(WorkerState ws) =>
-        (_db.Species.TryGetValue(ws.Species, out var sp) ? sp.Capabilities.Keys.AsEnumerable() : Enumerable.Empty<string>())
+        (_db.Species.ContainsKey(ws.Species) ? _db.EffectiveSpecies(ws.Species, ws.StageId).Capabilities.Keys.AsEnumerable() : Enumerable.Empty<string>())
             .OrderBy(k => k, StringComparer.Ordinal)
             .Select(k => new ItemCount { Item = k, N = ws.Priorities.GetValueOrDefault(k, Workers.DefaultPriority) }).ToList();
 
@@ -28,7 +28,7 @@ public sealed partial class GameServer
     private void SetPriority(Session s, CommandMsg msg, SetWorkerPriorityIntent t)
     {
         if (!World.TryGetEntity(new EntityId(t.WorkerId), out var w) || !Workers.IsWorker(w) || t.Priority is < 0 or > 4
-            || !_db.Species.TryGetValue(w.Def ?? "", out var sp) || !sp.Capabilities.ContainsKey(t.WorkType ?? ""))
+            || !_db.Species.ContainsKey(w.Def ?? "") || !_db.EffectiveSpecies(w.Def!, Workers.GetState(w).StageId).Capabilities.ContainsKey(t.WorkType ?? ""))
         { Ack(s, msg.ClientSeq, CommandStatus.Invalid, "Unknown worker, work type or priority."); return; }
         Workers.SetPriority(w, t.WorkType!, t.Priority);
         Ack(s, msg.ClientSeq, CommandStatus.Ok);

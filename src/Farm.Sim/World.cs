@@ -29,6 +29,9 @@ public static class LedgerKinds
     public const string BillBlocked = "bill_blocked";
     public const string ItemLost = "item_lost";
     public const string Withered = "withered";
+    /// <summary>A creature became eligible for its next stage (listed on the Morning Ledger's Season Turned card).</summary>
+    public const string EvolutionReady = "evolution_ready";
+    public const string Evolved = "evolved";
 }
 
 /// <summary>

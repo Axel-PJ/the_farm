@@ -101,13 +101,46 @@ public sealed class UpkeepDef : ContentObject
     public PowerDef? Power { get; set; }
 }
 
-public sealed class StageDef : ContentObject
+/// <summary>Effects shared by evolution stages and Stage-3 branches (M2 Step 5). Stat mods are absolute overrides, applied in stage order.</summary>
+public abstract class StageEffectsDef : ContentObject
 {
     public string Id { get; set; } = "";
+    /// <summary>Capabilities merged into the species' (an existing key is overwritten, e.g. <c>tend</c> 1.25 -> 1.5).</summary>
+    public Dictionary<string, double> AddCapabilities { get; set; } = [];
+    public List<string> AddEnvironments { get; set; } = [];
+    /// <summary>Absolute stat overrides: any of <c>work_speed</c>, <c>move_speed</c>, <c>carry</c>.</summary>
+    public Dictionary<string, double> StatMods { get; set; } = [];
+    public string? Sprite { get; set; }
+}
+
+/// <summary>Branch condition: the environment the creature spent most ticks in during the eligibility season.</summary>
+public sealed class BranchWhenDef : ContentObject
+{
+    public string Environment { get; set; } = "";
+}
+
+public sealed class BranchDef : StageEffectsDef
+{
+    public BranchWhenDef When { get; set; } = new();
+}
+
+/// <summary>
+/// One growth stage. Stage 0 is the M1 starting stage (<c>min_age_days</c> 0). Evolution stages (M2) set <c>min_age_seasons</c>:
+/// reaching them needs the age, fed/housed ratios of the season just lived, the <c>treat_item</c> and a player ritual at the Grove
+/// Shrine. A stage with <c>branches</c> resolves into exactly one branch instead of carrying effects itself.
+/// </summary>
+public sealed class StageDef : StageEffectsDef
+{
     public int MinAgeDays { get; set; }
     public List<string> Requires { get; set; } = [];
-    public Dictionary<string, double> StatMult { get; set; } = [];
-    public Dictionary<string, double> AddsCapabilities { get; set; } = [];
+    public int? MinAgeSeasons { get; set; }
+    public double FedRatio { get; set; } = 0.8;
+    public double HabitatRatio { get; set; } = 0.8;
+    public string? TreatItem { get; set; }
+    public List<BranchDef> Branches { get; set; } = [];
+
+    /// <summary>True for M2 evolution stages (as opposed to the legacy day-based starting stage).</summary>
+    public bool IsEvolution => MinAgeSeasons is not null;
 }
 
 public sealed class SpeciesDef : ContentObject

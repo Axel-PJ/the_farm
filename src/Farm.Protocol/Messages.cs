@@ -321,6 +321,12 @@ public sealed class WorkerSnapshot
     [Key(7)] public int CarryN { get; set; }
     /// <summary>Per work type priority 0..4 (<see cref="ItemCount.Item"/> = work type, <see cref="ItemCount.N"/> = priority).</summary>
     [Key(8)] public List<ItemCount> Priorities { get; set; } = [];
+    /// <summary>Current evolution stage id (drives the sprite and name tag).</summary>
+    [Key(9)] public string Stage { get; set; } = "";
+    /// <summary>Stage id the creature may evolve into at the Grove Shrine; non-empty = show the eligibility sparkle.</summary>
+    [Key(10)] public string EligibleStage { get; set; } = "";
+    /// <summary>Branch the creature is growing toward (tints the sparkle: Oak leaf vs. Bonsai blossom); "" when the next stage does not branch.</summary>
+    [Key(11)] public string LeadingBranch { get; set; } = "";
 }
 
 /// <summary>

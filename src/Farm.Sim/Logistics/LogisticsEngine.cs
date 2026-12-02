@@ -62,6 +62,7 @@ public sealed class LogisticsEngine
         loop.AddSystem(new Adapter(this, SimPhase.WorkerMoveWork));
         loop.AddSystem(new Adapter(this, SimPhase.Stations));
         loop.AddSystem(Lures);
+        loop.AddSystem(new EvolutionSystem(_db));
     }
 
     private sealed class Adapter(LogisticsEngine eng, SimPhase phase) : ISimSystem
@@ -185,7 +186,8 @@ public sealed class LogisticsEngine
         }
         if (sp.Kind == "organic") s.Need.Food = Math.Max(0, s.Need.Food - cfg.FoodDecayPerHour / WorldClock.TicksPerHour);
         s.Need.HabitatOk = HomeValid(world, e.Id, s.Home);
-        s.StageId = Workers.StageFor(sp, s.AgeDays, s.Need.Food >= cfg.EatThreshold, s.Need.HabitatOk);
+        if (!sp.Stages.Any(st => st.IsEvolution)) // evolving species change stage only through the Grove Shrine
+            s.StageId = Workers.StageFor(sp, s.AgeDays, s.Need.Food >= cfg.EatThreshold, s.Need.HabitatOk);
 
         if (s.Job is null && s.Activity != Activities.Arriving) SelfCare(world, e, sp, s, band);
         Workers.SetState(e, s);
@@ -304,7 +306,7 @@ public sealed class LogisticsEngine
             if (!_db.Species.TryGetValue(e.Def!, out var sp)) continue;
             var s = Workers.GetState(e);
             if (s.Job is null) continue;
-            StepWorker(world, e, sp, s);
+            StepWorker(world, e, _db.EffectiveSpecies(sp.Id, s.StageId), s);
             if (world.TryGetEntity(e.Id, out _)) Workers.SetState(e, s);
         }
     }

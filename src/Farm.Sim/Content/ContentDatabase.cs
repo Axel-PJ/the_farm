@@ -35,4 +35,10 @@ public sealed class ContentDatabase
     public required string Hash { get; init; }
     /// <summary>Non-fatal findings (unknown fields in non-strict mode).</summary>
     public required IReadOnlyList<ContentIssue> Warnings { get; init; }
+
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<(string Species, string Stage), SpeciesDef> _effective = new();
+
+    /// <summary>The species as it behaves at <paramref name="stageId"/> (stage capabilities and stats merged in); cached.</summary>
+    public SpeciesDef EffectiveSpecies(string speciesId, string stageId) =>
+        _effective.GetOrAdd((speciesId, stageId), k => SpeciesEvolution.Effective(Species[k.Species], k.Stage));
 }
