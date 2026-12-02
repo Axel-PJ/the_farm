@@ -81,14 +81,15 @@
    - **Night (`night` band):** `20:00–06:00` (10 in-game hours = **8m 20s** = 10,000 ticks).
    - *(Server-configurable day length knob planned for later milestones.)*
 2. **Worker Upkeep (Organics vs. Golems):**
-   - **Organic Housing:** Player builds a matching **Habitat** (e.g., *Cozy Nest* for Diurnal, *Lantern Roost* for Nocturnal; 1 creature per habitat in M1, auto-claimed when a creature moves in). At shift end, the creature walks home to rest. Missing habitat → groggy/`napping` penalty, never dies or leaves.
+   - **Organic Housing:** Player builds a matching **Habitat** (e.g., *Loam Patch* for Sproutling Treant, *Lantern Roost* for Lantern-Moth; 1 creature per habitat in M1, auto-claimed when a creature moves in). At shift end, the creature walks home to rest. Missing habitat → groggy/`napping` penalty, never dies or leaves.
    - **Organic Feeding (Self-Serve):** Haulers stock Food Stockpiles / Feed Troughs using normal stockpile filters (no special "feeder" job). When `food < 0.3` (~2 meals per 24h), an organic interrupts between jobs, walks to the nearest stocked item matching `upkeep.food`, eats 1 (`food = 1.0`), and resumes work. *(Players can also hand-feed directly anytime.)* If no food is available → `napping` (50% speed / intermittent pauses) until food is stocked; never dies.
    - **Golem Fueling:** Burns `mana_fuel` only while actively working (`0` burn while idle). When fuel `< 25%`, the Golem self-refuels from the nearest stockpile containing `mana_fuel`; if it hits `0%` → `idle_unpowered` (pauses cleanly until refueled by a player or `refuel`-capable worker).
 3. **M1 Starter Worker Acquisition (Start with 0 Workers):**
    - Players begin Day 1 with **0 workers** to experience the hands-on *Graveyard Keeper* onboarding loop first.
-   - **Diurnal Organic** (`schedule: day`, `farm` + `tend`): **Lured** once an unclaimed *Cozy Nest* is placed and `wheat` is stocked on the farm.
-   - **Nocturnal Organic** (`schedule: night`, `farm` + `infuse` + `cook`): **Lured during `night`** once an unclaimed *Lantern Roost* is placed and `sunberry_jam` is stocked on the farm.
-   - **Merchant Golem** (`kind: construct`, `schedule: 24_7`, `haul` + `mill` + `press`): **Bought** from the Traveling Merchant using Shared Town Treasury gold from contracts.
+   - **Sproutling Treant** (`treant`, `schedule: day`, `farm` + `tend`): **Lured** once an unclaimed *Loam Patch* is placed and `wheat` is stocked on the farm.
+   - **Lantern-Moth** (`lantern_moth`, `schedule: night`, `farm` + `infuse` + `cook`): **Lured during `night`** once an unclaimed *Lantern Roost* is placed and `sunberry_jam` is stocked on the farm.
+   - **Moss-Cobble Golem** (`cobble_golem`, `kind: construct`, `schedule: 24_7`, `haul` + `mill` + `press` + `refuel`): **Bought** from the Traveling Merchant using Shared Town Treasury gold from contracts.
+   - *Full creature specs, backstory pools, habitats, recipes & starter contracts live in [M1-content-and-creatures.md](./M1-content-and-creatures.md).*
 4. **M1 Tunable Baseline Values (v0.1 — JSON-driven, free to rebalance in playtests):**
    - **Hauling granularity (M1):** Single item type per haul trip (simplifies reservations & pathing).
    - **Crop growth:** `wheat` = 2 days (`water_need: low`, `any` band); `sunberry` = 3 days (`water_need: high`, `day` band); `mana_bloom` = 3 days (`water_need: low`, `grow_band: night`, `harvest_band: night`).
