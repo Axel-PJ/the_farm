@@ -11,7 +11,9 @@ internal static partial class ContentValidator
 
     private static readonly HashSet<string> WaterNeeds = ["low", "normal", "high"];
     private static readonly HashSet<string> Bands = ["day", "night", "any"];
-    private static readonly HashSet<string> Seasons = ["spring", "summer", "autumn", "winter"];
+    private static readonly string[] SeasonNames = ["spring", "summer", "autumn", "winter"];
+    private static readonly HashSet<string> Seasons = [.. SeasonNames];
+    private static readonly HashSet<string> CropEnvironments = ["outdoor", "indoor"];
     private static readonly HashSet<string> Environments = ["outdoor", "indoor", "cave"];
     private static readonly HashSet<string> Schedules = ["day", "night", "24_7"];
     private static readonly HashSet<string> SpeciesKinds = ["organic", "construct"];
@@ -31,6 +33,11 @@ internal static partial class ContentValidator
         if (db.Config.DaysPerSeason < 1)
             errors.Add(new(ContentLoader.ConfigFile, "days_per_season", "Must be at least 1."));
         var cfg = db.Config;
+        if (cfg.SeasonGraceDays < 0) errors.Add(new(ContentLoader.ConfigFile, "season_grace_days", "Must be >= 0."));
+        if (!cfg.SeasonOrder.SequenceEqual(SeasonNames))
+            errors.Add(new(ContentLoader.ConfigFile, "season_order", $"Must be exactly [{string.Join(", ", SeasonNames)}] (the clock's calendar order)."));
+        if (db.Crops.Values.Any(c => c.Seasons.Count > 0) && !db.Items.ContainsKey(ContentDatabase.CompostItem))
+            errors.Add(new(ContentLoader.ItemsFile, ContentDatabase.CompostItem, "item required: season-limited crops wither into compost."));
         if (cfg.FoodDecayPerHour < 0) errors.Add(new(ContentLoader.ConfigFile, "food_decay_per_hour", "Must be >= 0."));
         if (cfg.EatThreshold is < 0 or > 1) errors.Add(new(ContentLoader.ConfigFile, "eat_threshold", "Must be within 0..1."));
         if (cfg.RefuelThreshold is < 0 or > 1) errors.Add(new(ContentLoader.ConfigFile, "refuel_threshold", "Must be within 0..1."));
@@ -57,6 +64,9 @@ internal static partial class ContentValidator
         Enum(f, $"{p}.grow_band", c.GrowBand, Bands, e);
         Enum(f, $"{p}.harvest_band", c.HarvestBand, Bands, e);
         foreach (var s in c.Seasons) Enum(f, $"{p}.seasons", s, Seasons, e);
+        if (c.Seasons.Distinct().Count() != c.Seasons.Count) e.Add(new(f, $"{p}.seasons", "duplicate season."));
+        foreach (var env in c.Environments) Enum(f, $"{p}.environments", env, CropEnvironments, e);
+        if (c.Environments.Distinct().Count() != c.Environments.Count) e.Add(new(f, $"{p}.environments", "duplicate environment."));
         if (c.Seed is not null) Ref(f, $"{p}.seed", "item", c.Seed, db.Items, e);
         Ref(f, $"{p}.yield.item", "item", c.Yield.Item, db.Items, e);
         if (c.Yield.Min < 1 || c.Yield.Max < c.Yield.Min) e.Add(new(f, $"{p}.yield", "yield requires 1 <= min <= max."));

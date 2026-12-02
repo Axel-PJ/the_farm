@@ -9,5 +9,6 @@
   { "id": "sunberry_jam", "name": "Sunberry Jam", "stack": 99, "tags": ["food_ingredient"], "value": 16 },
   { "id": "sunberry_tart", "name": "Sunberry Tart", "stack": 99, "tags": ["food"], "value": 40 },
   { "id": "water", "name": "Water", "stack": 10, "tags": ["water"], "value": 0 },
+  { "id": "compost", "name": "Compost", "stack": 99, "tags": ["material"], "value": 1 },
   { "id": "mana_fuel", "name": "Mana Fuel", "stack": 99, "tags": ["fuel"], "value": 8 }
 ]

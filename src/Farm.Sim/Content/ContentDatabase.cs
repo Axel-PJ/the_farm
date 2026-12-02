@@ -14,6 +14,9 @@ public sealed class ContentValidationException(IReadOnlyList<ContentIssue> issue
 /// <summary>Validated, immutable-by-convention content set plus its deterministic hash (sent in the handshake, ADR-002).</summary>
 public sealed class ContentDatabase
 {
+    /// <summary>Item a withered crop leaves behind (M2 calendar rule); required whenever any crop has a season window.</summary>
+    public const string CompostItem = "compost";
+
     public required IReadOnlyDictionary<string, ItemDef> Items { get; init; }
     public required IReadOnlyDictionary<string, CropDef> Crops { get; init; }
     public required IReadOnlyDictionary<string, WorkstationDef> Workstations { get; init; }

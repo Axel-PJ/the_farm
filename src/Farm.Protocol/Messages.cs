@@ -383,7 +383,10 @@ public sealed class TimeStatus : NetMessage
     [Key(2)] public int Online { get; set; }
     [Key(3)] public int Day { get; set; }
     /// <summary>Tick within the day (0..23,999).</summary>
-    [Key(4)] public int TickOfDay { get; set; }
+    [Key(4)] public int TickOfDay { get; set; }    /// <summary>Calendar season 0..3 (spring, summer, autumn, winter; <c>Farm.Sim.Season</c>).</summary>
+    [Key(5)] public int Season { get; set; }
+    /// <summary>1-based calendar year.</summary>
+    [Key(6)] public int Year { get; set; } = 1;
 }
 
 /// <summary>The Morning Town Ledger recap, sent to the first player to join after an offline period.</summary>

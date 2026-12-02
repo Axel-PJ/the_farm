@@ -10,7 +10,8 @@ public class ContentLoaderTests
         [ContentLoader.ItemsFile] = """
             [{"id":"wheat","name":"Wheat","stack":99,"tags":[],"value":4},
              {"id":"flour","name":"Flour","stack":99,"tags":[],"value":10},
-             {"id":"mana_fuel","name":"Mana Fuel","stack":99,"tags":["fuel"],"value":8}]
+             {"id":"mana_fuel","name":"Mana Fuel","stack":99,"tags":["fuel"],"value":8},
+             {"id":"compost","name":"Compost","stack":99,"tags":["material"],"value":1}]
             """,
         [ContentLoader.CropsFile] = """
             [{"id":"wheat","growth_days":2,"stages":4,"water_need":"low","seasons":["spring"],
@@ -85,7 +86,7 @@ public class ContentLoaderTests
     public void ValidContent_Loads_AndIndexesById()
     {
         var db = ContentLoader.Load(Valid());
-        Assert.Equal(3, db.Items.Count);
+        Assert.Equal(4, db.Items.Count);
         Assert.Equal(3, db.Crops["wheat"].Yield.Max);
         Assert.Equal(40, db.Recipes["flour_from_wheat"].WorkUnits);
         Assert.Equal(2, db.Species.Count);
@@ -259,7 +260,8 @@ public class ContentLoaderTests
             [
               { "value": 4, "tags": [], "stack": 99, "name": "Wheat", "id": "wheat" },
               { "id": "flour", "name": "Flour", "stack": 99, "tags": [], "value": 10 },
-              { "id": "mana_fuel", "name": "Mana Fuel", "stack": 99, "tags": ["fuel"], "value": 8 }
+              { "id": "mana_fuel", "name": "Mana Fuel", "stack": 99, "tags": ["fuel"], "value": 8 },
+              { "id": "compost", "name": "Compost", "stack": 99, "tags": ["material"], "value": 1 }
             ]
             """.Replace("\n", "\r\n");
         Assert.Equal(ContentLoader.ComputeHash(a), ContentLoader.ComputeHash(b));

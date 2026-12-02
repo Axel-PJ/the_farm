@@ -90,6 +90,7 @@ public sealed partial class SaveStore(string path, SaveMigrator? migrator = null
             LedgerCursor = world.LedgerCursor,
             NextEntityId = world.Ids.Next,
             Chunks = chunkNames,
+            M2 = new JsonObject(),
         };
         WriteFile(System.IO.Path.Combine(staging, SaveFormat.WorldFile), Gzip(JsonSerializer.SerializeToUtf8Bytes(meta, Json)));
         Check($"staged:{SaveFormat.WorldFile}");
@@ -279,6 +280,8 @@ public sealed partial class SaveStore(string path, SaveMigrator? migrator = null
         public int LedgerCursor { get; set; }
         public ulong NextEntityId { get; set; } = 1;
         public List<string> Chunks { get; set; } = [];
+        /// <summary>M2 extension slot (schema v4): later M2 steps persist their world-level state here; empty for M1 saves.</summary>
+        public JsonObject M2 { get; set; } = new();
     }
 
     private sealed record EntityDto(EntityId Id, string Kind, string? Def, int X, int Y, JsonObject? Data);

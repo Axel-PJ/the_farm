@@ -22,6 +22,8 @@ public enum BlockReason
     NoPower,
     NoInputs,
     OutputFull,
+    /// <summary>The recipe is <c>hands_on_only</c>: never runnable as a bill (appended last to keep persisted values stable).</summary>
+    HandsOnOnly,
 }
 
 /// <summary>A standing order on a workstation (ADR-003 "Bill"). <see cref="Done"/> counts completed runs (used by <c>do_n</c>).</summary>
@@ -45,6 +47,7 @@ public static class Bills
         string countIn = "stockpile:any", int priority = 3)
     {
         if (!Workstations.IsStation(station) || !db.Workstations[station.Def!].Recipes.Contains(recipe)) return null;
+        if (db.Recipes.TryGetValue(recipe, out var def) && def.HandsOnOnly) return null;
         if (!BillModes.IsValid(mode) || !Town.IsValidCountIn(countIn) || target < 0) return null;
         var st = Workstations.GetState(station);
         var bill = new Bill { Id = world.Ids.Allocate(), Recipe = recipe, Mode = mode, Target = target, CountIn = countIn, Priority = priority };
@@ -107,6 +110,7 @@ internal static class BillRules
     {
         var db = snap.Db;
         if (!db.Recipes.TryGetValue(bill.Recipe, out var recipe)) return BlockReason.NoInputs;
+        if (recipe.HandsOnOnly) return BlockReason.HandsOnOnly; // e.g. a bill that predates the flag, loaded from a save
         var run = station.State.Run;
         if (run is not null) return run.Bill == bill.Id ? BlockReason.InProgress : BlockReason.StationBusy;
         if (bill.Paused) return BlockReason.Paused;

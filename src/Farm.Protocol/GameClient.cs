@@ -67,6 +67,9 @@ public sealed class GameClient : IDisposable
     public int OnlinePlayers { get; private set; }
     public int WorldDay { get; private set; }
     public int WorldTickOfDay { get; private set; }
+    /// <summary>Calendar season 0..3 (spring..winter) from the last <see cref="TimeStatus"/>.</summary>
+    public int WorldSeason { get; private set; }
+    public int WorldYear { get; private set; } = 1;
     /// <summary>Latest Morning Town Ledger received (null until the server sends one).</summary>
     public MorningLedgerMsg? MorningLedger { get; private set; }
     /// <summary>Resync requests sent (gap detection or explicit).</summary>
@@ -145,7 +148,7 @@ public sealed class GameClient : IDisposable
                 Stockpiles = ss.Stockpiles;
                 break;
             case TimeStatus ts:
-                TimeSkipping = ts.Skipping; SleepingPlayers = ts.Sleeping; OnlinePlayers = ts.Online; WorldDay = ts.Day; WorldTickOfDay = ts.TickOfDay;
+                TimeSkipping = ts.Skipping; SleepingPlayers = ts.Sleeping; OnlinePlayers = ts.Online; WorldDay = ts.Day; WorldTickOfDay = ts.TickOfDay; WorldSeason = Math.Clamp(ts.Season, 0, 3); WorldYear = Math.Max(1, ts.Year);
                 break;
             case MorningLedgerMsg ml when ml.ProducedItems is not null && ml.ProducedCounts is not null && ml.ProducedItems.Count == ml.ProducedCounts.Count
                 && ml.FuelItems is not null && ml.FuelAmounts is not null && ml.FuelItems.Count == ml.FuelAmounts.Count
