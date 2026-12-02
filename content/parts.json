@@ -1,0 +1,5 @@
+[
+  { "id": "brass_core",  "slot_kind": "golem", "stat_mods": { "work_speed": 0.85 } },
+  { "id": "moss_treads", "slot_kind": "golem", "stat_mods": { "move_speed": 2.6 } },
+  { "id": "rune_tank",   "slot_kind": "golem", "stat_mods": { "tank": 12, "burn_per_hour": 0.4 } }
+]
