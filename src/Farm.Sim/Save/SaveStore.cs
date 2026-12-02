@@ -85,6 +85,7 @@ public sealed partial class SaveStore(string path, SaveMigrator? migrator = null
             DaysPerSeason = world.Clock.DaysPerSeason,
             Treasury = world.Treasury,
             Tech = world.Tech.ToList(),
+            Contracts = world.Contracts.Completed.ToList(),
             Ledger = world.Ledger.ToList(),
             LedgerCursor = world.LedgerCursor,
             NextEntityId = world.Ids.Next,
@@ -176,6 +177,7 @@ public sealed partial class SaveStore(string path, SaveMigrator? migrator = null
         world.Clock.Restore(meta.Clock.Day, meta.Clock.TickOfDay, meta.Clock.TickCount);
         world.Treasury = meta.Treasury;
         foreach (var t in meta.Tech) world.Tech.Add(t);
+        foreach (var c in meta.Contracts) world.Contracts.Completed.Add(c);
         world.Ledger.AddRange(meta.Ledger);
         world.LedgerCursor = Math.Clamp(meta.LedgerCursor, 0, world.Ledger.Count);
 
@@ -271,6 +273,8 @@ public sealed partial class SaveStore(string path, SaveMigrator? migrator = null
         public int DaysPerSeason { get; set; } = WorldClock.DefaultDaysPerSeason;
         public long Treasury { get; set; }
         public List<string> Tech { get; set; } = [];
+        /// <summary>Ids of fulfilled contracts (schema v3).</summary>
+        public List<string> Contracts { get; set; } = [];
         public List<LedgerEntry> Ledger { get; set; } = [];
         public int LedgerCursor { get; set; }
         public ulong NextEntityId { get; set; } = 1;

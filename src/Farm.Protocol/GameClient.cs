@@ -56,6 +56,10 @@ public sealed class GameClient : IDisposable
     public Dictionary<ChunkCoord, ReplicatedChunk> Chunks { get; } = [];
     public Dictionary<string, int> Inventory { get; } = [];
     public long Treasury { get; private set; }
+    /// <summary>Unlocked tech flags (view gates such as <c>town_ledger</c>).</summary>
+    public HashSet<string> Tech { get; } = [];
+    public IReadOnlyList<ContractSnapshot> Contracts { get; private set; } = [];
+    public bool HasTech(string tech) => Tech.Contains(tech);
     public Dictionary<uint, CommandAck> Acks { get; } = [];
     /// <summary>True while the server fast-forwards the night (the UI shows a fade).</summary>
     public bool TimeSkipping { get; private set; }
@@ -147,6 +151,12 @@ public sealed class GameClient : IDisposable
                 && ml.FuelItems is not null && ml.FuelAmounts is not null && ml.FuelItems.Count == ml.FuelAmounts.Count
                 && ml.Lures is not null && ml.BlockedBills is not null && ml.BlockedReasons is not null && ml.BlockedBills.Count == ml.BlockedReasons.Count:
                 MorningLedger = ml;
+                break;
+            case EconomySync eco when eco.Tech is not null && eco.Contracts is not null:
+                Treasury = eco.Treasury;
+                Tech.Clear();
+                foreach (var t in eco.Tech) Tech.Add(t);
+                Contracts = eco.Contracts;
                 break;
             case InventorySync inv when inv.Items is not null && inv.Counts is not null && inv.Items.Count == inv.Counts.Count:
                 Treasury = inv.Treasury;

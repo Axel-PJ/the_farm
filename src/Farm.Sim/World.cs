@@ -45,6 +45,7 @@ public sealed class World
     public EntityIdAllocator Ids { get; } = new();
     public long Treasury { get; set; }
     public SortedSet<string> Tech { get; } = new(StringComparer.Ordinal);
+    public Economy.ContractLog Contracts { get; } = new();
     public List<LedgerEntry> Ledger { get; } = [];
     /// <summary>Index of the first Ledger entry not yet reported in a Morning Town Ledger (advanced while players are online and on report).</summary>
     public int LedgerCursor { get; set; }

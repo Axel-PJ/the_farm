@@ -144,7 +144,8 @@ public partial class Main : Node
                 case Key.Q: Cycle(-1); break;
                 case Key.E: Cycle(+1); break;
                 case Key.F: OpenNearest(); break;
-                case Key.H: _s.Send(new HireWorkerIntent { Species = "cobble_golem" }, "Hire"); break;
+                case Key.M: _hud.Open(_hud.OpenKind == PanelKind.Merchant ? PanelKind.None : PanelKind.Merchant, 0); break;
+                case Key.L: ToggleLedger(); break;
                 case Key.Escape: _hud.Close(); break;
             }
             UpdateToolText();
@@ -155,6 +156,13 @@ public partial class Main : Node
             if (mb.ButtonIndex == MouseButton.Left) UseTool(h);
             else if (mb.ButtonIndex == MouseButton.Right) OpenAt(h);
         }
+    }
+
+    /// <summary>Town Ledger is a view gate: only openable once <c>town_ledger</c> is unlocked (the systems it edits run from day 1).</summary>
+    private void ToggleLedger()
+    {
+        if (!_s!.Client.HasTech(Farm.Sim.Economy.Tech.TownLedger)) { _s.LastMessage = "Town Ledger locked: buy it from the merchant (M)."; return; }
+        _hud.Open(_hud.OpenKind == PanelKind.Ledger ? PanelKind.None : PanelKind.Ledger, 0);
     }
 
     private void Cycle(int dir)
