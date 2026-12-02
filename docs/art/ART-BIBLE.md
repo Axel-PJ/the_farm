@@ -81,7 +81,7 @@ Built on what's already in the client: a global `CanvasModulate` tint plus `Poin
 |---|---|---|
 | Day | `#ffffff` (neutral) | Bright, warm, crisp shadows |
 | Dusk | `#f0c8a8` → `#a08ab8` over the band | Golden hour fading to lavender. Moths wake and Treants walk home. |
-| Night | `#5a6aa0` (**floor: no channel below ~35%**) | Cool, calm, *never pitch-black* (cozy, not survival) |
+| Night | `#4a5890` (**floor: no channel below ~25%**, locked as the "in-between") | Moody enough that lanterns visibly matter, but *never pitch-black* and with no gameplay penalty. Tiles, workers and paths must stay readable outside lantern range. |
 | Dawn | `#b8b0d0` → `#ffe8d0` | Quick warm-up |
 
 - **Emissives ignore the night tint.** Lantern glass, moth antenna tips, mana runes and the shrine glow are drawn on an unshaded/emissive layer (or a light mask), so they *pop* at night instead of being dimmed.
@@ -109,7 +109,7 @@ Built on what's already in the client: a global `CanvasModulate` tint plus `Poin
 ## 9. Open Style Questions for the Director
 1. ~~Internal resolution~~ **LOCKED (director, 2026-12-02): 640×360**, plus hybrid FX rendering (see §5).
 2. ~~Pixel-art UI vs hi-res UI~~ **LOCKED (director, 2026-12-02): pixel-art UI everywhere.** A hi-res font fallback is allowed only if Ledger tables fail readability in playtest.
-3. **Night darkness:** a "cozy dim" floor (~35%, no gameplay penalty) vs darker nights where lanterns matter. *Recommendation: cozy dim, since the GDD puts cozy first.*
+3. ~~Night darkness~~ **LOCKED (director, 2026-12-02): in-between.** The night floor is ~25%, so lanterns make an area clearly nicer and more readable. Nights are purely visual, with no gameplay penalty, and the HUD and worker bubbles are never tinted.
 4. **Strict mana-cyan reservation**, including that water can't be cyan and rare variants can't use cyan. OK to lock?
 5. **Luna-Weaver aura colour:** moonlight silver-lavender (recommended, keeps the amber/cyan meanings clean) vs a pale-gold "moon".
 6. **Bonsai Treant presentation:** a free-walking small Treant (recommended) vs one that carries/sits in a tiny pot when idle (cuter, but adds a prop to every frame).
