@@ -57,6 +57,14 @@ public sealed class GameClient : IDisposable
     public Dictionary<string, int> Inventory { get; } = [];
     public long Treasury { get; private set; }
     public Dictionary<uint, CommandAck> Acks { get; } = [];
+    /// <summary>True while the server fast-forwards the night (the UI shows a fade).</summary>
+    public bool TimeSkipping { get; private set; }
+    public int SleepingPlayers { get; private set; }
+    public int OnlinePlayers { get; private set; }
+    public int WorldDay { get; private set; }
+    public int WorldTickOfDay { get; private set; }
+    /// <summary>Latest Morning Town Ledger received (null until the server sends one).</summary>
+    public MorningLedgerMsg? MorningLedger { get; private set; }
     /// <summary>Resync requests sent (gap detection or explicit).</summary>
     public int ResyncsRequested { get; private set; }
     public int MalformedPackets { get; private set; }
@@ -131,6 +139,14 @@ public sealed class GameClient : IDisposable
                 _lastStructureTick = ss.Tick;
                 Stations = ss.Stations;
                 Stockpiles = ss.Stockpiles;
+                break;
+            case TimeStatus ts:
+                TimeSkipping = ts.Skipping; SleepingPlayers = ts.Sleeping; OnlinePlayers = ts.Online; WorldDay = ts.Day; WorldTickOfDay = ts.TickOfDay;
+                break;
+            case MorningLedgerMsg ml when ml.ProducedItems is not null && ml.ProducedCounts is not null && ml.ProducedItems.Count == ml.ProducedCounts.Count
+                && ml.FuelItems is not null && ml.FuelAmounts is not null && ml.FuelItems.Count == ml.FuelAmounts.Count
+                && ml.Lures is not null && ml.BlockedBills is not null && ml.BlockedReasons is not null && ml.BlockedBills.Count == ml.BlockedReasons.Count:
+                MorningLedger = ml;
                 break;
             case InventorySync inv when inv.Items is not null && inv.Counts is not null && inv.Items.Count == inv.Counts.Count:
                 Treasury = inv.Treasury;

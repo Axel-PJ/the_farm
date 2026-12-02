@@ -86,6 +86,7 @@ public sealed partial class SaveStore(string path, SaveMigrator? migrator = null
             Treasury = world.Treasury,
             Tech = world.Tech.ToList(),
             Ledger = world.Ledger.ToList(),
+            LedgerCursor = world.LedgerCursor,
             NextEntityId = world.Ids.Next,
             Chunks = chunkNames,
         };
@@ -176,6 +177,7 @@ public sealed partial class SaveStore(string path, SaveMigrator? migrator = null
         world.Treasury = meta.Treasury;
         foreach (var t in meta.Tech) world.Tech.Add(t);
         world.Ledger.AddRange(meta.Ledger);
+        world.LedgerCursor = Math.Clamp(meta.LedgerCursor, 0, world.Ledger.Count);
 
         foreach (var (coordFromName, bytes) in doc.Chunks)
         {
@@ -270,6 +272,7 @@ public sealed partial class SaveStore(string path, SaveMigrator? migrator = null
         public long Treasury { get; set; }
         public List<string> Tech { get; set; } = [];
         public List<LedgerEntry> Ledger { get; set; } = [];
+        public int LedgerCursor { get; set; }
         public ulong NextEntityId { get; set; } = 1;
         public List<string> Chunks { get; set; } = [];
     }

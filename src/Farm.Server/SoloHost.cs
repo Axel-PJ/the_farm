@@ -21,7 +21,7 @@ public sealed class SoloHost : IDisposable
         Loop.AddSystem(Farming);
         Logistics = new LogisticsEngine(db, Farming);
         Logistics.Install(Loop);
-        Server = new GameServer(Network.Server, Loop, db, Farming, options);
+        Server = new GameServer(Network.Server, Loop, db, Farming, options, Logistics);
         Client = new GameClient(Network.CreateClient(), db.Hash, clientSecret, displayName);
     }
 
