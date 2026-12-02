@@ -519,7 +519,7 @@ long_lived = false
 active = true
 role = "worker"
 use_worktree = false
-permission_mode = "accept-edits"
+permission_mode = "auto"
 allowed_tools = [
   "Bash(agent-board tasks:*)",
   "Bash(agent-board chat post:*)",
