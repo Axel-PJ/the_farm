@@ -55,5 +55,5 @@ Design notes:
 
 ## 6. Open Questions
 1. How is the Grove Shrine unlocked: a free unlock when the first creature becomes eligible, or a Town Ledger purchase?
-2. Should evolved creatures' **upkeep** grow too (e.g., Elder eats 3 meals/day)? Proposal: **no**, keep evolution pure reward.
+2. ~~Upkeep growth on evolve?~~ **Locked: no.** Evolution is pure reward, and upkeep stays the same at every stage.
 3. Is the Luna Weaver's night light aura purely cosmetic, or does it give a small lure bonus for night species?
