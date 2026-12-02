@@ -1,60 +1,214 @@
 using Farm.Protocol;
+using Farm.Protocol.Client;
+using Farm.Sim;
+using Farm.Sim.Content;
 using Godot;
 
 namespace Farm.Client;
 
+public enum Tool { Till, Plant, Water, Harvest, PlaceStation, PlaceStockpile }
+
 /// <summary>
-/// Spike 0 entry point. Proves Godot's built-in ENet (via <see cref="ENetConnection"/>, no MultiplayerAPI)
-/// interoperates with the plain .NET dedicated server (handshake is rejected on purpose: wrong content hash). Run with: godot --headless -- --spike-connect 127.0.0.1:7777
-/// Future: wrapped behind the client-side ITransport adapter (ADR-002).
+/// Client entry point (M1 Step 6). Solo: starts an integrated Farm.Server over the in-memory transport (same code path
+/// as multiplayer). Network: <c>-- --connect host:port [--password pw]</c> via Godot ENet. Other flags:
+/// <c>--content DIR</c>, <c>--name NAME</c>, <c>--dev</c> (extra starting goods), <c>--no-save</c>.
+/// The Spike-0 interop check (<c>--spike-connect</c>) is preserved in <see cref="Spike"/>.
 /// </summary>
 public partial class Main : Node
 {
-    private ENetConnection? _conn;
-    private ENetPacketPeer? _peer;
-    private bool _sent;
-    private double _elapsed;
-    private bool _spike;
+    private GameSession? _s;
+    private WorldView _world = null!;
+    private EntityLayer _entities = null!;
+    private Camera2D _camera = null!;
+    private CanvasModulate _modulate = null!;
+    private PointLight2D _lantern = null!;
+    private Hud _hud = null!;
+    private Tool _tool = Tool.Till;
+    private int _cropPick, _stationPick;
+    private string[] _crops = [];
+    private string[] _stations = [];
+    private const int StockpileEdge = 3;
 
     public override void _Ready()
     {
         var args = OS.GetCmdlineUserArgs();
-        int i = Array.IndexOf(args, "--spike-connect");
-        if (i < 0 || i + 1 >= args.Length) return;
-        _spike = true;
-        var parts = args[i + 1].Split(':');
-        _conn = new ENetConnection();
-        _conn.CreateHost(1, 2);
-        _peer = _conn.ConnectToHost(parts[0], int.Parse(parts[1]), 2);
+        if (args.Contains("--spike-connect")) { AddChild(new Spike()); return; }
+
+        string? Opt(string name) { var i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
+        var db = ContentLoader.LoadDirectory(Opt("--content") ?? FindContentDir());
+        _crops = db.Crops.Values.Where(c => c.Seed is not null).Select(c => c.Id).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+        _stations = db.Workstations.Keys.OrderBy(x => x, StringComparer.Ordinal).ToArray();
+
+        var userDir = OS.GetUserDataDir();
+        var secret = ClientIdentity.LoadOrCreate(userDir); // per-install secret; never logged or displayed
+        var name = Opt("--name") ?? System.Environment.UserName;
+        if (Opt("--connect") is { } addr)
+        {
+            var parts = addr.Split(':');
+            _s = GameSession.Network(db, secret, name, parts[0], parts.Length > 1 ? int.Parse(parts[1]) : 7777, Opt("--password"));
+        }
+        else
+            _s = GameSession.Solo(db, secret, name, args.Contains("--no-save") ? null : Path.Combine(userDir, "saves", "solo"), args.Contains("--dev"));
+
+        _modulate = new CanvasModulate();
+        AddChild(_modulate);
+        _world = new WorldView(); _world.Init(db);
+        AddChild(_world);
+        _entities = new EntityLayer { Session = _s, ZIndex = 2 };
+        AddChild(_entities);
+        _lantern = new PointLight2D { Texture = MakeLightTexture(), TextureScale = 1.6f, Energy = 0f, ZIndex = 3 };
+        AddChild(_lantern);
+        _camera = new Camera2D { Zoom = new Vector2(3, 3) };
+        AddChild(_camera);
+        _hud = new Hud(_s);
+        AddChild(_hud);
+        UpdateToolText();
+    }
+
+    private static Texture2D MakeLightTexture()
+    {
+        var g = new Gradient { Colors = [new Color(1, 0.9f, 0.7f, 1), new Color(1, 0.9f, 0.7f, 0)], Offsets = [0f, 1f] };
+        return new GradientTexture2D { Gradient = g, Fill = GradientTexture2D.FillEnum.Radial, FillFrom = new Vector2(0.5f, 0.5f), FillTo = new Vector2(1f, 0.5f), Width = 256, Height = 256 };
+    }
+
+    private static string FindContentDir()
+    {
+        for (var d = new DirectoryInfo(ProjectSettings.GlobalizePath("res://")); d is not null; d = d.Parent)
+            if (File.Exists(Path.Combine(d.FullName, "content", "items.json"))) return Path.Combine(d.FullName, "content");
+        throw new DirectoryNotFoundException("content/ not found; pass -- --content DIR");
     }
 
     public override void _Process(double delta)
     {
-        if (!_spike || _conn is null || _peer is null) return;
-        _elapsed += delta;
-        if (_elapsed > 10) { GD.PrintErr("SPIKE FAIL: timeout"); GetTree().Quit(1); return; }
+        if (_s is null) return;
+        var wish = (X: 0, Y: 0);
+        if (Input.IsPhysicalKeyPressed(Key.D) || Input.IsPhysicalKeyPressed(Key.Right)) wish.X++;
+        if (Input.IsPhysicalKeyPressed(Key.A) || Input.IsPhysicalKeyPressed(Key.Left)) wish.X--;
+        if (Input.IsPhysicalKeyPressed(Key.S) || Input.IsPhysicalKeyPressed(Key.Down)) wish.Y++;
+        if (Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.Up)) wish.Y--;
+        _s.Wish = wish;
+        _s.Frame(delta);
+        if (!_s.Ready) return;
 
-        var result = _conn.Service();
-        var evt = (ENetConnection.EventType)(long)result[0];
-        if (evt == ENetConnection.EventType.Connect && !_sent)
+        _world.Sync(_s.Client);
+        var (lx, ly) = _s.LocalPosition;
+        var pos = new Vector2((float)(lx * GameSession.PxPerUnit), (float)(ly * GameSession.PxPerUnit));
+        _camera.Position = pos;
+        _lantern.Position = pos;
+
+        // Day/night from the replicated world clock.
+        var amb = DayNight.Ambient(_s.Client.ClockTickOfDay);
+        _modulate.Color = new Color(amb.R, amb.G, amb.B);
+        _lantern.Energy = 1f - DayNight.Daylight(_s.Client.ClockTickOfDay);
+
+        var h = HoverTile();
+        _entities.Hover = h;
+        _entities.Ghost = _tool switch
         {
-            _peer.Send(0, new Hello { DisplayName = "godot-client", ContentHash = "spike", ClientSecret = "spike-secret-0123456789" }.Serialize(), (int)ENetPacketPeer.FlagReliable);
-            _sent = true;
-        }
-        else if (evt == ENetConnection.EventType.Receive)
+            Tool.PlaceStation => GhostFor(_stations[_stationPick], h),
+            Tool.PlaceStockpile => (StockpileEdge, StockpileEdge, true),
+            _ => (1, 1, true),
+        };
+    }
+
+    private (int, int, bool) GhostFor(string def, (int X, int Y) h)
+    {
+        var size = _s!.Db.Workstations[def].Size;
+        return (size[0], size[1], true);
+    }
+
+    private (int X, int Y) HoverTile()
+    {
+        var m = _entities.GetGlobalMousePosition();
+        return ((int)Mathf.Floor(m.X / Atlas.TilePx), (int)Mathf.Floor(m.Y / Atlas.TilePx));
+    }
+
+    public override void _UnhandledInput(InputEvent e)
+    {
+        if (_s is not { Ready: true }) return;
+        if (e is InputEventKey { Pressed: true, Echo: false } k)
         {
-            // The server cannot accept a spike client (wrong content hash), so a decodable Reject proves
-            // MessagePack envelope interop in both directions.
-            if (!NetMessage.TryDecode(_peer.GetPacket(), out var msg) || msg is not Reject reject)
+            switch (k.Keycode)
             {
-                GD.PrintErr("SPIKE FAIL: expected Reject reply");
-                GetTree().Quit(1);
-                return;
+                case Key.Key1: _tool = Tool.Till; break;
+                case Key.Key2: _tool = Tool.Plant; break;
+                case Key.Key3: _tool = Tool.Water; break;
+                case Key.Key4: _tool = Tool.Harvest; break;
+                case Key.Key5: _tool = Tool.PlaceStation; break;
+                case Key.Key6: _tool = Tool.PlaceStockpile; break;
+                case Key.Q: Cycle(-1); break;
+                case Key.E: Cycle(+1); break;
+                case Key.F: OpenNearest(); break;
+                case Key.H: _s.Send(new HireWorkerIntent { Species = "cobble_golem" }, "Hire"); break;
+                case Key.Escape: _hud.Close(); break;
             }
-            GD.Print($"SPIKE OK: server replied {reject.Reason}: {reject.Message}");
-            _peer.PeerDisconnect();
-            _conn.Flush();
-            GetTree().Quit(0);
+            UpdateToolText();
+        }
+        else if (e is InputEventMouseButton { Pressed: true } mb)
+        {
+            var h = HoverTile();
+            if (mb.ButtonIndex == MouseButton.Left) UseTool(h);
+            else if (mb.ButtonIndex == MouseButton.Right) OpenAt(h);
         }
     }
+
+    private void Cycle(int dir)
+    {
+        if (_tool == Tool.Plant && _crops.Length > 0) _cropPick = (_cropPick + dir + _crops.Length) % _crops.Length;
+        else if (_tool == Tool.PlaceStation && _stations.Length > 0) _stationPick = (_stationPick + dir + _stations.Length) % _stations.Length;
+    }
+
+    private void UpdateToolText() => _hud.ToolText = _tool switch
+    {
+        Tool.Till => "Till",
+        Tool.Plant => $"Plant {(_crops.Length > 0 ? _crops[_cropPick] : "-")} (Q/E)",
+        Tool.Water => "Water",
+        Tool.Harvest => "Harvest",
+        Tool.PlaceStation => $"Place {_stations[_stationPick]} (Q/E)",
+        _ => $"Place stockpile {StockpileEdge}x{StockpileEdge}",
+    };
+
+    private void UseTool((int X, int Y) h)
+    {
+        var s = _s!;
+        switch (_tool)
+        {
+            case Tool.Till: s.Send(new TillIntent { X = h.X, Y = h.Y }, "Till"); break;
+            case Tool.Plant: if (_crops.Length > 0) s.Send(new PlantIntent { X = h.X, Y = h.Y, CropId = _crops[_cropPick] }, "Plant"); break;
+            case Tool.Water: s.Send(new WaterIntent { X = h.X, Y = h.Y }, "Water"); break;
+            case Tool.Harvest: s.Send(new HarvestIntent { X = h.X, Y = h.Y }, "Harvest"); break;
+            case Tool.PlaceStation: s.Send(new PlaceStationIntent { Def = _stations[_stationPick], X = h.X, Y = h.Y }, "Place station"); break;
+            case Tool.PlaceStockpile: s.Send(new PlaceStockpileIntent { X = h.X, Y = h.Y, W = StockpileEdge, H = StockpileEdge }, "Place stockpile"); break;
+        }
+    }
+
+    private void OpenAt((int X, int Y) t)
+    {
+        var s = _s!;
+        foreach (var st in s.Client.Stations)
+        {
+            var size = s.Db.Workstations[st.Def].Size;
+            if (t.X >= st.X && t.Y >= st.Y && t.X < st.X + size[0] && t.Y < st.Y + size[1]) { _hud.Open(PanelKind.Station, st.Id); return; }
+        }
+        foreach (var z in s.Client.Stockpiles)
+            if (t.X >= z.X && t.Y >= z.Y && t.X < z.X + z.W && t.Y < z.Y + z.H) { _hud.Open(PanelKind.Stockpile, z.Id); return; }
+    }
+
+    /// <summary>Opens the closest station/stockpile within a few tiles of the player.</summary>
+    private void OpenNearest()
+    {
+        var s = _s!;
+        (PanelKind K, ulong Id, double D)? best = null;
+        double Dist(int x, int y, int w, int h)
+        {
+            var dx = Math.Max(Math.Max(x - s.Client.TileX, s.Client.TileX - (x + w - 1)), 0);
+            var dy = Math.Max(Math.Max(y - s.Client.TileY, s.Client.TileY - (y + h - 1)), 0);
+            return Math.Max(dx, dy);
+        }
+        foreach (var st in s.Client.Stations) { var sz = s.Db.Workstations[st.Def].Size; var d = Dist(st.X, st.Y, sz[0], sz[1]); if (d <= 3 && (best is null || d < best.Value.D)) best = (PanelKind.Station, st.Id, d); }
+        foreach (var z in s.Client.Stockpiles) { var d = Dist(z.X, z.Y, z.W, z.H); if (d <= 3 && (best is null || d < best.Value.D)) best = (PanelKind.Stockpile, z.Id, d); }
+        if (best is { } b) _hud.Open(b.K, b.Id); else _hud.Close();
+    }
+
+    public override void _ExitTree() => _s?.Dispose();
 }

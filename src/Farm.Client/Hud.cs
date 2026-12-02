@@ -1,0 +1,127 @@
+using System.Text;
+using Farm.Protocol;
+using Farm.Sim;
+using Godot;
+
+namespace Farm.Client;
+
+public enum PanelKind { None, Station, Stockpile }
+
+/// <summary>HUD: clock/coins/tool, inventory, help, and the station / stockpile interaction panel (crafting, transfer).</summary>
+public partial class Hud : CanvasLayer
+{
+    private readonly GameSession _s;
+    private readonly Label _info = new(), _inv = new(), _help = new(), _panelText = new();
+    private readonly PanelContainer _panel = new();
+    private readonly VBoxContainer _buttons = new();
+    private PanelKind _kind;
+    private ulong _targetId;
+    private string _buttonSig = "";
+
+    public Hud(GameSession s) { _s = s; }
+
+    public string ToolText { get; set; } = "";
+    public PanelKind OpenKind => _kind;
+    public ulong OpenId => _targetId;
+
+    public override void _Ready()
+    {
+        _info.Position = new Vector2(8, 6);
+        _inv.Position = new Vector2(8, 70);
+        _help.AnchorTop = 1; _help.AnchorBottom = 1; _help.Position = new Vector2(8, -86);
+        _help.Text = "WASD move | 1 Till 2 Plant 3 Water 4 Harvest 5 Station 6 Stockpile | Q/E cycle seed/station | click: use tool | F/right-click: open station or stockpile | H hire golem | Esc close";
+        foreach (var l in new[] { _info, _inv, _help }) { l.AddThemeColorOverride("font_shadow_color", Colors.Black); l.AddThemeConstantOverride("shadow_offset_x", 1); l.AddThemeConstantOverride("shadow_offset_y", 1); AddChild(l); }
+        _help.AutowrapMode = TextServer.AutowrapMode.WordSmart; _help.CustomMinimumSize = new Vector2(900, 0);
+
+        _panel.AnchorLeft = 1; _panel.AnchorRight = 1; _panel.Position = new Vector2(-330, 8); _panel.CustomMinimumSize = new Vector2(320, 0);
+        var box = new VBoxContainer();
+        box.AddChild(_panelText); box.AddChild(_buttons);
+        _panel.AddChild(box);
+        _panel.Visible = false;
+        AddChild(_panel);
+    }
+
+    public void Open(PanelKind kind, ulong id)
+    {
+        _kind = kind; _targetId = id; _buttonSig = "";
+        _panel.Visible = kind != PanelKind.None;
+    }
+
+    public void Close() => Open(PanelKind.None, 0);
+
+    public override void _Process(double delta)
+    {
+        var c = _s.Client;
+        if (!_s.Ready) { _info.Text = c.State == ClientState.Rejected ? $"Rejected: {c.Rejection?.Message}" : $"Connecting... ({c.State})"; return; }
+        var hour = c.ClockTickOfDay / WorldClock.TicksPerHour; var min = c.ClockTickOfDay % WorldClock.TicksPerHour * 60 / WorldClock.TicksPerHour;
+        var band = WorldClock.BandAt(c.ClockTickOfDay) == TimeBand.Day ? "day" : "night";
+        _info.Text = $"Day {c.ClockDay}  {hour:00}:{min:00} ({band})   Coins: {c.Treasury}   Tile {c.TileX},{c.TileY}\nTool: {ToolText}\n{_s.LastMessage}";
+        var sb = new StringBuilder("Inventory\n");
+        foreach (var (item, n) in c.Inventory.OrderBy(k => k.Key)) if (n > 0) sb.Append($"  {_s.Db.Items.GetValueOrDefault(item)?.Name ?? item} x{n}\n");
+        _inv.Text = sb.ToString();
+        UpdatePanel();
+    }
+
+    private void UpdatePanel()
+    {
+        if (_kind == PanelKind.None) return;
+        var c = _s.Client;
+        var sb = new StringBuilder();
+        List<(string Text, Func<Intent> Make, string What)> wanted = [];
+        string sig;
+        if (_kind == PanelKind.Station)
+        {
+            var st = c.Stations.FirstOrDefault(x => x.Id == _targetId);
+            if (st is null) { Close(); return; }
+            var def = _s.Db.Workstations[st.Def];
+            sb.AppendLine($"{def.Name}  ({st.X},{st.Y})");
+            sb.AppendLine($"Input:  {Fmt(st.Input)}  (cap {def.InputBuffer})");
+            sb.AppendLine($"Output: {Fmt(st.Output)}  (cap {def.OutputBuffer})");
+            if (def.Power is not null) sb.AppendLine($"Fuel: {st.Fuel}/{def.Power.Tank}");
+            sb.AppendLine(st.Run.Length > 0 ? $"Running: {st.Run} {st.RunPercent}%" : "Idle");
+            if (st.Workers.Count > 0) sb.AppendLine($"Workers assigned: {st.Workers.Count}");
+            foreach (var b in st.Bills) sb.AppendLine($"Bill: {b.Recipe} {b.Mode} {b.Done}/{b.Target}{(b.Paused ? " [paused]" : "")}");
+            var id = st.Id;
+            foreach (var item in def.Recipes.SelectMany(r => _s.Db.Recipes[r].Inputs.Select(i => i.Item)).Distinct())
+                wanted.Add(($"Load {item} (all)", () => new StationLoadIntent { StationId = id, Item = item, N = Math.Max(1, c.Inventory.GetValueOrDefault(item)) }, $"Load {item}"));
+            foreach (var r in def.Recipes)
+                wanted.Add(($"Craft: {r}", () => new StationStartIntent { StationId = id, Recipe = r }, $"Craft {r}"));
+            wanted.Add(("Collect output", () => new StationCollectIntent { StationId = id }, "Collect"));
+            if (def.Power is not null) wanted.Add(($"Refuel ({def.Power.Item})", () => new StationRefuelIntent { StationId = id }, "Refuel"));
+            if (def.WorkType == "tend") wanted.Add(("Fetch water", () => new FetchWaterIntent { StationId = id }, "Fetch water"));
+            sig = $"S{st.Def}";
+        }
+        else
+        {
+            var z = c.Stockpiles.FirstOrDefault(x => x.Id == _targetId);
+            if (z is null) { Close(); return; }
+            sb.AppendLine($"Stockpile {z.W}x{z.H} at ({z.X},{z.Y}), priority {z.Priority}");
+            sb.AppendLine($"Stored: {Fmt(z.Items)}");
+            var id = z.Id;
+            foreach (var (item, n) in c.Inventory.Where(k => k.Value > 0).OrderBy(k => k.Key))
+                wanted.Add(($"Deposit {item} (all {n})", () => new StockpileTransferIntent { StockpileId = id, Item = item, N = n, Deposit = true }, $"Deposit {item}"));
+            foreach (var it in z.Items)
+                wanted.Add(($"Withdraw {it.Item} (all {it.N})", () => new StockpileTransferIntent { StockpileId = id, Item = it.Item, N = it.N, Deposit = false }, $"Withdraw {it.Item}"));
+            sig = "Z" + string.Join(",", wanted.Select(w => w.Text));
+        }
+        _panelText.Text = sb.ToString();
+        if (sig == _buttonSig) return; // rebuild buttons only when their set changes (keeps clicks reliable)
+        _buttonSig = sig;
+        foreach (var ch in _buttons.GetChildren()) { _buttons.RemoveChild(ch); ch.QueueFree(); }
+        foreach (var (text, make, what) in wanted)
+        {
+            var b = new Button { Text = text };
+            b.Pressed += () => _s.Send(make(), what);
+            _buttons.AddChild(b);
+        }
+        var close = new Button { Text = "Close (Esc)" };
+        close.Pressed += Close;
+        _buttons.AddChild(close);
+    }
+
+    private static string Fmt(IEnumerable<ItemCount> items)
+    {
+        var s = string.Join(", ", items.Select(i => $"{i.Item} x{i.N}"));
+        return s.Length == 0 ? "-" : s;
+    }
+}

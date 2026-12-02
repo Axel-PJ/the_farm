@@ -4,6 +4,7 @@ using Farm.Server;
 using Farm.Sim;
 using Farm.Sim.Content;
 using Farm.Sim.Farming;
+using Farm.Sim.Logistics;
 using Farm.Sim.Save;
 
 // Dedicated server host (ADR-001/002): plain .NET console, no Godot. Hosts Farm.Server over xENet.
@@ -48,6 +49,7 @@ else
 var farming = new FarmingSystem(db);
 var loop = new TickLoop(world);
 loop.AddSystem(farming);
+new LogisticsEngine(db, farming).Install(loop);
 
 using var transport = new EnetServerTransport(port, bindAddress: bind);
 using var server = new GameServer(transport, loop, db, farming, new ServerOptions { Password = password }) { Log = Console.WriteLine };

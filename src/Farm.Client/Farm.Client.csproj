@@ -7,5 +7,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Farm.Protocol\Farm.Protocol.csproj" />
     <ProjectReference Include="..\Farm.Sim\Farm.Sim.csproj" />
+    <ProjectReference Include="..\Farm.Server\Farm.Server.csproj" />
   </ItemGroup>
 </Project>

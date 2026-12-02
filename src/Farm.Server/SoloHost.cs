@@ -2,6 +2,7 @@ using Farm.Protocol;
 using Farm.Sim;
 using Farm.Sim.Content;
 using Farm.Sim.Farming;
+using Farm.Sim.Logistics;
 
 namespace Farm.Server;
 
@@ -18,6 +19,8 @@ public sealed class SoloHost : IDisposable
         Farming = new FarmingSystem(db);
         Loop = new TickLoop(world);
         Loop.AddSystem(Farming);
+        Logistics = new LogisticsEngine(db, Farming);
+        Logistics.Install(Loop);
         Server = new GameServer(Network.Server, Loop, db, Farming, options);
         Client = new GameClient(Network.CreateClient(), db.Hash, clientSecret, displayName);
     }
@@ -25,6 +28,7 @@ public sealed class SoloHost : IDisposable
     public InMemoryNetwork Network { get; }
     public TickLoop Loop { get; }
     public FarmingSystem Farming { get; }
+    public LogisticsEngine Logistics { get; }
     public GameServer Server { get; }
     public GameClient Client { get; }
 

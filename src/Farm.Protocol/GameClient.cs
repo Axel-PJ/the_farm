@@ -17,6 +17,7 @@ public sealed class GameClient : IDisposable
     private uint _nextSeq = 1;
     private uint _nextMoveSeq = 1;
     private long _lastSnapshotTick = -1;
+    private long _lastStructureTick = -1;
 
     public GameClient(IClientTransport transport, string contentHash, string clientSecret, string displayName,
         string? password = null, int protocolVersion = ProtocolInfo.Version)
@@ -42,8 +43,19 @@ public sealed class GameClient : IDisposable
     /// <summary>Last move seq the server has applied (from our snapshot); inputs above it are still unconfirmed.</summary>
     public uint LastProcessedMoveSeq { get; private set; }
     public IReadOnlyList<PlayerSnapshot> Players { get; private set; } = [];
+    public IReadOnlyList<WorkerSnapshot> Workers { get; private set; } = [];
+    public IReadOnlyList<StationSnapshot> Stations { get; private set; } = [];
+    public IReadOnlyList<StockpileSnapshot> Stockpiles { get; private set; } = [];
+    /// <summary>World clock from the latest snapshot (day 1+, tick of day 0..23,999); defaults to Day 1 06:00 until the first snapshot.</summary>
+    public int ClockDay { get; private set; } = 1;
+    public int ClockTickOfDay { get; private set; } = 6000;
+    /// <summary>Raised for every accepted (non-stale) snapshot, after state is updated. Used by prediction/interpolation buffers.</summary>
+    public event Action<EntitySnapshot>? SnapshotReceived;
+    /// <summary>Raised for every <see cref="CommandAck"/>.</summary>
+    public event Action<CommandAck>? AckReceived;
     public Dictionary<ChunkCoord, ReplicatedChunk> Chunks { get; } = [];
     public Dictionary<string, int> Inventory { get; } = [];
+    public long Treasury { get; private set; }
     public Dictionary<uint, CommandAck> Acks { get; } = [];
     /// <summary>Resync requests sent (gap detection or explicit).</summary>
     public int ResyncsRequested { get; private set; }
@@ -98,6 +110,7 @@ public sealed class GameClient : IDisposable
                 break;
             case CommandAck a:
                 Acks[a.ClientSeq] = a;
+                AckReceived?.Invoke(a);
                 break;
             case ChunkFull f: OnFull(f); break;
             case ChunkDelta d: OnDelta(d); break;
@@ -108,9 +121,19 @@ public sealed class GameClient : IDisposable
             case EntitySnapshot s when State == ClientState.Connected && s.Tick > _lastSnapshotTick && s.Players is not null:
                 _lastSnapshotTick = s.Tick;
                 Players = s.Players;
+                Workers = s.Workers ?? [];
+                ClockDay = Math.Max(1, s.Day);
+                ClockTickOfDay = Math.Clamp(s.TickOfDay, 0, 23_999);
                 if (s.Players.FirstOrDefault(p => p.Slot == Slot) is { } me) { X = me.X; Y = me.Y; LastProcessedMoveSeq = me.LastMoveSeq; }
+                SnapshotReceived?.Invoke(s);
+                break;
+            case StructureSync ss when State == ClientState.Connected && ss.Stations is not null && ss.Stockpiles is not null && ss.Tick >= _lastStructureTick:
+                _lastStructureTick = ss.Tick;
+                Stations = ss.Stations;
+                Stockpiles = ss.Stockpiles;
                 break;
             case InventorySync inv when inv.Items is not null && inv.Counts is not null && inv.Items.Count == inv.Counts.Count:
+                Treasury = inv.Treasury;
                 Inventory.Clear();
                 for (var i = 0; i < inv.Items.Count; i++) Inventory[inv.Items[i]] = inv.Counts[i];
                 break;

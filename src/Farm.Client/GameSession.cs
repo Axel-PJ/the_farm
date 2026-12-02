@@ -1,0 +1,134 @@
+using Farm.Protocol;
+using Farm.Protocol.Client;
+using Farm.Server;
+using Farm.Sim;
+using Farm.Sim.Content;
+using Farm.Sim.Save;
+using Farm.Sim.Stations;
+
+namespace Farm.Client;
+
+/// <summary>
+/// One play session: either solo (integrated <see cref="SoloHost"/> over the in-memory transport) or networked
+/// (Godot ENet). Owns the <see cref="GameClient"/>, local-player prediction, remote interpolation and the server-tick clock.
+/// Godot scene code only reads from this and calls <see cref="Send"/>/<see cref="Frame"/>.
+/// </summary>
+public sealed class GameSession : IDisposable
+{
+    public const double PxPerUnit = (double)Atlas.TilePx / WorldConstants.SubTile;
+
+    private readonly SoloHost? _solo;
+    private readonly SaveStore? _store;
+    private readonly ContentDatabase _db;
+    private double _moveAccum;
+    private double _saveAccum;
+    private readonly Dictionary<uint, string> _sent = [];
+
+    public GameSession(ContentDatabase db, GameClient client, SoloHost? solo, SaveStore? store)
+    {
+        _db = db; Client = client; _solo = solo; _store = store;
+        client.SnapshotReceived += OnSnapshot;
+        client.AckReceived += a =>
+        {
+            _sent.Remove(a.ClientSeq, out var what);
+            LastMessage = a.Status == CommandStatus.Ok ? "" : $"{what ?? "Command"}: {(string.IsNullOrEmpty(a.Error) ? a.Status.ToString() : a.Error)}";
+        };
+    }
+
+    public ContentDatabase Db => _db;
+    public GameClient Client { get; }
+    public MovementPredictor? Predictor { get; private set; }
+    public ServerClock? Clock { get; private set; }
+    public EntityInterpolator<int> Players { get; } = new();
+    public EntityInterpolator<ulong> Workers { get; } = new();
+    public string LastMessage { get; set; } = "";
+    public bool IsSolo => _solo is not null;
+    /// <summary>Movement direction wanted this frame; sampled once per server tick.</summary>
+    public (int X, int Y) Wish { get; set; }
+    private long _lastSnapshotTick = -1;
+    /// <summary>Simulated one-way extra latency (dev switch: <c>--sim-latency-ms</c>) is applied by the in-memory network in solo mode.</summary>
+
+    public static GameSession Solo(ContentDatabase db, string secret, string name, string? savePath, bool dev)
+    {
+        SaveStore? store = savePath is null ? null : new SaveStore(savePath);
+        var world = store is { Exists: true } ? store.Load(db.Config.DaysPerSeason).World : new World(db.Config.DaysPerSeason);
+        var items = new List<ItemStack> { new("wheat_seed", 12), new("sunberry_seed", 12), new("mana_bloom_seed", 12) };
+        if (dev) items.AddRange([new("wheat", 20), new("sunberry", 20), new("mana_bloom", 20), new("flour", 5), new("sunberry_jam", 5), new("mana_fuel", 10)]);
+        var host = new SoloHost(world, db, secret, name, new ServerOptions { MaxPlayers = 1, StartingItems = items, StartingTreasury = 500 });
+        return new GameSession(db, host.Client, host, store);
+    }
+
+    public static GameSession Network(ContentDatabase db, string secret, string name, string address, int port, string? password) =>
+        new(db, new GameClient(new GodotEnetClientTransport(address, port), db.Hash, secret, name, password), null, null);
+
+    public bool Ready => Client.State == ClientState.Connected && Predictor is not null;
+
+    /// <summary>Latest sampled sub-tile position of the local player for rendering (predicted + smoothing offset).</summary>
+    public (double X, double Y) LocalPosition => Predictor is { } p ? (p.RenderX, p.RenderY) : (Client.X, Client.Y);
+
+    public uint Send(Intent intent, string what)
+    {
+        var seq = Client.Send(intent);
+        _sent[seq] = what;
+        return seq;
+    }
+
+    /// <summary>Per-frame driver: fixed-rate input sampling + prediction, network/server pump, interpolation clock.</summary>
+    public void Frame(double dt)
+    {
+        if (Client.State == ClientState.Connected && Predictor is null)
+        {
+            Predictor = new MovementPredictor(Client.TickRateHz);
+            Predictor.Reset(Client.X, Client.Y);
+            Clock = new ServerClock(Client.TickRateHz);
+        }
+        if (Predictor is not null)
+        {
+            var step = 1.0 / Client.TickRateHz;
+            _moveAccum = Math.Min(_moveAccum + dt, step * 5);
+            while (_moveAccum >= step)
+            {
+                _moveAccum -= step;
+                var seq = Client.SendMove(Wish.X, Wish.Y);
+                Predictor.Apply(seq, Wish.X, Wish.Y);
+            }
+            Predictor.Decay(dt);
+        }
+        if (_solo is not null) _solo.Pump(TimeSpan.FromSeconds(dt)); else Client.Poll();
+        Clock?.Update(dt, _lastSnapshotTick);
+
+        if (_store is not null && _solo is not null && (_saveAccum += dt) > 300) { _saveAccum = 0; Save(); }
+    }
+
+    private void OnSnapshot(EntitySnapshot s)
+    {
+        _lastSnapshotTick = s.Tick;
+        var alive = new HashSet<int>();
+        foreach (var p in s.Players)
+        {
+            if (p.Slot == Client.Slot) { Predictor?.Reconcile(p.X, p.Y, p.LastMoveSeq); continue; }
+            alive.Add(p.Slot);
+            Players.Add(p.Slot, s.Tick, p.X, p.Y);
+        }
+        Players.Retain(alive);
+        var aliveW = new HashSet<ulong>();
+        foreach (var w in s.Workers)
+        {
+            aliveW.Add(w.Id);
+            Workers.Add(w.Id, s.Tick, w.X * WorldConstants.SubTile + WorldConstants.SubTile / 2.0, w.Y * WorldConstants.SubTile + WorldConstants.SubTile / 2.0);
+        }
+        Workers.Retain(aliveW);
+    }
+
+    public void Save()
+    {
+        if (_store is null || _solo is null) return;
+        try { _store.Save(_solo.Server.World, _db.Hash); } catch (Exception e) { LastMessage = $"Save failed: {e.Message}"; }
+    }
+
+    public void Dispose()
+    {
+        Save();
+        if (_solo is not null) _solo.Dispose(); else Client.Dispose();
+    }
+}

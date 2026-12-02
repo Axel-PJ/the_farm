@@ -4,8 +4,8 @@ namespace Farm.Protocol;
 
 public static class ProtocolInfo
 {
-    /// <summary>Bumped on any incompatible wire change. v2: Step 5 message set (union envelope, replication).</summary>
-    public const int Version = 2;
+    /// <summary>Bumped on any incompatible wire change. v2: Step 5 message set (union envelope, replication). v3: Step 6 client (entity/structure replication, station/transfer/placement intents, world clock).</summary>
+    public const int Version = 3;
 
     /// <summary>Channel semantics (ADR-002): reliable ordered for handshake/commands/deltas, unreliable for entity snapshots.</summary>
     public const bool ReliableDefault = true;
@@ -31,6 +31,7 @@ public static class Wire
 [Union(9, typeof(EntitySnapshot))]
 [Union(10, typeof(InventorySync))]
 [Union(11, typeof(MoveInput))]
+[Union(12, typeof(StructureSync))]
 [MessagePackObject]
 public abstract class NetMessage
 {
@@ -95,6 +96,15 @@ public sealed class Reject : NetMessage
 [Union(1, typeof(PlantIntent))]
 [Union(2, typeof(WaterIntent))]
 [Union(3, typeof(HarvestIntent))]
+[Union(4, typeof(StationLoadIntent))]
+[Union(5, typeof(StationStartIntent))]
+[Union(6, typeof(StationCollectIntent))]
+[Union(7, typeof(StationRefuelIntent))]
+[Union(8, typeof(FetchWaterIntent))]
+[Union(9, typeof(StockpileTransferIntent))]
+[Union(10, typeof(PlaceStationIntent))]
+[Union(11, typeof(PlaceStockpileIntent))]
+[Union(12, typeof(HireWorkerIntent))]
 [MessagePackObject]
 public abstract class Intent { }
 
@@ -102,6 +112,21 @@ public abstract class Intent { }
 [MessagePackObject] public sealed class PlantIntent : Intent { [Key(0)] public int X { get; set; } [Key(1)] public int Y { get; set; } [Key(2)] public string CropId { get; set; } = ""; }
 [MessagePackObject] public sealed class WaterIntent : Intent { [Key(0)] public int X { get; set; } [Key(1)] public int Y { get; set; } }
 [MessagePackObject] public sealed class HarvestIntent : Intent { [Key(0)] public int X { get; set; } [Key(1)] public int Y { get; set; } }
+
+/// <summary>Moves items from the player's inventory into a workstation's input buffer.</summary>
+[MessagePackObject] public sealed class StationLoadIntent : Intent { [Key(0)] public ulong StationId { get; set; } [Key(1)] public string Item { get; set; } = ""; [Key(2)] public int N { get; set; } }
+/// <summary>Starts a hands-on run; the server then advances it each tick while the player stays in range.</summary>
+[MessagePackObject] public sealed class StationStartIntent : Intent { [Key(0)] public ulong StationId { get; set; } [Key(1)] public string Recipe { get; set; } = ""; }
+[MessagePackObject] public sealed class StationCollectIntent : Intent { [Key(0)] public ulong StationId { get; set; } }
+[MessagePackObject] public sealed class StationRefuelIntent : Intent { [Key(0)] public ulong StationId { get; set; } }
+[MessagePackObject] public sealed class FetchWaterIntent : Intent { [Key(0)] public ulong StationId { get; set; } }
+/// <summary>Deposit (<see cref="Deposit"/> = true) or withdraw items between the player's inventory and a stockpile zone.</summary>
+[MessagePackObject] public sealed class StockpileTransferIntent : Intent { [Key(0)] public ulong StockpileId { get; set; } [Key(1)] public string Item { get; set; } = ""; [Key(2)] public int N { get; set; } [Key(3)] public bool Deposit { get; set; } }
+/// <summary>Places a workstation with its top-left tile at (X, Y).</summary>
+[MessagePackObject] public sealed class PlaceStationIntent : Intent { [Key(0)] public string Def { get; set; } = ""; [Key(1)] public int X { get; set; } [Key(2)] public int Y { get; set; } }
+[MessagePackObject] public sealed class PlaceStockpileIntent : Intent { [Key(0)] public int X { get; set; } [Key(1)] public int Y { get; set; } [Key(2)] public int W { get; set; } [Key(3)] public int H { get; set; } }
+/// <summary>Buys a worker species from the merchant (treasury cost) and spawns it next to the player.</summary>
+[MessagePackObject] public sealed class HireWorkerIntent : Intent { [Key(0)] public string Species { get; set; } = ""; }
 
 /// <summary>
 /// Per-tick movement input (not an acked command). <see cref="DirX"/>/<see cref="DirY"/> are in -1..1; the server
@@ -216,12 +241,95 @@ public sealed class PlayerSnapshot
     [Key(4)] public uint LastMoveSeq { get; set; }
 }
 
-/// <summary>Unreliable, superseding snapshot of players in interest (10 Hz). Clients drop any with an older <see cref="Tick"/>.</summary>
+[MessagePackObject]
+public sealed class WorkerSnapshot
+{
+    [Key(0)] public ulong Id { get; set; }
+    [Key(1)] public string Species { get; set; } = "";
+    [Key(2)] public string Name { get; set; } = "";
+    /// <summary>Tile coordinates (workers move tile to tile; clients interpolate between tile centres).</summary>
+    [Key(3)] public int X { get; set; }
+    [Key(4)] public int Y { get; set; }
+    /// <summary>One of <c>Farm.Sim.Logistics.Activities</c> (idle, working, napping, ...).</summary>
+    [Key(5)] public string Activity { get; set; } = "";
+    [Key(6)] public string CarryItem { get; set; } = "";
+    [Key(7)] public int CarryN { get; set; }
+}
+
+/// <summary>
+/// Unreliable, superseding snapshot of players and workers in interest (10 Hz) plus the world clock.
+/// Clients drop any with an older <see cref="Tick"/>.
+/// </summary>
 [MessagePackObject]
 public sealed class EntitySnapshot : NetMessage
 {
     [Key(0)] public long Tick { get; set; }
     [Key(1)] public List<PlayerSnapshot> Players { get; set; } = [];
+    [Key(2)] public List<WorkerSnapshot> Workers { get; set; } = [];
+    /// <summary>World clock (drives day/night lighting): calendar day and tick within the day (24,000 per day).</summary>
+    [Key(3)] public int Day { get; set; }
+    [Key(4)] public int TickOfDay { get; set; }
+}
+
+[MessagePackObject]
+public sealed class ItemCount
+{
+    [Key(0)] public string Item { get; set; } = "";
+    [Key(1)] public int N { get; set; }
+}
+
+[MessagePackObject]
+public sealed class BillSnapshot
+{
+    [Key(0)] public ulong Id { get; set; }
+    [Key(1)] public string Recipe { get; set; } = "";
+    [Key(2)] public string Mode { get; set; } = "";
+    [Key(3)] public int Target { get; set; }
+    [Key(4)] public int Done { get; set; }
+    [Key(5)] public bool Paused { get; set; }
+    [Key(6)] public int Block { get; set; }
+}
+
+[MessagePackObject]
+public sealed class StationSnapshot
+{
+    [Key(0)] public ulong Id { get; set; }
+    [Key(1)] public string Def { get; set; } = "";
+    [Key(2)] public int X { get; set; }
+    [Key(3)] public int Y { get; set; }
+    [Key(4)] public List<ItemCount> Input { get; set; } = [];
+    [Key(5)] public List<ItemCount> Output { get; set; } = [];
+    /// <summary>Active recipe id, empty when idle.</summary>
+    [Key(6)] public string Run { get; set; } = "";
+    /// <summary>Run progress 0..1 (quantised to 1/100 on the wire so idle stations don't churn).</summary>
+    [Key(7)] public int RunPercent { get; set; }
+    [Key(8)] public int Fuel { get; set; }
+    [Key(9)] public List<ulong> Workers { get; set; } = [];
+    [Key(10)] public List<BillSnapshot> Bills { get; set; } = [];
+}
+
+[MessagePackObject]
+public sealed class StockpileSnapshot
+{
+    [Key(0)] public ulong Id { get; set; }
+    [Key(1)] public int X { get; set; }
+    [Key(2)] public int Y { get; set; }
+    [Key(3)] public int W { get; set; }
+    [Key(4)] public int H { get; set; }
+    [Key(5)] public int Priority { get; set; }
+    [Key(6)] public List<ItemCount> Items { get; set; } = [];
+}
+
+/// <summary>
+/// Reliable full state of every workstation and stockpile in the player's interest. Sent only when it changed since
+/// the last one this client received (structures are sparse and slow-moving, so a full resend is cheap and loss-proof).
+/// </summary>
+[MessagePackObject]
+public sealed class StructureSync : NetMessage
+{
+    [Key(0)] public long Tick { get; set; }
+    [Key(1)] public List<StationSnapshot> Stations { get; set; } = [];
+    [Key(2)] public List<StockpileSnapshot> Stockpiles { get; set; } = [];
 }
 
 [MessagePackObject]
@@ -229,4 +337,6 @@ public sealed class InventorySync : NetMessage
 {
     [Key(0)] public List<string> Items { get; set; } = [];
     [Key(1)] public List<int> Counts { get; set; } = [];
+    /// <summary>Shared town treasury (coins).</summary>
+    [Key(2)] public long Treasury { get; set; }
 }
