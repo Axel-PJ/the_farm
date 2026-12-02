@@ -108,7 +108,7 @@ Built on what's already in the client: a global `CanvasModulate` tint plus `Poin
 
 ## 9. Open Style Questions for the Director
 1. ~~Internal resolution~~ **LOCKED (director, 2026-12-02): 640×360**, plus hybrid FX rendering (see §5).
-2. **Pixel-art UI vs crisp hi-res UI text** for dense management screens (Town Ledger, bills). *Recommendation: pixel UI everywhere for cohesion, with a hi-res font fallback only if Ledger tables get unreadable in playtest.*
+2. ~~Pixel-art UI vs hi-res UI~~ **LOCKED (director, 2026-12-02): pixel-art UI everywhere.** A hi-res font fallback is allowed only if Ledger tables fail readability in playtest.
 3. **Night darkness:** a "cozy dim" floor (~35%, no gameplay penalty) vs darker nights where lanterns matter. *Recommendation: cozy dim, since the GDD puts cozy first.*
 4. **Strict mana-cyan reservation**, including that water can't be cyan and rare variants can't use cyan. OK to lock?
 5. **Luna-Weaver aura colour:** moonlight silver-lavender (recommended, keeps the amber/cyan meanings clean) vs a pale-gold "moon".
