@@ -85,6 +85,17 @@ public class WorldClockTests
     }
 
     [Fact]
+    public void Seasons_FollowConfiguredLength()
+    {
+        var c = new WorldClock(daysPerSeason: 5);
+        c.Advance(4L * WorldClock.TicksPerDay);
+        Assert.Equal((5, Season.Spring), (c.Day, c.Season));
+        c.Advance(WorldClock.TicksPerDay);
+        Assert.Equal(Season.Summer, c.Season);
+        Assert.Throws<ArgumentOutOfRangeException>(() => new WorldClock(0));
+    }
+
+    [Fact]
     public void Seasons_RotateEvery28Days()
     {
         var c = new WorldClock();

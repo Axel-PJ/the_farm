@@ -49,6 +49,25 @@ public class ContentLoaderTests
             """,
     };
 
+    [Fact]
+    public void Config_DefaultsTo28_AndIsReadFromContent()
+    {
+        Assert.Equal(28, ContentLoader.Load(Valid()).Config.DaysPerSeason);
+        var src = Valid();
+        src[ContentLoader.ConfigFile] = "{\"days_per_season\":14}";
+        var db = ContentLoader.Load(src);
+        Assert.Equal(14, db.Config.DaysPerSeason);
+        Assert.NotEqual(ContentLoader.Load(Valid()).Hash, db.Hash);
+    }
+
+    [Fact]
+    public void Config_RejectsNonPositiveSeasonLength()
+    {
+        var src = Valid();
+        src[ContentLoader.ConfigFile] = "{\"days_per_season\":0}";
+        Assert.Contains(Fails(src).Issues, i => i.File == ContentLoader.ConfigFile);
+    }
+
     private static ContentValidationException Fails(Dictionary<string, string> src, bool strict = true) =>
         Assert.Throws<ContentValidationException>(() => ContentLoader.Load(src, strict));
 

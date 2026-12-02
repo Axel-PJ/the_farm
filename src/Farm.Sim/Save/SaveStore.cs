@@ -9,6 +9,12 @@ public sealed record SaveStoreOptions
 {
     /// <summary>Number of previous saves kept under <c>backups/</c>.</summary>
     public int MaxBackups { get; init; } = 5;
+
+    /// <summary>
+    /// Test seam: invoked at each step of <see cref="SaveStore.Save"/> ("staged:&lt;file&gt;", "backup", "live-to-old", "staging-to-live", "done").
+    /// Throwing from it simulates a crash at that point.
+    /// </summary>
+    public Action<string>? Checkpoint { get; init; }
 }
 
 public sealed record LoadedSave(World World, string ContentHash);
@@ -16,8 +22,16 @@ public sealed record LoadedSave(World World, string ContentHash);
 /// <summary>
 /// Server-only versioned save directory (ADR-002):
 /// <c>world.json.gz</c> (meta, clock, treasury, tech, ledger), <c>chunks/x_y.bin</c>, <c>entities.json.gz</c>.
-/// Every file is written temp + rename; <c>world.json.gz</c> is written last and lists the chunks, so it acts as the commit marker.
-/// The previous save is copied into a rolling <c>backups/NNNNNN/</c> first.
+/// <para>
+/// Crash consistency: a save is written completely (all chunks, entities, world) into a sibling staging directory
+/// <c>&lt;path&gt;.staging</c>, then swapped in with directory renames: live -> <c>&lt;path&gt;.old</c>, staging -> live, delete old.
+/// A crash at any point leaves either the complete previous save or the complete new save; files from the two are never mixed.
+/// If the process dies between the two renames (live missing, <c>.old</c> present) the next <see cref="Load"/>/<see cref="Save"/>
+/// restores <c>.old</c> as the live save.
+/// </para>
+/// <para>
+/// The previous save is first copied into the rolling backups at <c>&lt;path&gt;.backups/NNNNNN/</c> (a sibling, so it survives the swap).
+/// </para>
 /// </summary>
 public sealed partial class SaveStore(string path, SaveMigrator? migrator = null, SaveStoreOptions? options = null)
 {
@@ -31,24 +45,28 @@ public sealed partial class SaveStore(string path, SaveMigrator? migrator = null
     private readonly SaveStoreOptions _options = options ?? new();
 
     public string Path { get; } = path;
-    public bool Exists => File.Exists(System.IO.Path.Combine(Path, SaveFormat.WorldFile));
+    public string StagingPath => Path.TrimEnd('/', '\\') + ".staging";
+    public string OldPath => Path.TrimEnd('/', '\\') + ".old";
+    public string BackupsPath => Path.TrimEnd('/', '\\') + ".backups";
+    public bool Exists => File.Exists(System.IO.Path.Combine(Path, SaveFormat.WorldFile)) || File.Exists(System.IO.Path.Combine(OldPath, SaveFormat.WorldFile));
 
     // ---- save ----
 
     public void Save(World world, string contentHash)
     {
-        Directory.CreateDirectory(Path);
-        var chunksDir = System.IO.Path.Combine(Path, SaveFormat.ChunksDir);
+        RecoverInterruptedSwap();
+        var staging = StagingPath;
+        if (Directory.Exists(staging)) Directory.Delete(staging, true);
+        var chunksDir = System.IO.Path.Combine(staging, SaveFormat.ChunksDir);
         Directory.CreateDirectory(chunksDir);
-
-        if (Exists) Backup();
 
         var chunkNames = new List<string>();
         foreach (var (coord, chunk) in world.NonEmptyChunks())
         {
             var name = $"{coord}.bin";
             chunkNames.Add(name);
-            AtomicWrite(System.IO.Path.Combine(chunksDir, name), ChunkCodec.Encode(coord, chunk));
+            WriteFile(System.IO.Path.Combine(chunksDir, name), ChunkCodec.Encode(coord, chunk));
+            Check($"staged:chunks/{name}");
         }
 
         var entities = new EntitiesFile
@@ -56,41 +74,73 @@ public sealed partial class SaveStore(string path, SaveMigrator? migrator = null
             SchemaVersion = _migrator.CurrentVersion,
             Entities = world.Entities.Select(e => new EntityDto(e.Id, e.Kind, e.Def, e.X, e.Y, (JsonObject?)e.Data?.DeepClone())).ToList(),
         };
-        AtomicWrite(System.IO.Path.Combine(Path, SaveFormat.EntitiesFile), Gzip(JsonSerializer.SerializeToUtf8Bytes(entities, Json)));
+        WriteFile(System.IO.Path.Combine(staging, SaveFormat.EntitiesFile), Gzip(JsonSerializer.SerializeToUtf8Bytes(entities, Json)));
+        Check($"staged:{SaveFormat.EntitiesFile}");
 
         var meta = new WorldFile
         {
             SchemaVersion = _migrator.CurrentVersion,
             ContentHash = contentHash,
             Clock = new ClockDto(world.Clock.Day, world.Clock.TickOfDay, world.Clock.TickCount),
+            DaysPerSeason = world.Clock.DaysPerSeason,
             Treasury = world.Treasury,
             Tech = world.Tech.ToList(),
             Ledger = world.Ledger.ToList(),
             NextEntityId = world.Ids.Next,
             Chunks = chunkNames,
         };
-        AtomicWrite(System.IO.Path.Combine(Path, SaveFormat.WorldFile), Gzip(JsonSerializer.SerializeToUtf8Bytes(meta, Json)));
+        WriteFile(System.IO.Path.Combine(staging, SaveFormat.WorldFile), Gzip(JsonSerializer.SerializeToUtf8Bytes(meta, Json)));
+        Check($"staged:{SaveFormat.WorldFile}");
 
-        // Cleanup after the commit marker: stale chunks (now empty/removed) and orphaned temp files.
-        var keep = chunkNames.ToHashSet(StringComparer.Ordinal);
-        foreach (var f in Directory.EnumerateFiles(chunksDir))
+        if (Exists) { Backup(); Check("backup"); }
+
+        // Swap: live -> old, staging -> live, delete old. See the class remarks for the recovery rule.
+        var parent = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(Path));
+        if (!string.IsNullOrEmpty(parent)) Directory.CreateDirectory(parent);
+        if (Directory.Exists(Path))
         {
-            var n = System.IO.Path.GetFileName(f);
-            if (n.EndsWith(".tmp", StringComparison.Ordinal) || (n.EndsWith(".bin", StringComparison.Ordinal) && !keep.Contains(n))) File.Delete(f);
+            Directory.Move(Path, OldPath);
+            Check("live-to-old");
         }
-        foreach (var f in Directory.EnumerateFiles(Path, "*.tmp")) File.Delete(f);
+        Directory.Move(staging, Path);
+        Check("staging-to-live");
+        if (Directory.Exists(OldPath)) Directory.Delete(OldPath, true);
+        Check("done");
+    }
+
+    private void Check(string stage) => _options.Checkpoint?.Invoke(stage);
+
+    /// <summary>
+    /// Heals leftovers of an interrupted <see cref="Save"/>: live missing + <c>.old</c> present => restore <c>.old</c>;
+    /// both present => swap completed, drop <c>.old</c>. A stale staging directory is always discarded.
+    /// </summary>
+    private void RecoverInterruptedSwap()
+    {
+        var live = Directory.Exists(Path) && File.Exists(System.IO.Path.Combine(Path, SaveFormat.WorldFile));
+        if (Directory.Exists(OldPath))
+        {
+            if (live) Directory.Delete(OldPath, true);
+            else
+            {
+                if (Directory.Exists(Path)) Directory.Delete(Path, true);
+                Directory.Move(OldPath, Path);
+            }
+        }
+        if (Directory.Exists(StagingPath)) Directory.Delete(StagingPath, true);
     }
 
     // ---- load ----
 
-    public LoadedSave Load()
+    /// <param name="daysPerSeason">Content-provided season length; overrides the value stored in the save when given.</param>
+    public LoadedSave Load(int? daysPerSeason = null)
     {
+        RecoverInterruptedSwap();
         if (!Exists) throw new FileNotFoundException($"No save found at {Path}.");
         try
         {
             var doc = ReadDocument();
             _migrator.Migrate(doc);
-            return Bind(doc);
+            return Bind(doc, daysPerSeason);
         }
         catch (Exception ex) when (ex is JsonException or InvalidDataException or InvalidOperationException or KeyNotFoundException or FormatException)
         {
@@ -116,12 +166,12 @@ public sealed partial class SaveStore(string path, SaveMigrator? migrator = null
         return new SaveDocument { World = world, Entities = entities, Chunks = chunks };
     }
 
-    private static LoadedSave Bind(SaveDocument doc)
+    private static LoadedSave Bind(SaveDocument doc, int? daysPerSeasonOverride)
     {
         var meta = doc.World.Deserialize<WorldFile>(Json) ?? throw new SaveException("world.json.gz is empty.");
         var ents = doc.Entities.Deserialize<EntitiesFile>(Json) ?? throw new SaveException("entities.json.gz is empty.");
 
-        var world = new World();
+        var world = new World(daysPerSeasonOverride ?? meta.DaysPerSeason);
         world.Clock.Restore(meta.Clock.Day, meta.Clock.TickOfDay, meta.Clock.TickCount);
         world.Treasury = meta.Treasury;
         foreach (var t in meta.Tech) world.Tech.Add(t);
@@ -151,7 +201,7 @@ public sealed partial class SaveStore(string path, SaveMigrator? migrator = null
 
     private void Backup()
     {
-        var root = System.IO.Path.Combine(Path, SaveFormat.BackupsDir);
+        var root = BackupsPath;
         Directory.CreateDirectory(root);
         var existing = BackupDirs(root);
         var next = existing.Count == 0 ? 1 : existing[^1].Index + 1;
@@ -182,15 +232,11 @@ public sealed partial class SaveStore(string path, SaveMigrator? migrator = null
 
     // ---- io helpers ----
 
-    private static void AtomicWrite(string path, byte[] data)
+    private static void WriteFile(string path, byte[] data)
     {
-        var tmp = path + ".tmp";
-        using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
-        {
-            fs.Write(data);
-            fs.Flush(flushToDisk: true);
-        }
-        File.Move(tmp, path, overwrite: true);
+        using var fs = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        fs.Write(data);
+        fs.Flush(flushToDisk: true);
     }
 
     private static byte[] Gzip(byte[] data)
@@ -220,6 +266,7 @@ public sealed partial class SaveStore(string path, SaveMigrator? migrator = null
         public int SchemaVersion { get; set; }
         public string ContentHash { get; set; } = "";
         public ClockDto Clock { get; set; } = new(1, 0, 0);
+        public int DaysPerSeason { get; set; } = WorldClock.DefaultDaysPerSeason;
         public long Treasury { get; set; }
         public List<string> Tech { get; set; } = [];
         public List<LedgerEntry> Ledger { get; set; } = [];

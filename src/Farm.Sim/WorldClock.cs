@@ -45,8 +45,17 @@ public sealed class WorldClock
     public const int MinutesPerDay = 1_440;
     public const int DayBandStartTick = 6 * TicksPerHour;   // 06:00
     public const int NightBandStartTick = 20 * TicksPerHour; // 20:00
-    public const int DaysPerSeason = 28;
+    /// <summary>Default season length; the real value comes from <c>content/config.json</c> (<c>days_per_season</c>).</summary>
+    public const int DefaultDaysPerSeason = 28;
     public const int SeasonCount = 4;
+
+    public WorldClock(int daysPerSeason = DefaultDaysPerSeason)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(daysPerSeason, 1);
+        DaysPerSeason = daysPerSeason;
+    }
+
+    public int DaysPerSeason { get; }
 
     /// <summary>1-based calendar day. Frozen when <see cref="TimeFlags.Calendar"/> is not set.</summary>
     public int Day { get; private set; } = 1;

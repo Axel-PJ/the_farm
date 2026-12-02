@@ -72,5 +72,4 @@ public static class SaveFormat
     public const string WorldFile = "world.json.gz";
     public const string EntitiesFile = "entities.json.gz";
     public const string ChunksDir = "chunks";
-    public const string BackupsDir = "backups";
 }

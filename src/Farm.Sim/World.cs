@@ -24,7 +24,9 @@ public sealed class World
     private readonly Dictionary<ChunkCoord, Chunk> _chunks = [];
     private readonly Dictionary<EntityId, Entity> _entities = [];
 
-    public WorldClock Clock { get; } = new();
+    public World(int daysPerSeason = WorldClock.DefaultDaysPerSeason) => Clock = new WorldClock(daysPerSeason);
+
+    public WorldClock Clock { get; }
     public EntityIdAllocator Ids { get; } = new();
     public long Treasury { get; set; }
     public SortedSet<string> Tech { get; } = new(StringComparer.Ordinal);

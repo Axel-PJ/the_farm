@@ -100,6 +100,8 @@ public sealed class SaveStoreTests : IDisposable
         w.Treasury = 99;
         store.Save(w, "h");
         Assert.Empty(Directory.EnumerateFiles(SaveDir, "*.tmp", SearchOption.AllDirectories));
+        Assert.False(Directory.Exists(SaveDir + ".staging"));
+        Assert.False(Directory.Exists(SaveDir + ".old"));
         Assert.Equal(99, store.Load().World.Treasury);
     }
 
@@ -126,6 +128,107 @@ public sealed class SaveStoreTests : IDisposable
         Assert.Equal(2, store.Load().World.ChunkCount);
     }
 
+    // ---- crash consistency ----
+
+    private sealed class SimulatedCrash : Exception;
+
+    private static World NewerWorld()
+    {
+        var w = SampleWorld();
+        w.SetTile(100, 100, new Tile(9, 0)); // extra chunk
+        w.SetTile(0, 0, new Tile(2, 0));     // changed chunk
+        w.Clock.Advance(5_000);
+        w.Treasury = 777;
+        w.Spawn("station", "oven", 30, 30);
+        return w;
+    }
+
+    private static void AssertIsOldSave(World w)
+    {
+        Assert.Equal(1234, w.Treasury);
+        Assert.Equal(new Tile(1, 0), w.GetTile(0, 0));
+        Assert.Equal(default, w.GetTile(100, 100));
+        Assert.Equal(3, w.ChunkCount);
+        Assert.Equal(2, w.EntityCount);
+        Assert.Equal(31_337 + 0, w.Clock.TickCount);
+    }
+
+    private static void AssertIsNewSave(World w)
+    {
+        Assert.Equal(777, w.Treasury);
+        Assert.Equal(new Tile(2, 0), w.GetTile(0, 0));
+        Assert.Equal(new Tile(9, 0), w.GetTile(100, 100));
+        Assert.Equal(4, w.ChunkCount);
+        Assert.Equal(3, w.EntityCount);
+        Assert.Equal(36_337, w.Clock.TickCount);
+    }
+
+    [Fact]
+    public void CrashAtAnyPoint_LoadsCompleteOldOrCompleteNewSave_NeverMixed()
+    {
+        // First discover every checkpoint a save passes through.
+        var stages = new List<string>();
+        var probeDir = Path.Combine(_dir, "probe");
+        var probe = new SaveStore(probeDir, options: new SaveStoreOptions { Checkpoint = stages.Add });
+        probe.Save(SampleWorld(), "old");
+        stages.Clear();
+        probe.Save(NewerWorld(), "new");
+        Assert.Contains("live-to-old", stages);
+        Assert.Contains("staging-to-live", stages);
+        Assert.True(stages.Count(s => s.StartsWith("staged:chunks/")) >= 4);
+
+        foreach (var crashAt in stages)
+        {
+            var dir = Path.Combine(_dir, "crash_" + crashAt.Replace(':', '_').Replace('/', '_'));
+            new SaveStore(dir).Save(SampleWorld(), "old");
+
+            var crashing = new SaveStore(dir, options: new SaveStoreOptions { Checkpoint = s => { if (s == crashAt) throw new SimulatedCrash(); } });
+            Assert.Throws<SimulatedCrash>(() => crashing.Save(NewerWorld(), "new"));
+
+            // A fresh process (no hook) must see an intact, internally consistent save.
+            var loaded = new SaveStore(dir).Load();
+            var committed = crashAt is "staging-to-live" or "done";
+            if (committed) { AssertIsNewSave(loaded.World); Assert.Equal("new", loaded.ContentHash); }
+            else { AssertIsOldSave(loaded.World); Assert.Equal("old", loaded.ContentHash); }
+
+            // And the store keeps working afterwards.
+            new SaveStore(dir).Save(NewerWorld(), "new");
+            AssertIsNewSave(new SaveStore(dir).Load().World);
+            Assert.False(Directory.Exists(dir + ".staging"));
+            Assert.False(Directory.Exists(dir + ".old"));
+        }
+    }
+
+    [Fact]
+    public void InterruptedSwap_LiveMissingOldPresent_IsRecoveredOnLoad()
+    {
+        var store = new SaveStore(SaveDir);
+        store.Save(SampleWorld(), "old");
+        Directory.Move(SaveDir, SaveDir + ".old"); // died between the two renames
+        Assert.True(store.Exists);
+        AssertIsOldSave(new SaveStore(SaveDir).Load().World);
+        Assert.True(Directory.Exists(SaveDir));
+        Assert.False(Directory.Exists(SaveDir + ".old"));
+    }
+
+    [Fact]
+    public void FirstSaveCrash_LeavesNoSave_ThenSucceeds()
+    {
+        var crashing = new SaveStore(SaveDir, options: new SaveStoreOptions { Checkpoint = s => { if (s == "staged:world.json.gz") throw new SimulatedCrash(); } });
+        Assert.Throws<SimulatedCrash>(() => crashing.Save(SampleWorld(), "h"));
+        Assert.False(new SaveStore(SaveDir).Exists);
+        new SaveStore(SaveDir).Save(SampleWorld(), "h");
+        AssertIsOldSave(new SaveStore(SaveDir).Load().World);
+    }
+
+    [Fact]
+    public void DaysPerSeason_IsSavedAndCanBeOverriddenByContent()
+    {
+        new SaveStore(SaveDir).Save(new World(10), "h");
+        Assert.Equal(10, new SaveStore(SaveDir).Load().World.Clock.DaysPerSeason);
+        Assert.Equal(7, new SaveStore(SaveDir).Load(daysPerSeason: 7).World.Clock.DaysPerSeason);
+    }
+
     // ---- backups ----
 
     [Fact]
@@ -134,10 +237,10 @@ public sealed class SaveStoreTests : IDisposable
         var store = new SaveStore(SaveDir);
         var w = SampleWorld();
         store.Save(w, "h");
-        Assert.False(Directory.Exists(Path.Combine(SaveDir, "backups")));
+        Assert.False(Directory.Exists(Path.Combine(_dir, "save.backups")));
         w.Treasury = 5;
         store.Save(w, "h");
-        var backup = Path.Combine(SaveDir, "backups", "000001");
+        var backup = Path.Combine(_dir, "save.backups", "000001");
         Assert.True(File.Exists(Path.Combine(backup, "world.json.gz")));
         Assert.True(File.Exists(Path.Combine(backup, "chunks", "0_0.bin")));
         // the backup is itself a loadable save holding the previous state
@@ -150,9 +253,9 @@ public sealed class SaveStoreTests : IDisposable
         var store = new SaveStore(SaveDir, options: new SaveStoreOptions { MaxBackups = 3 });
         var w = new World();
         for (var i = 0; i < 8; i++) { w.Treasury = i; store.Save(w, "h"); }
-        var names = Directory.GetDirectories(Path.Combine(SaveDir, "backups")).Select(d => Path.GetFileName(d)!).Order().ToArray();
+        var names = Directory.GetDirectories(Path.Combine(_dir, "save.backups")).Select(d => Path.GetFileName(d)!).Order().ToArray();
         Assert.Equal(["000005", "000006", "000007"], names);
-        Assert.Equal(6, new SaveStore(Path.Combine(SaveDir, "backups", "000007")).Load().World.Treasury); // state before last save
+        Assert.Equal(6, new SaveStore(Path.Combine(_dir, "save.backups", "000007")).Load().World.Treasury); // state before last save
     }
 
     // ---- migrations ----

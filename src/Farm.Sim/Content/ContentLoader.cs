@@ -20,10 +20,11 @@ public static class ContentLoader
     public const string LureRulesFile = "lure_rules.json";
     public const string ContractsFile = "contracts.json";
     public const string MerchantFile = "merchant.json";
+    public const string ConfigFile = "config.json";
 
     /// <summary>All known files in canonical (hash) order.</summary>
     public static readonly IReadOnlyList<string> KnownFiles =
-        [ItemsFile, CropsFile, WorkstationsFile, RecipesFile, SpeciesFile, HabitatsFile, LureRulesFile, ContractsFile, MerchantFile];
+        [ItemsFile, CropsFile, WorkstationsFile, RecipesFile, SpeciesFile, HabitatsFile, LureRulesFile, ContractsFile, MerchantFile, ConfigFile];
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -63,6 +64,8 @@ public static class ContentLoader
         var contracts = ReadList<ContractDef>(sources, ContractsFile, errors, warnings, strict);
         var merchant = ReadObject<MerchantDef>(sources, MerchantFile, errors, warnings, strict) ?? new MerchantDef();
 
+        var config = ReadObject<ConfigDef>(sources, ConfigFile, errors, warnings, strict) ?? new ConfigDef();
+
         var db = new ContentDatabase
         {
             Items = Index(items, i => i.Id, ItemsFile, errors),
@@ -74,6 +77,7 @@ public static class ContentLoader
             LureRules = Index(lures, l => l.Id, LureRulesFile, errors),
             Contracts = Index(contracts, c => c.Id, ContractsFile, errors),
             Merchant = merchant,
+            Config = config,
             Hash = ComputeHash(sources),
             Warnings = warnings,
         };

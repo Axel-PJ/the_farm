@@ -153,3 +153,9 @@ public sealed class MerchantDef : ContentObject
 {
     public List<MerchantSellDef> Sells { get; set; } = [];
 }
+
+/// <summary>World-level tunables from <c>config.json</c>.</summary>
+public sealed class ConfigDef : ContentObject
+{
+    public int DaysPerSeason { get; set; } = WorldClock.DefaultDaysPerSeason;
+}
