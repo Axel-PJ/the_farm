@@ -148,6 +148,38 @@ public sealed class EconomyTests : IDisposable
         Assert.Equal(1, inv.Count("flour"));
     }
 
+    [Fact]
+    public void Contract_TakingStockAHaulJobHasClaimed_FailsTheJobCleanly()
+    {
+        var t = new Town_();
+        var from = t.Stock(2, 2, 3, 3, priority: 1);
+        var to = t.Stock(40, 40, 3, 3, priority: 3);
+        t.Store("flour", 5); // lands in the highest-priority zone; move it to the low-priority one so a re-haul is wanted
+        var moved = Stockpiles.GetState(to); var low = Stockpiles.GetState(from);
+        low.Items.Add(Town_.Db, "flour", moved.Items.Count("flour")); moved.Items.Remove("flour", moved.Items.Count("flour"));
+        Stockpiles.SetState(from, low); Stockpiles.SetState(to, moved);
+        var worker = t.Worker("treant", 20, 20);
+
+        // Wait for a haul job that holds claims and has not picked anything up yet.
+        Assert.True(t.RunUntil(() => t.State(worker).Job is { Kind: JobKind.Haul, Claims.Count: > 0 } && t.State(worker).Carry is null, 200) >= 0);
+        var job = t.State(worker).Job!;
+        var claimedSrc = job.Claims.Select(c => c.Key).ToList();
+        Assert.NotEmpty(claimedSrc);
+
+        // A contract takes the very stock the job reserved.
+        Assert.True(Contracts.Fulfill(t.World, Town_.Db, "contract_flour_starter", new Inventory(24), useStockpiles: true).Ok);
+        Assert.Equal(0, t.Count("flour"));
+
+        t.Run(400); // Run() asserts CheckInvariants every tick and would throw
+        var after = t.State(worker);
+        Assert.Null(after.Job); // the invalidated job was dropped and its claims released; nothing else to haul
+        Assert.Null(after.Carry);
+        Assert.Equal(0, t.Count("flour"));
+        Assert.Equal(80, t.World.Treasury);
+        Assert.Empty(t.Engine.CheckInvariants(t.World));
+        Assert.DoesNotContain(t.World.Ledger, l => l.Kind == "item_lost");
+    }
+
     // ---------------------------------------------------------------- tech + persistence
 
     [Fact]
