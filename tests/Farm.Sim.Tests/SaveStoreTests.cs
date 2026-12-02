@@ -282,7 +282,7 @@ public sealed class SaveStoreTests : IDisposable
     [Fact]
     public void OldVersionSave_IsMigratedThroughOrderedPipeline()
     {
-        new SaveStore(SaveDir).Save(SampleWorld(), "h"); // writes v1
+        new SaveStore(SaveDir, new SaveMigrator(1)).Save(SampleWorld(), "h"); // writes schema v1
         Assert.Equal(1, ReadWorldJson()["schema_version"]!.GetValue<int>());
 
         var migrator = new SaveMigrator(3, [new SecondMigration(), new RenameTreasuryMigration()]); // registration order is irrelevant
@@ -294,7 +294,7 @@ public sealed class SaveStoreTests : IDisposable
     [Fact]
     public void Migrated_SaveIsWrittenAtCurrentVersion()
     {
-        new SaveStore(SaveDir).Save(SampleWorld(), "h");
+        new SaveStore(SaveDir, new SaveMigrator(1)).Save(SampleWorld(), "h");
         var migrator = new SaveMigrator(2, [new RenameTreasuryMigration()]);
         var store = new SaveStore(SaveDir, migrator);
         store.Save(store.Load().World, "h");
@@ -305,7 +305,7 @@ public sealed class SaveStoreTests : IDisposable
     [Fact]
     public void MissingMigrationStep_Fails()
     {
-        new SaveStore(SaveDir).Save(SampleWorld(), "h");
+        new SaveStore(SaveDir, new SaveMigrator(1)).Save(SampleWorld(), "h");
         var ex = Assert.Throws<SaveException>(() => new SaveStore(SaveDir, new SaveMigrator(3, [new SecondMigration()])).Load());
         Assert.Contains("No migration registered from schema v1", ex.Message);
     }
