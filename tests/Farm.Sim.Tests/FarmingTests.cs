@@ -21,16 +21,16 @@ public sealed class FarmingTests : IDisposable
     }
 
     /// <summary>World whose clock sits at the given tick of day (day band 6000..20000).</summary>
-    private static World WorldAt(int tickOfDay)
+    private static World WorldAt(int tickOfDay, int day = 1)
     {
         var w = new World();
-        w.Clock.Restore(1, tickOfDay, 0);
+        w.Clock.Restore(day, tickOfDay, 0);
         return w;
     }
 
     private static World PlantedWorld(string crop, int tickOfDay, FarmingSystem farm)
     {
-        var w = WorldAt(tickOfDay);
+        var w = WorldAt(tickOfDay, crop == "mana_bloom" ? 57 : 1); // mana_bloom is autumn/winter: start on day 57 (first autumn day)
         Assert.True(farm.Till(w, 5, 5).Ok);
         Assert.True(farm.Plant(w, 5, 5, crop).Ok);
         return w;
@@ -340,7 +340,7 @@ public sealed class FarmingTests : IDisposable
     [Fact]
     public void Commands_RunThroughTickLoop_AndReportResults()
     {
-        var w = WorldAt(6000);
+        var w = WorldAt(6000, 57);
         var loop = new TickLoop(w);
         loop.AddSystem(_farm);
         var results = new List<FarmResult>();

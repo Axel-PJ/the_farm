@@ -186,7 +186,7 @@ public sealed class SeasonCalendarTests : IDisposable
 
     private static int Ripe(string crop) => FarmingSystem.RequiredGrowthTicks(Town_.Db.Crops[crop]);
 
-    /// <summary>Last autumn day, 06:00: one ripe and one growing wheat (winter is out of wheat's window), one ripe wheat indoors, one in-season mana_bloom.</summary>
+    /// <summary>Last autumn day, 06:00: one ripe and one growing wheat (winter is out of wheat's window), one ripe wheat indoors, one immature out-of-season sunberry.</summary>
     private static Town_ WinterEveTown()
     {
         var w = new World();
@@ -198,7 +198,7 @@ public sealed class SeasonCalendarTests : IDisposable
         w.SetCrop(10, 10, new CropState("wheat", Ripe("wheat"), 0));         // mature -> grace
         w.SetCrop(11, 10, new CropState("wheat", 1_000, 0));                  // immature -> withers at the turn
         w.SetCrop(12, 10, new CropState("wheat", Ripe("wheat"), 0));         // indoor -> ignores windows
-        w.SetCrop(13, 10, new CropState("mana_bloom", 100, 0));               // spring/summer in M1 content: out of season too
+        w.SetCrop(13, 10, new CropState("sunberry", 100, 0));                  // spring/summer crop, immature: out of season too
         return t;
     }
 
