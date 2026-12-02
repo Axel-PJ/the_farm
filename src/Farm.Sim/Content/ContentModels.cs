@@ -1,0 +1,161 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Farm.Sim.Content;
+
+/// <summary>Base for every content object; captures unknown JSON fields so the loader can flag them (ADR-003).</summary>
+public abstract class ContentObject
+{
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? Unknown { get; set; }
+}
+
+public sealed class ItemDef : ContentObject
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public int Stack { get; set; }
+    public List<string> Tags { get; set; } = [];
+    public int Value { get; set; }
+}
+
+public sealed class YieldDef : ContentObject
+{
+    public string Item { get; set; } = "";
+    public int Min { get; set; }
+    public int Max { get; set; }
+}
+
+public sealed class CropDef : ContentObject
+{
+    public string Id { get; set; } = "";
+    public string? Seed { get; set; }
+    public int GrowthDays { get; set; }
+    public int Stages { get; set; }
+    public string WaterNeed { get; set; } = "";
+    public List<string> Seasons { get; set; } = [];
+    public string GrowBand { get; set; } = "any";
+    public string HarvestBand { get; set; } = "any";
+    public YieldDef Yield { get; set; } = new();
+}
+
+public sealed class PowerDef : ContentObject
+{
+    public string Kind { get; set; } = "";
+    public string? Item { get; set; }
+    public double BurnPerHour { get; set; }
+    public double Tank { get; set; }
+}
+
+public sealed class WorkstationDef : ContentObject
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public int[] Size { get; set; } = [];
+    public string WorkType { get; set; } = "";
+    public int WorkerSlots { get; set; }
+    public string Environment { get; set; } = "";
+    public PowerDef? Power { get; set; }
+    public int InputBuffer { get; set; }
+    public int OutputBuffer { get; set; }
+    public List<string> Recipes { get; set; } = [];
+}
+
+public sealed class ItemStackDef : ContentObject
+{
+    public string Item { get; set; } = "";
+    public int N { get; set; }
+}
+
+public sealed class RecipeDef : ContentObject
+{
+    public string Id { get; set; } = "";
+    public string Station { get; set; } = "";
+    public string WorkType { get; set; } = "";
+    public List<ItemStackDef> Inputs { get; set; } = [];
+    public List<ItemStackDef> Outputs { get; set; } = [];
+    public int WorkUnits { get; set; }
+}
+
+public sealed class StatsDef : ContentObject
+{
+    public double WorkSpeed { get; set; }
+    public double MoveSpeed { get; set; }
+    public int Carry { get; set; }
+}
+
+public sealed class UpkeepDef : ContentObject
+{
+    public List<string> Food { get; set; } = [];
+    public List<string> Habitat { get; set; } = [];
+    public PowerDef? Power { get; set; }
+}
+
+public sealed class StageDef : ContentObject
+{
+    public string Id { get; set; } = "";
+    public int MinAgeDays { get; set; }
+    public List<string> Requires { get; set; } = [];
+    public Dictionary<string, double> StatMult { get; set; } = [];
+    public Dictionary<string, double> AddsCapabilities { get; set; } = [];
+}
+
+public sealed class SpeciesDef : ContentObject
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string Kind { get; set; } = "";
+    public Dictionary<string, double> Capabilities { get; set; } = [];
+    public string Schedule { get; set; } = "";
+    public List<string> Environments { get; set; } = [];
+    public StatsDef Stats { get; set; } = new();
+    public UpkeepDef Upkeep { get; set; } = new();
+    public List<StageDef> Stages { get; set; } = [];
+}
+
+public sealed class HabitatDef : ContentObject
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public int[] Size { get; set; } = [];
+    public string Environment { get; set; } = "";
+    public string ForSchedule { get; set; } = "";
+    public int Capacity { get; set; }
+}
+
+public sealed class LureRuleDef : ContentObject
+{
+    public string Id { get; set; } = "";
+    public string Species { get; set; } = "";
+    public string RequiresHabitat { get; set; } = "";
+    public List<ItemStackDef> RequiresStocked { get; set; } = [];
+    public string TimeBand { get; set; } = "any";
+}
+
+public sealed class ContractDef : ContentObject
+{
+    public string Id { get; set; } = "";
+    public List<ItemStackDef> Wants { get; set; } = [];
+    public long RewardGold { get; set; }
+    public int? ExpiresDay { get; set; }
+}
+
+/// <summary>A merchant entry sells exactly one of: an item, a species (spawns a worker), or a tech unlock.</summary>
+public sealed class MerchantSellDef : ContentObject
+{
+    public string? Item { get; set; }
+    public string? Species { get; set; }
+    public string? Tech { get; set; }
+    public long Price { get; set; }
+}
+
+public sealed class MerchantDef : ContentObject
+{
+    public List<MerchantSellDef> Sells { get; set; } = [];
+}
+
+/// <summary>World-level tunables from <c>config.json</c>.</summary>
+public sealed class ConfigDef : ContentObject
+{
+    public int DaysPerSeason { get; set; } = WorldClock.DefaultDaysPerSeason;
+}

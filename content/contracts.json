@@ -1,0 +1,5 @@
+[
+  { "id": "contract_flour_starter", "wants": [{ "item": "flour", "n": 5 }], "reward_gold": 80 },
+  { "id": "contract_jam_order", "wants": [{ "item": "sunberry_jam", "n": 4 }], "reward_gold": 100 },
+  { "id": "contract_tart_feast", "wants": [{ "item": "sunberry_tart", "n": 5 }], "reward_gold": 250 }
+]

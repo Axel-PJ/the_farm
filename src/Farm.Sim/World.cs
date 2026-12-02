@@ -1,0 +1,99 @@
+using System.Text.Json.Nodes;
+
+namespace Farm.Sim;
+
+/// <summary>A non-tile world object (worker, station, stockpile...). Kind-specific payload lives in <see cref="Data"/>.</summary>
+public sealed class Entity(EntityId id, string kind, string? def, int x, int y)
+{
+    public EntityId Id { get; } = id;
+    public string Kind { get; } = kind;
+    public string? Def { get; } = def;
+    public int X { get; set; } = x;
+    public int Y { get; set; } = y;
+    public JsonObject? Data { get; set; }
+}
+
+public sealed record LedgerEntry(long Tick, string Kind, string Message);
+
+/// <summary>
+/// Authoritative world state: sparse chunked tiles, entities, clock, treasury.
+/// Mutated only by systems/commands (ADR-005 review gate).
+/// </summary>
+public sealed class World
+{
+    private readonly Dictionary<ChunkCoord, Chunk> _chunks = [];
+    private readonly Dictionary<EntityId, Entity> _entities = [];
+
+    public World(int daysPerSeason = WorldClock.DefaultDaysPerSeason) => Clock = new WorldClock(daysPerSeason);
+
+    public WorldClock Clock { get; }
+    public EntityIdAllocator Ids { get; } = new();
+    public long Treasury { get; set; }
+    public SortedSet<string> Tech { get; } = new(StringComparer.Ordinal);
+    public List<LedgerEntry> Ledger { get; } = [];
+
+    // ---- tiles ----
+    public static bool InBounds(int x, int y) => (uint)x < WorldConstants.WorldSizeTiles && (uint)y < WorldConstants.WorldSizeTiles;
+
+    /// <summary>Reads a tile; unallocated chunks read as default without allocating.</summary>
+    public Tile GetTile(int x, int y)
+    {
+        RequireInBounds(x, y);
+        return _chunks.TryGetValue(ChunkCoord.FromTile(x, y), out var c)
+            ? c.Get(x % WorldConstants.ChunkSize, y % WorldConstants.ChunkSize)
+            : default;
+    }
+
+    public void SetTile(int x, int y, Tile tile)
+    {
+        RequireInBounds(x, y);
+        var coord = ChunkCoord.FromTile(x, y);
+        if (!_chunks.TryGetValue(coord, out var chunk))
+        {
+            if (tile == default) return; // keep storage sparse
+            chunk = _chunks[coord] = new Chunk();
+        }
+        chunk.Set(x % WorldConstants.ChunkSize, y % WorldConstants.ChunkSize, tile);
+    }
+
+    public int ChunkCount => _chunks.Count;
+    public bool TryGetChunk(ChunkCoord c, out Chunk chunk) => _chunks.TryGetValue(c, out chunk!);
+
+    /// <summary>Non-empty chunks in deterministic (y, x) order.</summary>
+    public IEnumerable<KeyValuePair<ChunkCoord, Chunk>> NonEmptyChunks() =>
+        _chunks.Where(kv => !kv.Value.IsEmpty).OrderBy(kv => kv.Key.Y).ThenBy(kv => kv.Key.X);
+
+    /// <summary>Installs a whole chunk (load path). Replaces any existing chunk at that coordinate.</summary>
+    public void SetChunk(ChunkCoord coord, Chunk chunk)
+    {
+        if (!coord.InBounds) throw new ArgumentOutOfRangeException(nameof(coord), $"Chunk {coord} outside world.");
+        _chunks[coord] = chunk;
+    }
+
+    // ---- entities ----
+    public int EntityCount => _entities.Count;
+
+    public Entity Spawn(string kind, string? def, int x, int y)
+    {
+        RequireInBounds(x, y);
+        var e = new Entity(Ids.Allocate(), kind, def, x, y);
+        _entities.Add(e.Id, e);
+        return e;
+    }
+
+    /// <summary>Re-inserts an entity with a known id (load path). Caller restores <see cref="Ids"/>.</summary>
+    public void AddRestored(Entity e)
+    {
+        if (!e.Id.IsValid) throw new ArgumentException("Invalid entity id.", nameof(e));
+        if (!_entities.TryAdd(e.Id, e)) throw new InvalidOperationException($"Duplicate entity id {e.Id}.");
+    }
+
+    public bool TryGetEntity(EntityId id, out Entity e) => _entities.TryGetValue(id, out e!);
+    public bool RemoveEntity(EntityId id) => _entities.Remove(id);
+    public IEnumerable<Entity> Entities => _entities.Values.OrderBy(e => e.Id.Value);
+
+    private static void RequireInBounds(int x, int y)
+    {
+        if (!InBounds(x, y)) throw new ArgumentOutOfRangeException(nameof(x), $"Tile ({x},{y}) outside {WorldConstants.WorldSizeTiles}x{WorldConstants.WorldSizeTiles} world.");
+    }
+}

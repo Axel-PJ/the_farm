@@ -1,0 +1,4 @@
+[
+  { "id": "loam_patch", "name": "Loam Patch", "size": [1, 1], "environment": "outdoor", "for_schedule": "day", "capacity": 1 },
+  { "id": "lantern_roost", "name": "Lantern Roost", "size": [1, 1], "environment": "outdoor", "for_schedule": "night", "capacity": 1 }
+]

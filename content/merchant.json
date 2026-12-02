@@ -1,0 +1,9 @@
+{
+  "sells": [
+    { "item": "wheat_seed", "price": 3 },
+    { "item": "sunberry_seed", "price": 6 },
+    { "item": "mana_bloom_seed", "price": 10 },
+    { "tech": "town_ledger", "price": 150 },
+    { "species": "cobble_golem", "price": 500 }
+  ]
+}

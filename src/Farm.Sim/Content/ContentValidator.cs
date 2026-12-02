@@ -1,0 +1,208 @@
+using System.Text.RegularExpressions;
+
+namespace Farm.Sim.Content;
+
+/// <summary>Cross-reference and enum validation for a loaded <see cref="ContentDatabase"/> (ADR-003 "Validation").</summary>
+internal static partial class ContentValidator
+{
+    // snake_case, optionally namespaced for mods (core:wheat).
+    [GeneratedRegex(@"^([a-z][a-z0-9_]*:)?[a-z][a-z0-9_]*$")]
+    private static partial Regex IdPattern();
+
+    private static readonly HashSet<string> WaterNeeds = ["low", "normal", "high"];
+    private static readonly HashSet<string> Bands = ["day", "night", "any"];
+    private static readonly HashSet<string> Seasons = ["spring", "summer", "autumn", "winter"];
+    private static readonly HashSet<string> Environments = ["outdoor", "indoor", "cave"];
+    private static readonly HashSet<string> Schedules = ["day", "night", "24_7"];
+    private static readonly HashSet<string> SpeciesKinds = ["organic", "construct"];
+    private static readonly HashSet<string> PowerKinds = ["food", "fuel"];
+
+    public static void Validate(ContentDatabase db, List<ContentIssue> errors)
+    {
+        foreach (var i in db.Items.Values) ValidateItem(i, errors);
+        foreach (var c in db.Crops.Values) ValidateCrop(db, c, errors);
+        foreach (var s in db.Workstations.Values) ValidateStation(db, s, errors);
+        foreach (var r in db.Recipes.Values) ValidateRecipe(db, r, errors);
+        foreach (var s in db.Species.Values) ValidateSpecies(db, s, errors);
+        foreach (var h in db.Habitats.Values) ValidateHabitat(h, errors);
+        foreach (var l in db.LureRules.Values) ValidateLure(db, l, errors);
+        foreach (var c in db.Contracts.Values) ValidateContract(db, c, errors);
+        ValidateMerchant(db, errors);
+        if (db.Config.DaysPerSeason < 1)
+            errors.Add(new(ContentLoader.ConfigFile, "days_per_season", "Must be at least 1."));
+    }
+
+    private static void ValidateItem(ItemDef i, List<ContentIssue> e)
+    {
+        var f = ContentLoader.ItemsFile; var p = $"{i.Id}";
+        CheckId(f, i.Id, e);
+        if (i.Stack < 1) e.Add(new(f, p, "stack must be >= 1."));
+        if (i.Value < 0) e.Add(new(f, p, "value must be >= 0."));
+    }
+
+    private static void ValidateCrop(ContentDatabase db, CropDef c, List<ContentIssue> e)
+    {
+        var f = ContentLoader.CropsFile; var p = c.Id;
+        CheckId(f, c.Id, e);
+        if (c.GrowthDays < 1) e.Add(new(f, p, "growth_days must be >= 1."));
+        if (c.Stages < 1) e.Add(new(f, p, "stages must be >= 1."));
+        Enum(f, $"{p}.water_need", c.WaterNeed, WaterNeeds, e);
+        Enum(f, $"{p}.grow_band", c.GrowBand, Bands, e);
+        Enum(f, $"{p}.harvest_band", c.HarvestBand, Bands, e);
+        foreach (var s in c.Seasons) Enum(f, $"{p}.seasons", s, Seasons, e);
+        if (c.Seed is not null) Ref(f, $"{p}.seed", "item", c.Seed, db.Items, e);
+        Ref(f, $"{p}.yield.item", "item", c.Yield.Item, db.Items, e);
+        if (c.Yield.Min < 1 || c.Yield.Max < c.Yield.Min) e.Add(new(f, $"{p}.yield", "yield requires 1 <= min <= max."));
+    }
+
+    private static void ValidateStation(ContentDatabase db, WorkstationDef s, List<ContentIssue> e)
+    {
+        var f = ContentLoader.WorkstationsFile; var p = s.Id;
+        CheckId(f, s.Id, e);
+        CheckSize(f, p, s.Size, e);
+        CheckId(f, s.WorkType, e, $"{p}.work_type");
+        if (s.WorkerSlots < 0) e.Add(new(f, p, "worker_slots must be >= 0."));
+        if (s.InputBuffer < 0 || s.OutputBuffer < 0) e.Add(new(f, p, "buffers must be >= 0."));
+        Enum(f, $"{p}.environment", s.Environment, Environments, e);
+        if (s.Power is { } pw) ValidatePower(db, f, $"{p}.power", pw, requireItem: false, e);
+        foreach (var rid in s.Recipes)
+        {
+            if (!db.Recipes.TryGetValue(rid, out var r)) Ref(f, $"{p}.recipes", "recipe", rid, db.Recipes, e);
+            else if (r.Station != s.Id) e.Add(new(f, $"{p}.recipes", $"recipe '{rid}' belongs to station '{r.Station}', not '{s.Id}'."));
+        }
+    }
+
+    private static void ValidateRecipe(ContentDatabase db, RecipeDef r, List<ContentIssue> e)
+    {
+        var f = ContentLoader.RecipesFile; var p = r.Id;
+        CheckId(f, r.Id, e);
+        if (Ref(f, $"{p}.station", "workstation", r.Station, db.Workstations, e)
+            && db.Workstations[r.Station].WorkType != r.WorkType)
+            e.Add(new(f, $"{p}.work_type", $"'{r.WorkType}' does not match station '{r.Station}' work_type '{db.Workstations[r.Station].WorkType}'."));
+        if (r.Station.Length > 0 && db.Workstations.TryGetValue(r.Station, out var st) && !st.Recipes.Contains(r.Id))
+            e.Add(new(f, $"{p}.station", $"station '{r.Station}' does not list recipe '{r.Id}'."));
+        if (r.Inputs.Count == 0) e.Add(new(f, $"{p}.inputs", "recipe needs at least one input."));
+        if (r.Outputs.Count == 0) e.Add(new(f, $"{p}.outputs", "recipe needs at least one output."));
+        Stacks(db, f, $"{p}.inputs", r.Inputs, e);
+        Stacks(db, f, $"{p}.outputs", r.Outputs, e);
+        if (r.WorkUnits < 1) e.Add(new(f, p, "work_units must be >= 1."));
+    }
+
+    private static void ValidateSpecies(ContentDatabase db, SpeciesDef s, List<ContentIssue> e)
+    {
+        var f = ContentLoader.SpeciesFile; var p = s.Id;
+        CheckId(f, s.Id, e);
+        Enum(f, $"{p}.kind", s.Kind, SpeciesKinds, e);
+        Enum(f, $"{p}.schedule", s.Schedule, Schedules, e);
+        foreach (var env in s.Environments) Enum(f, $"{p}.environments", env, Environments, e);
+        if (s.Environments.Count == 0) e.Add(new(f, $"{p}.environments", "at least one environment required."));
+        foreach (var (work, mult) in s.Capabilities)
+        {
+            CheckId(f, work, e, $"{p}.capabilities");
+            if (mult <= 0) e.Add(new(f, $"{p}.capabilities.{work}", "multiplier must be > 0 (omit the key to forbid)."));
+        }
+        if (s.Stats.WorkSpeed <= 0 || s.Stats.MoveSpeed <= 0 || s.Stats.Carry < 1) e.Add(new(f, $"{p}.stats", "work_speed, move_speed > 0 and carry >= 1 required."));
+        foreach (var item in s.Upkeep.Food) Ref(f, $"{p}.upkeep.food", "item", item, db.Items, e);
+        foreach (var h in s.Upkeep.Habitat) Ref(f, $"{p}.upkeep.habitat", "habitat", h, db.Habitats, e);
+        if (s.Upkeep.Power is { } pw) ValidatePower(db, f, $"{p}.upkeep.power", pw, requireItem: true, e);
+        if (s.Kind == "construct" && s.Upkeep.Power is null) e.Add(new(f, $"{p}.upkeep.power", "construct species require power upkeep."));
+        if (s.Stages.Count == 0) e.Add(new(f, $"{p}.stages", "at least one stage required."));
+        else if (s.Stages[0].MinAgeDays != 0) e.Add(new(f, $"{p}.stages[0]", "first stage must have min_age_days 0."));
+        var seen = new HashSet<string>();
+        for (var i = 0; i < s.Stages.Count; i++)
+        {
+            var st = s.Stages[i];
+            CheckId(f, st.Id, e, $"{p}.stages[{i}].id");
+            if (!seen.Add(st.Id)) e.Add(new(f, $"{p}.stages[{i}]", $"duplicate stage id '{st.Id}'."));
+            if (i > 0 && st.MinAgeDays <= s.Stages[i - 1].MinAgeDays) e.Add(new(f, $"{p}.stages[{i}]", "min_age_days must increase."));
+        }
+    }
+
+    private static void ValidateHabitat(HabitatDef h, List<ContentIssue> e)
+    {
+        var f = ContentLoader.HabitatsFile; var p = h.Id;
+        CheckId(f, h.Id, e);
+        CheckSize(f, p, h.Size, e);
+        Enum(f, $"{p}.environment", h.Environment, Environments, e);
+        Enum(f, $"{p}.for_schedule", h.ForSchedule, Schedules, e);
+        if (h.Capacity < 1) e.Add(new(f, p, "capacity must be >= 1."));
+    }
+
+    private static void ValidateLure(ContentDatabase db, LureRuleDef l, List<ContentIssue> e)
+    {
+        var f = ContentLoader.LureRulesFile; var p = l.Id;
+        CheckId(f, l.Id, e);
+        Ref(f, $"{p}.species", "species", l.Species, db.Species, e);
+        Ref(f, $"{p}.requires_habitat", "habitat", l.RequiresHabitat, db.Habitats, e);
+        Stacks(db, f, $"{p}.requires_stocked", l.RequiresStocked, e);
+        Enum(f, $"{p}.time_band", l.TimeBand, Bands, e);
+    }
+
+    private static void ValidateContract(ContentDatabase db, ContractDef c, List<ContentIssue> e)
+    {
+        var f = ContentLoader.ContractsFile; var p = c.Id;
+        CheckId(f, c.Id, e);
+        if (c.Wants.Count == 0) e.Add(new(f, $"{p}.wants", "contract needs at least one wanted stack."));
+        Stacks(db, f, $"{p}.wants", c.Wants, e);
+        if (c.RewardGold < 1) e.Add(new(f, p, "reward_gold must be >= 1."));
+        if (c.ExpiresDay is < 1) e.Add(new(f, p, "expires_day must be >= 1."));
+    }
+
+    private static void ValidateMerchant(ContentDatabase db, List<ContentIssue> e)
+    {
+        var f = ContentLoader.MerchantFile;
+        for (var i = 0; i < db.Merchant.Sells.Count; i++)
+        {
+            var s = db.Merchant.Sells[i]; var p = $"sells[{i}]";
+            var kinds = (s.Item is null ? 0 : 1) + (s.Species is null ? 0 : 1) + (s.Tech is null ? 0 : 1);
+            if (kinds != 1) e.Add(new(f, p, "exactly one of item, species, tech is required."));
+            if (s.Item is not null) Ref(f, $"{p}.item", "item", s.Item, db.Items, e);
+            if (s.Species is not null) Ref(f, $"{p}.species", "species", s.Species, db.Species, e);
+            if (s.Tech is not null) CheckId(f, s.Tech, e, $"{p}.tech");
+            if (s.Price < 0) e.Add(new(f, p, "price must be >= 0."));
+        }
+    }
+
+    // ---- helpers ----
+
+    private static void ValidatePower(ContentDatabase db, string f, string p, PowerDef pw, bool requireItem, List<ContentIssue> e)
+    {
+        Enum(f, $"{p}.kind", pw.Kind, PowerKinds, e);
+        if (pw.Item is not null) Ref(f, $"{p}.item", "item", pw.Item, db.Items, e);
+        else if (requireItem) e.Add(new(f, $"{p}.item", "power item required."));
+        if (requireItem && (pw.BurnPerHour < 0 || pw.Tank <= 0)) e.Add(new(f, p, "burn_per_hour >= 0 and tank > 0 required."));
+    }
+
+    private static void Stacks(ContentDatabase db, string f, string p, List<ItemStackDef> stacks, List<ContentIssue> e)
+    {
+        for (var i = 0; i < stacks.Count; i++)
+        {
+            Ref(f, $"{p}[{i}].item", "item", stacks[i].Item, db.Items, e);
+            if (stacks[i].N < 1) e.Add(new(f, $"{p}[{i}].n", "n must be >= 1."));
+        }
+    }
+
+    private static void CheckSize(string f, string p, int[] size, List<ContentIssue> e)
+    {
+        if (size.Length != 2 || size[0] < 1 || size[1] < 1) e.Add(new(f, $"{p}.size", "size must be [w, h] with both >= 1."));
+    }
+
+    private static void CheckId(string f, string id, List<ContentIssue> e, string path = "")
+    {
+        if (string.IsNullOrEmpty(id)) e.Add(new(f, path, "id is required."));
+        else if (!IdPattern().IsMatch(id)) e.Add(new(f, path.Length > 0 ? path : id, $"'{id}' is not a valid snake_case id."));
+    }
+
+    private static void Enum(string f, string p, string value, HashSet<string> allowed, List<ContentIssue> e)
+    {
+        if (!allowed.Contains(value)) e.Add(new(f, p, $"'{value}' is not one of: {string.Join(", ", allowed)}."));
+    }
+
+    /// <summary>Checks an ID reference; returns true when it resolves.</summary>
+    private static bool Ref<T>(string f, string p, string what, string id, IReadOnlyDictionary<string, T> table, List<ContentIssue> e)
+    {
+        if (table.ContainsKey(id)) return true;
+        e.Add(new(f, p, $"unknown {what} '{id}'."));
+        return false;
+    }
+}

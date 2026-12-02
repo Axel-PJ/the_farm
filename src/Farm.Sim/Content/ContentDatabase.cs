@@ -1,0 +1,31 @@
+namespace Farm.Sim.Content;
+
+public sealed record ContentIssue(string File, string Path, string Message)
+{
+    public override string ToString() => string.IsNullOrEmpty(Path) ? $"{File}: {Message}" : $"{File} [{Path}]: {Message}";
+}
+
+public sealed class ContentValidationException(IReadOnlyList<ContentIssue> issues)
+    : Exception("Content validation failed:" + Environment.NewLine + string.Join(Environment.NewLine, issues.Select(i => " - " + i)))
+{
+    public IReadOnlyList<ContentIssue> Issues { get; } = issues;
+}
+
+/// <summary>Validated, immutable-by-convention content set plus its deterministic hash (sent in the handshake, ADR-002).</summary>
+public sealed class ContentDatabase
+{
+    public required IReadOnlyDictionary<string, ItemDef> Items { get; init; }
+    public required IReadOnlyDictionary<string, CropDef> Crops { get; init; }
+    public required IReadOnlyDictionary<string, WorkstationDef> Workstations { get; init; }
+    public required IReadOnlyDictionary<string, RecipeDef> Recipes { get; init; }
+    public required IReadOnlyDictionary<string, SpeciesDef> Species { get; init; }
+    public required IReadOnlyDictionary<string, HabitatDef> Habitats { get; init; }
+    public required IReadOnlyDictionary<string, LureRuleDef> LureRules { get; init; }
+    public required IReadOnlyDictionary<string, ContractDef> Contracts { get; init; }
+    public required MerchantDef Merchant { get; init; }
+    public required ConfigDef Config { get; init; }
+    /// <summary>Lowercase hex SHA-256 over canonicalised content files.</summary>
+    public required string Hash { get; init; }
+    /// <summary>Non-fatal findings (unknown fields in non-strict mode).</summary>
+    public required IReadOnlyList<ContentIssue> Warnings { get; init; }
+}
