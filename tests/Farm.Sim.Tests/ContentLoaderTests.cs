@@ -108,9 +108,9 @@ public class ContentLoaderTests
     {
         var db = ContentLoader.LoadDirectory(TestPaths.ContentDir, strict: true);
         Assert.Equal(["cobble_golem", "lantern_moth", "treant"], db.Species.Keys.Order().ToArray());
-        Assert.Equal(["mana_bloom", "sunberry", "wheat"], db.Crops.Keys.Order().ToArray());
+        Assert.Equal(["amber_pumpkin", "clover_herb", "frost_mint", "golden_melon", "mana_bloom", "sunberry", "wheat"], db.Crops.Keys.Order().ToArray());
         Assert.Equal(8, db.Workstations.Count);  // M1 (5) + M2 (3: smelter, brewer, loom)
-        Assert.Equal(13, db.Recipes.Count);     // M1 (4) + M2 (9 recipes)
+        Assert.Equal(16, db.Recipes.Count);     // M1 (4) + M2 (12 recipes)
         Assert.Equal(2, db.Habitats.Count);
         Assert.Equal(2, db.LureRules.Count);
         Assert.Equal(3, db.Contracts.Count);
@@ -159,15 +159,15 @@ public class ContentLoaderTests
         // Verify M2 crops have correct seasons and environments
         var clover = db.Crops["clover_herb"];
         Assert.Equal(["spring"], clover.Seasons);  // spring-only crop
-        Assert.Empty(clover.Environments);  // any environment (outdoor/indoor)
+        Assert.Equal(["outdoor", "indoor"], clover.Environments);
 
         var melon = db.Crops["golden_melon"];
         Assert.Equal(["summer"], melon.Seasons);
-        Assert.Empty(melon.Environments);
+        Assert.Equal(["outdoor", "indoor"], melon.Environments);
 
         var pumpkin = db.Crops["amber_pumpkin"];
         Assert.Equal(["autumn"], pumpkin.Seasons);
-        Assert.Empty(pumpkin.Environments);
+        Assert.Equal(["outdoor", "indoor"], pumpkin.Environments);
 
         var frost = db.Crops["frost_mint"];
         Assert.Equal(["winter"], frost.Seasons);
@@ -176,19 +176,17 @@ public class ContentLoaderTests
         // Verify M2 workstations loaded with correct work types and environments
         var smelter = db.Workstations["smelter"];
         Assert.Equal("smelt", smelter.WorkType);
-        Assert.Equal(2, smelter.Recipes.Count);  // copper_bar, iron_bar
-        Assert.Contains("outdoor", smelter.Environment);
-        Assert.Contains("indoor", smelter.Environment);
+        Assert.Equal(5, smelter.Recipes.Count);  // 2 bars + 3 Golem parts
+        Assert.Equal("outdoor", smelter.Environment);  // schema: single environment per station
 
         var brewer = db.Workstations["brewer"];
         Assert.Equal("brew", brewer.WorkType);
         Assert.Equal(2, brewer.Recipes.Count);  // clover_tea, frost_mint_tea
-        Assert.Contains("outdoor", brewer.Environment);
-        Assert.Contains("indoor", brewer.Environment);
+        Assert.Equal("outdoor", brewer.Environment);
 
         var loom = db.Workstations["loom"];
         Assert.Equal("weave", loom.WorkType);
-        Assert.Equal(1, loom.Recipes.Count);  // glow_cloth
+        Assert.Single(loom.Recipes);  // glow_cloth
         Assert.Equal("indoor", loom.Environment);  // M2: indoor-only (Moon Loom)
 
         // Verify all 12 M2 recipes loaded with correct hands_on_only flags
@@ -206,7 +204,7 @@ public class ContentLoaderTests
         }
 
         // Verify hands_on_only flags: 4 treats + 3 Golem parts = 7 recipes with hands_on_only=true
-        var handsOnOnlyCount = db.Recipes.Count(r => r.HandsOnOnly);
+        var handsOnOnlyCount = db.Recipes.Values.Count(r => r.HandsOnOnly);
         Assert.Equal(7, handsOnOnlyCount);
 
         // Specifically verify the 4 treat recipes and 3 Golem part recipes have hands_on_only=true
