@@ -48,7 +48,9 @@ public class LogisticsWorkerTests
     [Fact]
     public void NightCrop_IsHarvestedByTheNightWorkerOnly()
     {
-        var t = new Town_(Night);
+        var w = new World();
+        w.Clock.Restore(57, Night, 0); // first day of autumn: mana_bloom's season
+        var t = new Town_(w);
         t.Stock(2, 2);
         RipeCrop(t, "mana_bloom", 10, 10);
         t.Worker("cobble_golem", 5, 5); // no farm capability

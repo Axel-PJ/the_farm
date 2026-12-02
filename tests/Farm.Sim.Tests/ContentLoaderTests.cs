@@ -108,14 +108,120 @@ public class ContentLoaderTests
     {
         var db = ContentLoader.LoadDirectory(TestPaths.ContentDir, strict: true);
         Assert.Equal(["cobble_golem", "lantern_moth", "treant"], db.Species.Keys.Order().ToArray());
-        Assert.Equal(["mana_bloom", "sunberry", "wheat"], db.Crops.Keys.Order().ToArray());
-        Assert.Equal(5, db.Workstations.Count);
-        Assert.Equal(4, db.Recipes.Count);
+        Assert.Equal(["amber_pumpkin", "clover_herb", "frost_mint", "golden_melon", "mana_bloom", "sunberry", "wheat"], db.Crops.Keys.Order().ToArray());
+        Assert.Equal(8, db.Workstations.Count);  // M1 (5) + M2 (3: smelter, brewer, loom)
+        Assert.Equal(16, db.Recipes.Count);     // M1 (4) + M2 (12 recipes)
         Assert.Equal(2, db.Habitats.Count);
         Assert.Equal(2, db.LureRules.Count);
         Assert.Equal(3, db.Contracts.Count);
         Assert.Empty(db.Warnings);
         Assert.Equal(64, db.Hash.Length);
+    }
+
+    // ---- M2 content validation tests (from docs/design/M2-content-and-materials.md) ----
+
+    [Fact]
+    public void ShippedM2Content_LoadsInStrictMode()
+    {
+        var db = ContentLoader.LoadDirectory(TestPaths.ContentDir, strict: true);
+
+        // Verify all M2 items loaded (compost, wood, sapling, stone, copper_ore, iron_ore,
+        // copper_bar, iron_bar, clover_herb + seed, golden_melon + seed, amber_pumpkin + seed,
+        // frost_mint + seed, clover_tea, frost_mint_tea, glow_cloth, rich_mulch, heartwood_mulch,
+        // moon_nectar, starlight_nectar, brass_core, moss_treads, rune_tank)
+        Assert.Contains("compost", db.Items.Keys);
+        Assert.Contains("wood", db.Items.Keys);
+        Assert.Contains("sapling", db.Items.Keys);
+        Assert.Contains("stone", db.Items.Keys);
+        Assert.Contains("copper_ore", db.Items.Keys);
+        Assert.Contains("iron_ore", db.Items.Keys);
+        Assert.Contains("copper_bar", db.Items.Keys);
+        Assert.Contains("iron_bar", db.Items.Keys);
+        Assert.Contains("clover_herb", db.Items.Keys);
+        Assert.Contains("clover_herb_seed", db.Items.Keys);
+        Assert.Contains("golden_melon", db.Items.Keys);
+        Assert.Contains("golden_melon_seed", db.Items.Keys);
+        Assert.Contains("amber_pumpkin", db.Items.Keys);
+        Assert.Contains("amber_pumpkin_seed", db.Items.Keys);
+        Assert.Contains("frost_mint", db.Items.Keys);
+        Assert.Contains("frost_mint_seed", db.Items.Keys);
+        Assert.Contains("clover_tea", db.Items.Keys);
+        Assert.Contains("frost_mint_tea", db.Items.Keys);
+        Assert.Contains("glow_cloth", db.Items.Keys);
+        Assert.Contains("rich_mulch", db.Items.Keys);
+        Assert.Contains("heartwood_mulch", db.Items.Keys);
+        Assert.Contains("moon_nectar", db.Items.Keys);
+        Assert.Contains("starlight_nectar", db.Items.Keys);
+        Assert.Contains("brass_core", db.Items.Keys);
+        Assert.Contains("moss_treads", db.Items.Keys);
+        Assert.Contains("rune_tank", db.Items.Keys);
+
+        // Verify M2 crops have correct seasons and environments
+        var clover = db.Crops["clover_herb"];
+        Assert.Equal(["spring"], clover.Seasons);  // spring-only crop
+        Assert.Equal(["outdoor", "indoor"], clover.Environments);
+
+        var melon = db.Crops["golden_melon"];
+        Assert.Equal(["summer"], melon.Seasons);
+        Assert.Equal(["outdoor", "indoor"], melon.Environments);
+
+        var pumpkin = db.Crops["amber_pumpkin"];
+        Assert.Equal(["autumn"], pumpkin.Seasons);
+        Assert.Equal(["outdoor", "indoor"], pumpkin.Environments);
+
+        var frost = db.Crops["frost_mint"];
+        Assert.Equal(["winter"], frost.Seasons);
+        Assert.Equal(["indoor"], frost.Environments);  // M2: indoor-only (Greenhouse)
+
+        // Verify M2 workstations loaded with correct work types and environments
+        var smelter = db.Workstations["smelter"];
+        Assert.Equal("smelt", smelter.WorkType);
+        Assert.Equal(5, smelter.Recipes.Count);  // 2 bars + 3 Golem parts
+        Assert.Equal("outdoor", smelter.Environment);  // schema: single environment per station
+
+        var brewer = db.Workstations["brewer"];
+        Assert.Equal("brew", brewer.WorkType);
+        Assert.Equal(2, brewer.Recipes.Count);  // clover_tea, frost_mint_tea
+        Assert.Equal("outdoor", brewer.Environment);
+
+        var loom = db.Workstations["loom"];
+        Assert.Equal("weave", loom.WorkType);
+        Assert.Single(loom.Recipes);  // glow_cloth
+        Assert.Equal("indoor", loom.Environment);  // M2: indoor-only (Moon Loom)
+
+        // Verify all 12 M2 recipes loaded with correct hands_on_only flags
+        var m2Recipes = new[] {
+            "smelt_copper_bar", "smelt_iron_bar",
+            "brew_clover_tea", "brew_frost_tea",
+            "weave_glow_cloth",
+            "treat_rich_mulch", "treat_heartwood_mulch",
+            "treat_moon_nectar", "treat_starlight_nectar",
+            "part_brass_core", "part_moss_treads", "part_rune_tank"
+        };
+        foreach (var rid in m2Recipes)
+        {
+            Assert.Contains(rid, db.Recipes.Keys);
+        }
+
+        // Verify hands_on_only flags: 4 treats + 3 Golem parts = 7 recipes with hands_on_only=true
+        var handsOnOnlyCount = db.Recipes.Values.Count(r => r.HandsOnOnly);
+        Assert.Equal(7, handsOnOnlyCount);
+
+        // Specifically verify the 4 treat recipes and 3 Golem part recipes have hands_on_only=true
+        Assert.True(db.Recipes["treat_rich_mulch"].HandsOnOnly);
+        Assert.True(db.Recipes["treat_heartwood_mulch"].HandsOnOnly);
+        Assert.True(db.Recipes["treat_moon_nectar"].HandsOnOnly);
+        Assert.True(db.Recipes["treat_starlight_nectar"].HandsOnOnly);
+        Assert.True(db.Recipes["part_brass_core"].HandsOnOnly);
+        Assert.True(db.Recipes["part_moss_treads"].HandsOnOnly);
+        Assert.True(db.Recipes["part_rune_tank"].HandsOnOnly);
+
+        // Verify M2 species: cobble_golem has smelt capability
+        var cobble = db.Species["cobble_golem"];
+        Assert.Contains("smelt", cobble.Capabilities.Keys);
+        Assert.Equal(1.0, cobble.Capabilities["smelt"]);
+
+        Assert.Empty(db.Warnings);
     }
 
     // ---- bad ID references ----

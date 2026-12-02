@@ -21,16 +21,16 @@ public sealed class FarmingTests : IDisposable
     }
 
     /// <summary>World whose clock sits at the given tick of day (day band 6000..20000).</summary>
-    private static World WorldAt(int tickOfDay)
+    private static World WorldAt(int tickOfDay, int day = 1)
     {
         var w = new World();
-        w.Clock.Restore(1, tickOfDay, 0);
+        w.Clock.Restore(day, tickOfDay, 0);
         return w;
     }
 
     private static World PlantedWorld(string crop, int tickOfDay, FarmingSystem farm)
     {
-        var w = WorldAt(tickOfDay);
+        var w = WorldAt(tickOfDay, crop == "mana_bloom" ? 57 : 1); // mana_bloom is autumn/winter: start on day 57 (first autumn day)
         Assert.True(farm.Till(w, 5, 5).Ok);
         Assert.True(farm.Plant(w, 5, 5, crop).Ok);
         return w;
@@ -53,7 +53,7 @@ public sealed class FarmingTests : IDisposable
     [Fact]
     public void M1Crops_AreDefinedOnlyInContentJson()
     {
-        Assert.Equal(["mana_bloom", "sunberry", "wheat"], Content.Crops.Keys.Order());
+        Assert.Equal(["amber_pumpkin", "clover_herb", "frost_mint", "golden_melon", "mana_bloom", "sunberry", "wheat"], Content.Crops.Keys.Order());
         Assert.Equal(("any", "any", "low", 2), (Content.Crops["wheat"].GrowBand, Content.Crops["wheat"].HarvestBand, Content.Crops["wheat"].WaterNeed, Content.Crops["wheat"].GrowthDays));
         Assert.Equal(("day", "any", "high", 3), (Content.Crops["sunberry"].GrowBand, Content.Crops["sunberry"].HarvestBand, Content.Crops["sunberry"].WaterNeed, Content.Crops["sunberry"].GrowthDays));
         Assert.Equal(("night", "night", "low", 3), (Content.Crops["mana_bloom"].GrowBand, Content.Crops["mana_bloom"].HarvestBand, Content.Crops["mana_bloom"].WaterNeed, Content.Crops["mana_bloom"].GrowthDays));
@@ -340,7 +340,7 @@ public sealed class FarmingTests : IDisposable
     [Fact]
     public void Commands_RunThroughTickLoop_AndReportResults()
     {
-        var w = WorldAt(6000);
+        var w = WorldAt(6000, 57);
         var loop = new TickLoop(w);
         loop.AddSystem(_farm);
         var results = new List<FarmResult>();
