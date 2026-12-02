@@ -86,6 +86,7 @@ Built on what's already in the client: a global `CanvasModulate` tint plus `Poin
 
 - **Emissives ignore the night tint.** Lantern glass, moth antenna tips, mana runes and the shrine glow are drawn on an unshaded/emissive layer (or a light mask), so they *pop* at night instead of being dimmed.
 - **Light budget:** each lit thing is a soft `PointLight2D` with 2–3 hard-edged falloff rings (a pixel-art look, not smooth gradients). Colours: amber `#f2a83b` (lanterns, moths, hearth), cyan `#46e6e0` (mana), moonlight `#d6dcf5` (Luna-Weaver, small). Players carry a small amber lantern light at night (already in the client).
+- **Hybrid FX rendering (locked):** sprites, particles (explosions, sparks, dust) and light shapes are drawn in the 640×360 world viewport, so they snap to the pixel grid and stay on-style. A soft **bloom/glow pass runs at native output res** (1080p/1440p/4K) on top, only for emissives (lanterns, mana, moths), to get smooth glow without breaking the pixel art.
 - **Night readability test:** at night tint, every interactable (crops, stations, stockpiles, creatures, players) must still be identifiable by outline. The ink outline is never tinted below ~25% contrast against the ground.
 - **Interiors** (M2 roof-off) use their own fixed warm tint (`#ffe8d0`) plus a hearth light, whatever the time outside. Windows show the outside band.
 
@@ -106,7 +107,7 @@ Built on what's already in the client: a global `CanvasModulate` tint plus `Poin
 - Every sprite PR includes a **day + night screenshot** on the test plot.
 
 ## 9. Open Style Questions for the Director
-1. **Internal resolution 640×360** (~40×22 tiles visible) vs 480×270 (~30×17, chunkier, closer to Core Keeper's zoomed-in feel, less view for logistics). *Recommendation: 640×360, because logistics needs the wider view.*
+1. ~~Internal resolution~~ **LOCKED (director, 2026-12-02): 640×360**, plus hybrid FX rendering (see §5).
 2. **Pixel-art UI vs crisp hi-res UI text** for dense management screens (Town Ledger, bills). *Recommendation: pixel UI everywhere for cohesion, with a hi-res font fallback only if Ledger tables get unreadable in playtest.*
 3. **Night darkness:** a "cozy dim" floor (~35%, no gameplay penalty) vs darker nights where lanterns matter. *Recommendation: cozy dim, since the GDD puts cozy first.*
 4. **Strict mana-cyan reservation**, including that water can't be cyan and rare variants can't use cyan. OK to lock?
