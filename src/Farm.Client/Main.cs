@@ -11,7 +11,8 @@ public enum Tool { Till, Plant, Water, Harvest, PlaceStation, PlaceStockpile }
 /// <summary>
 /// Client entry point (M1 Step 6). Solo: starts an integrated Farm.Server over the in-memory transport (same code path
 /// as multiplayer). Network: <c>-- --connect host:port [--password pw]</c> via Godot ENet. Other flags:
-/// <c>--content DIR</c>, <c>--name NAME</c>, <c>--dev</c> (extra starting goods), <c>--no-save</c>.
+/// <c>--content DIR</c>, <c>--name NAME</c>, <c>--dev</c> (extra starting goods), <c>--no-save</c>,
+/// <c>--smoke</c> (headless CI check: see <see cref="Smoke"/>; combine with <c>--no-save</c>).
 /// The Spike-0 interop check (<c>--spike-connect</c>) is preserved in <see cref="Spike"/>.
 /// </summary>
 public partial class Main : Node
@@ -28,6 +29,7 @@ public partial class Main : Node
     private string[] _crops = [];
     private string[] _stations = [];
     private const int StockpileEdge = 3;
+    private Smoke? _smoke;
 
     public override void _Ready()
     {
@@ -63,6 +65,7 @@ public partial class Main : Node
         _hud = new Hud(_s);
         AddChild(_hud);
         UpdateToolText();
+        if (args.Contains("--smoke")) _smoke = new Smoke(_s);
     }
 
     private static Texture2D MakeLightTexture()
@@ -86,8 +89,10 @@ public partial class Main : Node
         if (Input.IsPhysicalKeyPressed(Key.A) || Input.IsPhysicalKeyPressed(Key.Left)) wish.X--;
         if (Input.IsPhysicalKeyPressed(Key.S) || Input.IsPhysicalKeyPressed(Key.Down)) wish.Y++;
         if (Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.Up)) wish.Y--;
+        if (_smoke is not null) wish = _smoke.Wish;
         _s.Wish = wish;
         _s.Frame(delta);
+        if (_smoke?.Step(delta) is { } code) { GetTree().Quit(code); return; }
         if (!_s.Ready) return;
 
         _world.Sync(_s.Client);
