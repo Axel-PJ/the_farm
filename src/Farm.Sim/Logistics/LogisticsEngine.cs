@@ -63,6 +63,7 @@ public sealed class LogisticsEngine
         loop.AddSystem(new Adapter(this, SimPhase.Stations));
         loop.AddSystem(Lures);
         loop.AddSystem(new EvolutionSystem(_db));
+        loop.AddSystem(new Farm.Sim.Economy.SeasonalEconomySystem(_db));
     }
 
     private sealed class Adapter(LogisticsEngine eng, SimPhase phase) : ISimSystem

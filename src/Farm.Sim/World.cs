@@ -32,6 +32,8 @@ public static class LedgerKinds
     /// <summary>A creature became eligible for its next stage (listed on the Morning Ledger's Season Turned card).</summary>
     public const string EvolutionReady = "evolution_ready";
     public const string Evolved = "evolved";
+    /// <summary>One per season turn: the pre-rendered Morning Ledger Season Turned card (Message is the card text).</summary>
+    public const string SeasonTurned = "season_turned";
 }
 
 /// <summary>
