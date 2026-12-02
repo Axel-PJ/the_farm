@@ -20,7 +20,7 @@ internal sealed class Offer
 /// Pull-based job board (ADR-003/004): work sources post offers, each idle worker filters by hard eligibility, ranks by
 /// <c>priority × distance</c> (pinned station first) and atomically claims the winner's reservations.
 /// </summary>
-internal static class JobBoard
+internal static partial class JobBoard
 {
     public const int WaterUnits = 5;
     public const int HarvestUnits = 10;
@@ -80,6 +80,7 @@ internal static class JobBoard
             foreach (var o in StationOffers(snap, w, s, carry)) yield return o;
         }
         foreach (var o in RebalanceOffers(snap, w, carry)) yield return o;
+        foreach (var o in SiteOffers(snap, w, carry)) yield return o;
         foreach (var o in CropOffers(snap, w, wx, wy)) yield return o;
         foreach (var o in RefuelOffers(snap, w, carry)) yield return o;
     }
@@ -142,7 +143,7 @@ internal static class JobBoard
             yield return new Offer
             {
                 Job = job, WorkType = "haul", BillPriority = active.Priority, Station = s.Entity.Id,
-                Envs = [JobBoard.EnvAt(snap.World, src.Entity.X, src.Entity.Y), s.Def.Environment],
+                Envs = [JobBoard.EnvAt(snap.World, src.Entity.X, src.Entity.Y), EnvAt(snap.World, s.Entity.X, s.Entity.Y)],
                 Dist = Snapshot.Manhattan(w.Entity.X, w.Entity.Y, src.Entity.X, src.Entity.Y),
                 Wants =
                 [
@@ -166,7 +167,7 @@ internal static class JobBoard
         return new Offer
         {
             Job = job, WorkType = recipe.WorkType, BillPriority = bill.Priority, Station = s.Entity.Id,
-            Envs = [s.Def.Environment],
+            Envs = [EnvAt(snap.World, s.Entity.X, s.Entity.Y)],
             Dist = Snapshot.Manhattan(w.Entity.X, w.Entity.Y, s.Entity.X, s.Entity.Y),
             Wants = [(Keys.Station(s.Entity.Id), 1, Math.Max(1, s.Def.WorkerSlots))],
         };
@@ -256,7 +257,7 @@ internal static class JobBoard
             if (well is not null)
                 yield return new Offer
                 {
-                    WorkType = "tend", Dist = dryD, Envs = [EnvAt(snap.World, t.X, t.Y), well.Def.Environment],
+                    WorkType = "tend", Dist = dryD, Envs = [EnvAt(snap.World, t.X, t.Y), EnvAt(snap.World, well.Entity.X, well.Entity.Y)],
                     Job = new JobState
                     {
                         Kind = JobKind.Tend, WorkType = "tend", Key = $"tend:{t.X},{t.Y}",

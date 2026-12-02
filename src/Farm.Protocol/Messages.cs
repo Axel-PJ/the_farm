@@ -123,6 +123,12 @@ public sealed class Reject : NetMessage
 [Union(25, typeof(AreaWaterIntent))]
 [Union(26, typeof(GatherNodeIntent))]
 [Union(27, typeof(PlantSaplingIntent))]
+[Union(40, typeof(PlaceSiteIntent))]
+[Union(41, typeof(StartSiteIntent))]
+[Union(42, typeof(SiteDeliverIntent))]
+[Union(43, typeof(SiteBuildIntent))]
+[Union(44, typeof(CancelSiteIntent))]
+[Union(45, typeof(RespawnIntent))]
 [MessagePackObject]
 public abstract class Intent { }
 
@@ -130,6 +136,18 @@ public abstract class Intent { }
 [MessagePackObject] public sealed class PlantIntent : Intent { [Key(0)] public int X { get; set; } [Key(1)] public int Y { get; set; } [Key(2)] public string CropId { get; set; } = ""; }
 [MessagePackObject] public sealed class WaterIntent : Intent { [Key(0)] public int X { get; set; } [Key(1)] public int Y { get; set; } }
 /// <summary>Spends 1 compost from the player's inventory to fertilize a tilled tile (atomic: nothing is lost on refusal).</summary>
+/// <summary>Place a blueprint (construction site) of a <c>buildings.json</c> entry at the top-left tile.</summary>
+[MessagePackObject] public sealed class PlaceSiteIntent : Intent { [Key(0)] public string Def { get; set; } = ""; [Key(1)] public int X { get; set; } [Key(2)] public int Y { get; set; } }
+/// <summary>Pay a landmark's charter fee (treasury) and open its site.</summary>
+[MessagePackObject] public sealed class StartSiteIntent : Intent { [Key(0)] public ulong SiteId { get; set; } }
+/// <summary>Hand-deliver every needed material the player carries into the site.</summary>
+[MessagePackObject] public sealed class SiteDeliverIntent : Intent { [Key(0)] public ulong SiteId { get; set; } }
+/// <summary>One hands-on build swing (same work-unit path as workers).</summary>
+[MessagePackObject] public sealed class SiteBuildIntent : Intent { [Key(0)] public ulong SiteId { get; set; } }
+/// <summary>Cancel a site with a 100% refund of delivered materials (and charter fee).</summary>
+[MessagePackObject] public sealed class CancelSiteIntent : Intent { [Key(0)] public ulong SiteId { get; set; } }
+/// <summary>Return to the Farmhouse bed (the respawn point).</summary>
+[MessagePackObject] public sealed class RespawnIntent : Intent { }
 [MessagePackObject] public sealed class ApplyCompostIntent : Intent { [Key(0)] public int X { get; set; } [Key(1)] public int Y { get; set; } }
 /// <summary>Smithy: buys the next tier of a personal tool (<c>hoe</c>, <c>watering_can</c>, <c>axe</c>, <c>pickaxe</c>); bars + gold, atomic.</summary>
 [MessagePackObject] public sealed class UpgradeToolIntent : Intent { [Key(0)] public string Tool { get; set; } = ""; }
@@ -381,6 +399,9 @@ public sealed class StructureSync : NetMessage
     [Key(2)] public List<StockpileSnapshot> Stockpiles { get; set; } = [];
     /// <summary>Resource nodes (trees, rocks, ore) in interest.</summary>
     [Key(3)] public List<ResourceNodeSnapshot> Nodes { get; set; } = [];
+    // M2 Step 3 (high key numbers keep parallel schema work from colliding).
+    [Key(10)] public List<SiteSnapshot> Sites { get; set; } = [];
+    [Key(11)] public List<BedSnapshot> Beds { get; set; } = [];
 }
 
 [MessagePackObject]
@@ -393,6 +414,31 @@ public sealed class ResourceNodeSnapshot
     [Key(4)] public int Hp { get; set; }
     /// <summary>False while the node is depleted or a sapling is still growing.</summary>
     [Key(5)] public bool Ready { get; set; } = true;
+}
+
+[MessagePackObject]
+public sealed class SiteSnapshot
+{
+    [Key(0)] public ulong Id { get; set; }
+    [Key(1)] public string Def { get; set; } = "";
+    [Key(2)] public int X { get; set; }
+    [Key(3)] public int Y { get; set; }
+    [Key(4)] public int W { get; set; }
+    [Key(5)] public int H { get; set; }
+    /// <summary>False for an unpaid landmark ruin.</summary>
+    [Key(6)] public bool Started { get; set; }
+    /// <summary>Materials still missing (item, amount).</summary>
+    [Key(7)] public List<ItemCount> Missing { get; set; } = [];
+    [Key(8)] public int ProgressPercent { get; set; }
+    [Key(9)] public long CharterFee { get; set; }
+}
+
+[MessagePackObject]
+public sealed class BedSnapshot
+{
+    [Key(0)] public ulong Id { get; set; }
+    [Key(1)] public int X { get; set; }
+    [Key(2)] public int Y { get; set; }
 }
 
 [MessagePackObject]

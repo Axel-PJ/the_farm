@@ -23,10 +23,11 @@ public static class ContentLoader
     public const string ConfigFile = "config.json";
     public const string ToolsFile = "tools.json";
     public const string ResourceNodesFile = "resource_nodes.json";
+    public const string BuildingsFile = "buildings.json";
 
     /// <summary>All known files in canonical (hash) order.</summary>
     public static readonly IReadOnlyList<string> KnownFiles =
-        [ItemsFile, CropsFile, WorkstationsFile, RecipesFile, SpeciesFile, HabitatsFile, LureRulesFile, ContractsFile, MerchantFile, ConfigFile, ToolsFile, ResourceNodesFile];
+        [ItemsFile, CropsFile, WorkstationsFile, RecipesFile, SpeciesFile, HabitatsFile, LureRulesFile, ContractsFile, MerchantFile, ConfigFile, ToolsFile, ResourceNodesFile, BuildingsFile];
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -66,6 +67,7 @@ public static class ContentLoader
         var contracts = ReadList<ContractDef>(sources, ContractsFile, errors, warnings, strict);
         var tools = ReadList<ToolDef>(sources, ToolsFile, errors, warnings, strict);
         var nodes = ReadList<ResourceNodeDef>(sources, ResourceNodesFile, errors, warnings, strict);
+        var buildings = ReadList<BuildingDef>(sources, BuildingsFile, errors, warnings, strict);
         var merchant = ReadObject<MerchantDef>(sources, MerchantFile, errors, warnings, strict) ?? new MerchantDef();
 
         var config = ReadObject<ConfigDef>(sources, ConfigFile, errors, warnings, strict) ?? new ConfigDef();
@@ -82,6 +84,7 @@ public static class ContentLoader
             Contracts = Index(contracts, c => c.Id, ContractsFile, errors),
             Tools = Index(tools, t => t.Id, ToolsFile, errors),
             ResourceNodes = Index(nodes, n => n.Id, ResourceNodesFile, errors),
+            Buildings = Index(buildings, b => b.Id, BuildingsFile, errors),
             Merchant = merchant,
             Config = config,
             Hash = ComputeHash(sources),

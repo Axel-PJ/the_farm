@@ -1,0 +1,31 @@
+using System.Reflection;
+using Farm.Protocol;
+using MessagePack;
+using Xunit;
+
+namespace Farm.Sim.Tests;
+
+/// <summary>Guards wire-ID collisions between parallel feature branches (e.g. tool intents vs construction intents).</summary>
+public sealed class ProtocolUnionTests
+{
+    [Theory]
+    [InlineData(typeof(NetMessage))]
+    [InlineData(typeof(Intent))]
+    public void UnionKeysAndTypes_AreUnique(Type baseType)
+    {
+        var attrs = baseType.GetCustomAttributes<UnionAttribute>().ToList();
+        Assert.NotEmpty(attrs);
+        Assert.Equal(attrs.Count, attrs.Select(a => a.Key).Distinct().Count());
+        Assert.Equal(attrs.Count, attrs.Select(a => a.SubType).Distinct().Count());
+    }
+
+    [Fact]
+    public void ConstructionIntents_DoNotReuseToolIntentKeys()
+    {
+        var keys = typeof(Intent).GetCustomAttributes<UnionAttribute>().ToDictionary(a => a.SubType.Name, a => a.Key);
+        Assert.Equal(26, keys["GatherNodeIntent"]);
+        Assert.Equal(27, keys["PlantSaplingIntent"]);
+        foreach (var n in new[] { "PlaceSiteIntent", "StartSiteIntent", "SiteDeliverIntent", "SiteBuildIntent", "CancelSiteIntent", "RespawnIntent" })
+            Assert.True(keys[n] >= 40, n);
+    }
+}

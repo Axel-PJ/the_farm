@@ -121,6 +121,7 @@ public sealed partial class GameServer : IDisposable
         Tick++;
         _tickCache.Clear();
         _structCache = null;
+        ResetConstructionCache();
         _economyCache = null;
         foreach (var s in _sessions.Values) s.CommandsThisTick = 0;
         _transport.Poll();
@@ -456,6 +457,7 @@ public sealed partial class GameServer : IDisposable
         {
             case SleepIntent sl:
                 if (sl.Sleeping && world.Clock.Band != TimeBand.Night) { Fail("You can only sleep at night."); return; }
+                if (sl.Sleeping && !TryBedSleep(s, out var noBed)) { Fail(noBed); return; }
                 s.Sleeping = sl.Sleeping;
                 Ack(s, msg.ClientSeq, CommandStatus.Ok);
                 return;
@@ -500,6 +502,12 @@ public sealed partial class GameServer : IDisposable
             case AddBillIntent t: AddBill(s, msg, t); return;
             case BillControlIntent t: ControlBill(s, msg, t); return;
             case SetStockpilePriorityIntent t: SetStockpilePriority(s, msg, t); return;
+            case PlaceSiteIntent t: PlaceSite(s, msg, t); return;
+            case StartSiteIntent t: StartSite(s, msg, t); return;
+            case SiteDeliverIntent t: DeliverToSite(s, msg, t); return;
+            case SiteBuildIntent t: BuildSite(s, msg, t); return;
+            case CancelSiteIntent t: CancelSite(s, msg, t); return;
+            case RespawnIntent: Respawn(s, msg); return;
             default: Fail("Unknown command.", CommandStatus.Invalid); return;
         }
     }
@@ -750,8 +758,10 @@ public sealed partial class GameServer : IDisposable
     private void SendStructures(Session s, HashSet<ChunkCoord> interest)
     {
         var (stations, stockpiles) = Structures();
+        var (sites, beds) = ConstructionSnapshots(interest);
         var msg = new StructureSync
         {
+            Sites = sites, Beds = beds,
             Stations = stations.Where(x => interest.Contains(x.C)).Select(x => x.S).ToList(),
             Stockpiles = stockpiles.Where(x => interest.Contains(x.C)).Select(x => x.S).ToList(),
             Nodes = NodeSnapshots(interest),

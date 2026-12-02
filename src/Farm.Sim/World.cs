@@ -43,6 +43,10 @@ public sealed class World
     public World(int daysPerSeason = WorldClock.DefaultDaysPerSeason) => Clock = new WorldClock(daysPerSeason);
 
     public WorldClock Clock { get; }
+
+    /// <summary>Raised when a landmark is finished and its NPC settles in (tech flags are already flipped).</summary>
+    public event Action<Construction.NpcSettled>? NpcSettled;
+    internal void RaiseNpcSettled(Construction.NpcSettled e) => NpcSettled?.Invoke(e);
     public EntityIdAllocator Ids { get; } = new();
     public long Treasury { get; set; }
     public SortedSet<string> Tech { get; } = new(StringComparer.Ordinal);

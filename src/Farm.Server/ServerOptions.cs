@@ -36,6 +36,10 @@ public sealed record ServerOptions
     public int MaxStations { get; init; } = 64;
     public int MaxStockpiles { get; init; } = 64;
     public int MaxWorkers { get; init; } = 16;
+    /// <summary>Open construction sites allowed at once (build jobs must not starve the board, ADR-006).</summary>
+    public int MaxSites { get; init; } = 8;
+    /// <summary>Work units one hands-on build swing adds to a site.</summary>
+    public double HandBuildUnits { get; init; } = 5;
     public int MaxBillsPerStation { get; init; } = 8;
     /// <summary>Largest stockpile zone edge, tiles.</summary>
     public int MaxStockpileEdge { get; init; } = 8;

@@ -26,5 +26,9 @@ internal static class Keys
     public static string Room(EntityId id) => $"room:{id}";
     public static string In(EntityId station, string item) => $"in:{station}:{item}";
     public static string InTotal(EntityId station) => $"in:{station}";
+    /// <summary>Inbound materials claimed for a construction site (one key per item).</summary>
+    public static string Site(EntityId site, string item) => $"site:{site}:{item}";
+    /// <summary>Concurrent builders on a construction site.</summary>
+    public static string Build(EntityId site) => $"build:{site}";
     public static string Worker(EntityId id) => $"worker:{id}";
 }

@@ -24,6 +24,11 @@ public enum ContractStatus { Active, Completed, Expired }
 public static class Tech
 {
     public const string TownLedger = "town_ledger";
+    // M2 landmark unlocks (flipped by Construction when the landmark site completes).
+    public const string MarketBuilt = "market_built";
+    public const string SmithyBuilt = "smithy_built";
+    public const string BotanicalBuilt = "botanical_built";
+    public const string FarmhouseRestored = "farmhouse_restored";
 }
 
 /// <summary>

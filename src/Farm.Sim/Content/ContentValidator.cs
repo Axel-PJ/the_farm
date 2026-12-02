@@ -29,6 +29,7 @@ internal static partial class ContentValidator
         foreach (var h in db.Habitats.Values) ValidateHabitat(h, errors);
         foreach (var l in db.LureRules.Values) ValidateLure(db, l, errors);
         foreach (var c in db.Contracts.Values) ValidateContract(db, c, errors);
+        foreach (var b in db.Buildings.Values) ValidateBuilding(db, b, errors);
         ValidateMerchant(db, errors);
         ValidateTools(db, errors);
         if (db.Config.DaysPerSeason < 1)
@@ -82,11 +83,53 @@ internal static partial class ContentValidator
         if (s.WorkerSlots < 0) e.Add(new(f, p, "worker_slots must be >= 0."));
         if (s.InputBuffer < 0 || s.OutputBuffer < 0) e.Add(new(f, p, "buffers must be >= 0."));
         Enum(f, $"{p}.environment", s.Environment, Environments, e);
+        foreach (var env in s.Environments) Enum(f, $"{p}.environments", env, Environments, e);
+        if (s.Environments.Count > 0 && !s.Environments.Contains(s.Environment))
+            e.Add(new(f, $"{p}.environments", "must include the primary 'environment'."));
+        if (s.Environments.Distinct().Count() != s.Environments.Count) e.Add(new(f, $"{p}.environments", "duplicate environment."));
         if (s.Power is { } pw) ValidatePower(db, f, $"{p}.power", pw, requireItem: false, e);
         foreach (var rid in s.Recipes)
         {
             if (!db.Recipes.TryGetValue(rid, out var r)) Ref(f, $"{p}.recipes", "recipe", rid, db.Recipes, e);
             else if (r.Station != s.Id) e.Add(new(f, $"{p}.recipes", $"recipe '{rid}' belongs to station '{r.Station}', not '{s.Id}'."));
+        }
+    }
+
+    private static readonly HashSet<string> BuildingKinds = ["building", "landmark"];
+    private static readonly HashSet<string> SpawnKinds = ["stockpile", "bed"];
+
+    private static void ValidateBuilding(ContentDatabase db, BuildingDef b, List<ContentIssue> e)
+    {
+        var f = ContentLoader.BuildingsFile; var p = b.Id;
+        CheckId(f, b.Id, e);
+        Enum(f, $"{p}.kind", b.Kind, BuildingKinds, e);
+        CheckSize(f, p, b.Footprint, e);
+        if (b.Interior.Length != 0)
+        {
+            if (b.Interior.Length != 4 || b.Interior[2] < 1 || b.Interior[3] < 1 || b.Interior[0] < 0 || b.Interior[1] < 0)
+                e.Add(new(f, $"{p}.interior", "must be [x, y, w, h] with w,h >= 1 and x,y >= 0."));
+            else if (b.Footprint.Length == 2 && (b.Interior[0] + b.Interior[2] > b.Footprint[0] || b.Interior[1] + b.Interior[3] > b.Footprint[1]))
+                e.Add(new(f, $"{p}.interior", "must lie inside the footprint."));
+        }
+        if (b.Materials.Count == 0) e.Add(new(f, $"{p}.materials", "needs at least one material."));
+        foreach (var (item, n) in b.Materials)
+        {
+            Ref(f, $"{p}.materials", "item", item, db.Items, e);
+            if (n < 1) e.Add(new(f, $"{p}.materials.{item}", "amount must be >= 1."));
+        }
+        if (b.BuildWorkUnits < 1) e.Add(new(f, p, "build_work_units must be >= 1."));
+        if (b.CharterFee < 0) e.Add(new(f, p, "charter_fee must be >= 0."));
+        if (b.CharterFee > 0 && !b.IsLandmark) e.Add(new(f, p, "charter_fee only applies to landmarks."));
+        if (b.Npc is not null && !b.IsLandmark) e.Add(new(f, p, "npc only applies to landmarks."));
+        if (b.IsLandmark && b.Npc is null) e.Add(new(f, p, "landmarks must name the npc they settle."));
+        foreach (var t in b.GrantsTech) CheckId(f, t, e, $"{p}.grants_tech");
+        if (b.Unlock is not null) CheckId(f, b.Unlock, e, $"{p}.unlock");
+        foreach (var s in b.Spawns)
+        {
+            Enum(f, $"{p}.spawns.kind", s.Kind, SpawnKinds, e);
+            if (s.W < 1 || s.H < 1) e.Add(new(f, $"{p}.spawns", "w and h must be >= 1."));
+            if (b.Footprint.Length == 2 && (s.X < 0 || s.Y < 0 || s.X + s.W > b.Footprint[0] || s.Y + s.H > b.Footprint[1]))
+                e.Add(new(f, $"{p}.spawns", "spawn must lie inside the footprint."));
         }
     }
 

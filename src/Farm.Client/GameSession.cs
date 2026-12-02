@@ -57,6 +57,7 @@ public sealed class GameSession : IDisposable
         SaveStore? store = savePath is null ? null : new SaveStore(savePath);
         var world = store is { Exists: true } ? store.Load(db.Config.DaysPerSeason).World : new World(db.Config.DaysPerSeason);
         Farm.Sim.WorldGen.ResourceNodeSeeder.Seed(world, db); // no-op once any node exists
+        if (store is not { Exists: true }) Farm.Sim.Construction.WorldSeeder.Seed(world, db);
         var items = new List<ItemStack> { new("wheat_seed", 12), new("sunberry_seed", 12), new("mana_bloom_seed", 12) };
         if (dev) items.AddRange([new("wheat", 20), new("sunberry", 20), new("mana_bloom", 20), new("flour", 5), new("sunberry_jam", 5), new("mana_fuel", 10)]);
         var host = new SoloHost(world, db, secret, name, new ServerOptions { MaxPlayers = 1, StartingItems = items, StartingTreasury = 500 });
