@@ -12,4 +12,7 @@ public interface IServerTransport : IDisposable
     /// <summary>Pump network events; call once per tick.</summary>
     void Poll(int timeoutMs = 0);
     void Send(PeerId peer, byte[] payload, bool reliable);
+
+    /// <summary>Drop a misbehaving peer (e.g. after a malformed packet).</summary>
+    void Disconnect(PeerId peer);
 }

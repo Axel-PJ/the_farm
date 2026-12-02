@@ -20,7 +20,13 @@ transport.PeerConnected += p => Console.WriteLine($"peer {p.Value} connected");
 transport.PeerDisconnected += p => Console.WriteLine($"peer {p.Value} disconnected");
 transport.PacketReceived += (p, data, reliable) =>
 {
-    var hello = Hello.Deserialize(data);
+    // Peers are untrusted: a malformed packet must never take the server down. Log, drop the peer.
+    if (!Hello.TryDeserialize(data, out var hello) || hello is null)
+    {
+        Console.WriteLine($"malformed packet from {p.Value} ({data.Length} bytes); dropping peer");
+        transport.Disconnect(p);
+        return;
+    }
     Console.WriteLine($"hello from {p.Value}: proto={hello.ProtocolVersion} name={hello.DisplayName} reliable={reliable}");
     transport.Send(p, hello.Serialize(), reliable: true);
 };

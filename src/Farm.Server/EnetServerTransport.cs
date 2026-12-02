@@ -70,6 +70,14 @@ public sealed unsafe class EnetServerTransport : IServerTransport
         }
     }
 
+    public void Disconnect(PeerId peer)
+    {
+        if (!_peers.TryGetValue(peer.Value, out var p)) return;
+        enet_peer_disconnect_now((ENetPeer*)p, 0);
+        _peers.Remove(peer.Value);
+        PeerDisconnected?.Invoke(peer);
+    }
+
     public void Dispose()
     {
         if (_host == null) return;
