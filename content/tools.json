@@ -1,0 +1,34 @@
+[
+  {
+    "id": "hoe", "name": "Hoe",
+    "tiers": [
+      { "id": "wood", "shape": "single", "use_speed": 1.0, "power": 1 },
+      { "id": "copper", "shape": "line3", "use_speed": 1.15, "power": 1, "upgrade": { "items": [{ "item": "copper_bar", "n": 5 }], "gold": 100 } },
+      { "id": "iron", "shape": "square3", "use_speed": 1.3, "power": 1, "upgrade": { "items": [{ "item": "iron_bar", "n": 5 }], "gold": 250 } }
+    ]
+  },
+  {
+    "id": "watering_can", "name": "Watering Can",
+    "tiers": [
+      { "id": "wood", "shape": "single", "use_speed": 1.0, "power": 1 },
+      { "id": "copper", "shape": "line3", "use_speed": 1.15, "power": 1, "upgrade": { "items": [{ "item": "copper_bar", "n": 5 }], "gold": 100 } },
+      { "id": "iron", "shape": "square3", "use_speed": 1.3, "power": 1, "upgrade": { "items": [{ "item": "iron_bar", "n": 5 }], "gold": 250 } }
+    ]
+  },
+  {
+    "id": "axe", "name": "Axe",
+    "tiers": [
+      { "id": "wood", "shape": "single", "use_speed": 1.0, "power": 1 },
+      { "id": "copper", "shape": "single", "use_speed": 1.15, "power": 2, "upgrade": { "items": [{ "item": "copper_bar", "n": 5 }], "gold": 100 } },
+      { "id": "iron", "shape": "single", "use_speed": 1.3, "power": 3, "upgrade": { "items": [{ "item": "iron_bar", "n": 5 }], "gold": 250 } }
+    ]
+  },
+  {
+    "id": "pickaxe", "name": "Pickaxe",
+    "tiers": [
+      { "id": "wood", "shape": "single", "use_speed": 1.0, "power": 1 },
+      { "id": "copper", "shape": "single", "use_speed": 1.15, "power": 2, "upgrade": { "items": [{ "item": "copper_bar", "n": 5 }], "gold": 100 } },
+      { "id": "iron", "shape": "single", "use_speed": 1.3, "power": 3, "upgrade": { "items": [{ "item": "iron_bar", "n": 5 }], "gold": 250 } }
+    ]
+  }
+]

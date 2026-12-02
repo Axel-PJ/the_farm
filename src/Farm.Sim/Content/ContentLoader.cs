@@ -21,10 +21,12 @@ public static class ContentLoader
     public const string ContractsFile = "contracts.json";
     public const string MerchantFile = "merchant.json";
     public const string ConfigFile = "config.json";
+    public const string ToolsFile = "tools.json";
+    public const string ResourceNodesFile = "resource_nodes.json";
 
     /// <summary>All known files in canonical (hash) order.</summary>
     public static readonly IReadOnlyList<string> KnownFiles =
-        [ItemsFile, CropsFile, WorkstationsFile, RecipesFile, SpeciesFile, HabitatsFile, LureRulesFile, ContractsFile, MerchantFile, ConfigFile];
+        [ItemsFile, CropsFile, WorkstationsFile, RecipesFile, SpeciesFile, HabitatsFile, LureRulesFile, ContractsFile, MerchantFile, ConfigFile, ToolsFile, ResourceNodesFile];
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -62,6 +64,8 @@ public static class ContentLoader
         var habitats = ReadList<HabitatDef>(sources, HabitatsFile, errors, warnings, strict);
         var lures = ReadList<LureRuleDef>(sources, LureRulesFile, errors, warnings, strict);
         var contracts = ReadList<ContractDef>(sources, ContractsFile, errors, warnings, strict);
+        var tools = ReadList<ToolDef>(sources, ToolsFile, errors, warnings, strict);
+        var nodes = ReadList<ResourceNodeDef>(sources, ResourceNodesFile, errors, warnings, strict);
         var merchant = ReadObject<MerchantDef>(sources, MerchantFile, errors, warnings, strict) ?? new MerchantDef();
 
         var config = ReadObject<ConfigDef>(sources, ConfigFile, errors, warnings, strict) ?? new ConfigDef();
@@ -76,6 +80,8 @@ public static class ContentLoader
             Habitats = Index(habitats, h => h.Id, HabitatsFile, errors),
             LureRules = Index(lures, l => l.Id, LureRulesFile, errors),
             Contracts = Index(contracts, c => c.Id, ContractsFile, errors),
+            Tools = Index(tools, t => t.Id, ToolsFile, errors),
+            ResourceNodes = Index(nodes, n => n.Id, ResourceNodesFile, errors),
             Merchant = merchant,
             Config = config,
             Hash = ComputeHash(sources),

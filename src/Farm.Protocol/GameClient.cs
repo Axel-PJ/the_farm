@@ -46,6 +46,10 @@ public sealed class GameClient : IDisposable
     public IReadOnlyList<WorkerSnapshot> Workers { get; private set; } = [];
     public IReadOnlyList<StationSnapshot> Stations { get; private set; } = [];
     public IReadOnlyList<StockpileSnapshot> Stockpiles { get; private set; } = [];
+    /// <summary>Resource nodes (trees, rocks, ore) in interest.</summary>
+    public IReadOnlyList<ResourceNodeSnapshot> ResourceNodes { get; private set; } = [];
+    /// <summary>This player's current tier id per tool (<c>hoe</c> -> <c>copper</c>); a tool missing here is still on its starter tier.</summary>
+    public Dictionary<string, string> ToolTiers { get; } = [];
     /// <summary>World clock from the latest snapshot (day 1+, tick of day 0..23,999); defaults to Day 1 06:00 until the first snapshot.</summary>
     public int ClockDay { get; private set; } = 1;
     public int ClockTickOfDay { get; private set; } = 6000;
@@ -146,6 +150,7 @@ public sealed class GameClient : IDisposable
                 _lastStructureTick = ss.Tick;
                 Stations = ss.Stations;
                 Stockpiles = ss.Stockpiles;
+                ResourceNodes = ss.Nodes ?? [];
                 break;
             case TimeStatus ts:
                 TimeSkipping = ts.Skipping; SleepingPlayers = ts.Sleeping; OnlinePlayers = ts.Online; WorldDay = ts.Day; WorldTickOfDay = ts.TickOfDay; WorldSeason = Math.Clamp(ts.Season, 0, 3); WorldYear = Math.Max(1, ts.Year);
@@ -165,6 +170,11 @@ public sealed class GameClient : IDisposable
                 Treasury = inv.Treasury;
                 Inventory.Clear();
                 for (var i = 0; i < inv.Items.Count; i++) Inventory[inv.Items[i]] = inv.Counts[i];
+                if (inv.ToolIds is not null && inv.ToolTiers is not null && inv.ToolIds.Count == inv.ToolTiers.Count)
+                {
+                    ToolTiers.Clear();
+                    for (var i = 0; i < inv.ToolIds.Count; i++) ToolTiers[inv.ToolIds[i]] = inv.ToolTiers[i];
+                }
                 break;
         }
     }

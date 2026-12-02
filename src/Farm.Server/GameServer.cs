@@ -9,6 +9,7 @@ using Farm.Sim.Farming;
 using Farm.Sim.Logistics;
 using Farm.Sim.Time;
 using Farm.Sim.Stations;
+using Farm.Sim.Tools;
 
 namespace Farm.Server;
 
@@ -477,6 +478,12 @@ public sealed partial class GameServer : IDisposable
                     if (r.Yield is { } y) s.Inventory.Add(_db, y.ItemId, y.Count);
                 });
                 return;
+            case UpgradeToolIntent t: UpgradeTool(s, msg, t); return;
+            case AreaTillIntent t: AreaCommand(s, msg, t.Xs, t.Ys, tiles => AreaFarming.Till(world, _farming, _db, p, tiles, _opt.InteractRange), false); return;
+            case AreaPlantIntent t: AreaCommand(s, msg, t.Xs, t.Ys, tiles => AreaFarming.Plant(world, _farming, _db, p, s.Inventory, t.CropId ?? "", tiles, _opt.InteractRange), true); return;
+            case AreaWaterIntent t: AreaCommand(s, msg, t.Xs, t.Ys, tiles => AreaFarming.Water(world, _farming, _db, p, tiles, _opt.InteractRange), false); return;
+            case GatherNodeIntent t: Gather(s, msg, t); return;
+            case PlantSaplingIntent t: PlantSapling(s, msg, t); return;
             case StationLoadIntent t: Station(s, msg, t.StationId, (st, inv) => _stations.LoadInput(st, inv, t.Item ?? "", t.N)); return;
             case StationStartIntent t: Station(s, msg, t.StationId, (st, _) => _stations.StartRecipe(st, t.Recipe ?? ""), persist: false); return;
             case StationCollectIntent t: Station(s, msg, t.StationId, (st, inv) => _stations.CollectOutput(st, inv)); return;
@@ -620,6 +627,7 @@ public sealed partial class GameServer : IDisposable
         var m = new InventorySync();
         m.Treasury = World.Treasury;
         foreach (var g in s.Inventory.Stacks.GroupBy(x => x.Item)) { m.Items.Add(g.Key); m.Counts.Add(g.Sum(x => x.N)); }
+        FillToolTiers(s, m);
         _transport.Send(s.Peer, m.Serialize(), reliable: true);
     }
 
@@ -746,6 +754,7 @@ public sealed partial class GameServer : IDisposable
         {
             Stations = stations.Where(x => interest.Contains(x.C)).Select(x => x.S).ToList(),
             Stockpiles = stockpiles.Where(x => interest.Contains(x.C)).Select(x => x.S).ToList(),
+            Nodes = NodeSnapshots(interest),
         };
         var bytes = msg.Serialize(); // Tick is 0 here: it must not make every comparison differ
         if (s.LastStructures is not null && bytes.AsSpan().SequenceEqual(s.LastStructures)) return;

@@ -117,6 +117,12 @@ public sealed class Reject : NetMessage
 [Union(19, typeof(BillControlIntent))]
 [Union(20, typeof(SetStockpilePriorityIntent))]
 [Union(21, typeof(ApplyCompostIntent))]
+[Union(22, typeof(UpgradeToolIntent))]
+[Union(23, typeof(AreaTillIntent))]
+[Union(24, typeof(AreaPlantIntent))]
+[Union(25, typeof(AreaWaterIntent))]
+[Union(26, typeof(GatherNodeIntent))]
+[Union(27, typeof(PlantSaplingIntent))]
 [MessagePackObject]
 public abstract class Intent { }
 
@@ -125,6 +131,16 @@ public abstract class Intent { }
 [MessagePackObject] public sealed class WaterIntent : Intent { [Key(0)] public int X { get; set; } [Key(1)] public int Y { get; set; } }
 /// <summary>Spends 1 compost from the player's inventory to fertilize a tilled tile (atomic: nothing is lost on refusal).</summary>
 [MessagePackObject] public sealed class ApplyCompostIntent : Intent { [Key(0)] public int X { get; set; } [Key(1)] public int Y { get; set; } }
+/// <summary>Smithy: buys the next tier of a personal tool (<c>hoe</c>, <c>watering_can</c>, <c>axe</c>, <c>pickaxe</c>); bars + gold, atomic.</summary>
+[MessagePackObject] public sealed class UpgradeToolIntent : Intent { [Key(0)] public string Tool { get; set; } = ""; }
+/// <summary>Area tools: the final tile list (parallel <see cref="Xs"/>/<see cref="Ys"/>) after any hold-to-charge. All tiles succeed or none do.</summary>
+[MessagePackObject] public sealed class AreaTillIntent : Intent { [Key(0)] public List<int> Xs { get; set; } = []; [Key(1)] public List<int> Ys { get; set; } = []; }
+[MessagePackObject] public sealed class AreaPlantIntent : Intent { [Key(0)] public List<int> Xs { get; set; } = []; [Key(1)] public List<int> Ys { get; set; } = []; [Key(2)] public string CropId { get; set; } = ""; }
+[MessagePackObject] public sealed class AreaWaterIntent : Intent { [Key(0)] public List<int> Xs { get; set; } = []; [Key(1)] public List<int> Ys { get; set; } = []; }
+/// <summary>One axe/pickaxe use on a resource node (chop / mine).</summary>
+[MessagePackObject] public sealed class GatherNodeIntent : Intent { [Key(0)] public ulong NodeId { get; set; } }
+/// <summary>Plants a sapling (spends 1 <c>sapling</c>) so a tree grows back at the tile.</summary>
+[MessagePackObject] public sealed class PlantSaplingIntent : Intent { [Key(0)] public int X { get; set; } [Key(1)] public int Y { get; set; } }
 [MessagePackObject] public sealed class HarvestIntent : Intent { [Key(0)] public int X { get; set; } [Key(1)] public int Y { get; set; } }
 
 /// <summary>Moves items from the player's inventory into a workstation's input buffer.</summary>
@@ -363,6 +379,20 @@ public sealed class StructureSync : NetMessage
     [Key(0)] public long Tick { get; set; }
     [Key(1)] public List<StationSnapshot> Stations { get; set; } = [];
     [Key(2)] public List<StockpileSnapshot> Stockpiles { get; set; } = [];
+    /// <summary>Resource nodes (trees, rocks, ore) in interest.</summary>
+    [Key(3)] public List<ResourceNodeSnapshot> Nodes { get; set; } = [];
+}
+
+[MessagePackObject]
+public sealed class ResourceNodeSnapshot
+{
+    [Key(0)] public ulong Id { get; set; }
+    [Key(1)] public string Def { get; set; } = "";
+    [Key(2)] public int X { get; set; }
+    [Key(3)] public int Y { get; set; }
+    [Key(4)] public int Hp { get; set; }
+    /// <summary>False while the node is depleted or a sapling is still growing.</summary>
+    [Key(5)] public bool Ready { get; set; } = true;
 }
 
 [MessagePackObject]
@@ -372,6 +402,9 @@ public sealed class InventorySync : NetMessage
     [Key(1)] public List<int> Counts { get; set; } = [];
     /// <summary>Shared town treasury (coins).</summary>
     [Key(2)] public long Treasury { get; set; }
+    /// <summary>The receiving player's tool tiers (parallel lists: tool id, current tier id).</summary>
+    [Key(3)] public List<string> ToolIds { get; set; } = [];
+    [Key(4)] public List<string> ToolTiers { get; set; } = [];
 }
 
 // ---------------------------------------------------------------- time (S→C)

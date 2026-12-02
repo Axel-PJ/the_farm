@@ -43,6 +43,7 @@ public sealed class ServerHost : IDisposable
             Log(_store is null ? "no save_path: world is not persisted" : $"new world at {config.SavePath}");
         }
 
+        Farm.Sim.WorldGen.ResourceNodeSeeder.Seed(World, db); // new worlds, and saves from before M2 Step 4 (no-op once any node exists)
         Farming = new FarmingSystem(db);
         Loop = new TickLoop(World, config.TickRate);
         Loop.AddSystem(Farming);
