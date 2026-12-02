@@ -111,7 +111,7 @@ Built on what's already in the client: a global `CanvasModulate` tint plus `Poin
 2. ~~Pixel-art UI vs hi-res UI~~ **LOCKED (director, 2026-12-02): pixel-art UI everywhere.** A hi-res font fallback is allowed only if Ledger tables fail readability in playtest.
 3. ~~Night darkness~~ **LOCKED (director, 2026-12-02): in-between.** The night floor is ~25%, so lanterns make an area clearly nicer and more readable. Nights are purely visual, with no gameplay penalty, and the HUD and worker bubbles are never tinted.
 4. ~~Strict mana-cyan reservation~~ **APPROVED for now (director, 2026-12-02)** after reviewing `palette-v0.1.png`. Palette v0.1 and the cyan-only-for-mana rule stand; revisit after the first in-engine pass.
-5. **Luna-Weaver aura colour:** moonlight silver-lavender (recommended, keeps the amber/cyan meanings clean) vs a pale-gold "moon".
+5. ~~Luna-Weaver aura colour~~ **LOCKED (director, 2026-12-02): moonlight silver-lavender** (`#d6dcf5`, cosmetic only).
 6. **Bonsai Treant presentation:** a free-walking small Treant (recommended) vs one that carries/sits in a tiny pot when idle (cuter, but adds a prop to every frame).
 7. **Outline style:** selective dark outline (recommended, readable at night) vs no outlines (softer, painterly, riskier at night).
 
