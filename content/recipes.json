@@ -1,10 +1,38 @@
 [
+  // M1 recipes (from existing content)
   { "id": "flour_from_wheat", "station": "mill", "work_type": "mill",
-    "inputs": [{ "item": "wheat", "n": 2 }], "outputs": [{ "item": "flour", "n": 1 }], "work_units": 40 },
+    "inputs": [{ "item": "wheat", "n": 2 }], "outputs": [{ "item": "flour", "n": 1 }], "work_units": 40, "hands_on_only": false },
   { "id": "jam_from_sunberry", "station": "press", "work_type": "press",
-    "inputs": [{ "item": "sunberry", "n": 2 }], "outputs": [{ "item": "sunberry_jam", "n": 1 }], "work_units": 60 },
+    "inputs": [{ "item": "sunberry", "n": 2 }], "outputs": [{ "item": "sunberry_jam", "n": 1 }], "work_units": 60, "hands_on_only": false },
   { "id": "tart_from_flour_jam", "station": "hearth", "work_type": "cook",
-    "inputs": [{ "item": "flour", "n": 1 }, { "item": "sunberry_jam", "n": 1 }], "outputs": [{ "item": "sunberry_tart", "n": 1 }], "work_units": 80 },
+    "inputs": [{ "item": "flour", "n": 1 }, { "item": "sunberry_jam", "n": 1 }], "outputs": [{ "item": "sunberry_tart", "n": 1 }], "work_units": 80, "hands_on_only": false },
   { "id": "fuel_from_mana_bloom", "station": "infuser", "work_type": "infuse",
-    "inputs": [{ "item": "mana_bloom", "n": 2 }], "outputs": [{ "item": "mana_fuel", "n": 2 }], "work_units": 60 }
+    "inputs": [{ "item": "mana_bloom", "n": 2 }], "outputs": [{ "item": "mana_fuel", "n": 2 }], "work_units": 60, "hands_on_only": false },
+  // M2 recipes (from docs/design/M2-content-and-materials.md §3)
+  { "id": "smelt_copper_bar", "station": "smelter", "work_type": "smelt",
+    "inputs": [{ "item": "copper_ore", "n": 3 }, { "item": "wood", "n": 1 }], "outputs": [{ "item": "copper_bar", "n": 1 }], "work_units": 60, "hands_on_only": false },
+  { "id": "smelt_iron_bar", "station": "smelter", "work_type": "smelt",
+    "inputs": [{ "item": "iron_ore", "n": 3 }, { "item": "wood", "n": 1 }], "outputs": [{ "item": "iron_bar", "n": 1 }], "work_units": 80, "hands_on_only": false },
+  { "id": "brew_clover_tea", "station": "brewer", "work_type": "brew",
+    "inputs": [{ "item": "clover_herb", "n": 2 }, { "item": "water", "n": 1 }], "outputs": [{ "item": "clover_tea", "n": 1 }], "work_units": 50, "hands_on_only": false },
+  { "id": "brew_frost_tea", "station": "brewer", "work_type": "brew",
+    "inputs": [{ "item": "frost_mint", "n": 2 }, { "item": "sunberry_jam", "n": 1 }], "outputs": [{ "item": "frost_mint_tea", "n": 1 }], "work_units": 70, "hands_on_only": false },
+  { "id": "weave_glow_cloth", "station": "loom", "work_type": "weave",
+    "inputs": [{ "item": "mana_bloom", "n": 2 }, { "item": "clover_herb", "n": 1 }], "outputs": [{ "item": "glow_cloth", "n": 1 }], "work_units": 90, "hands_on_only": false },
+  // M2 Treat Recipes (hands_on_only: true)
+  { "id": "treat_rich_mulch", "station": "mill", "work_type": "mill",
+    "inputs": [{ "item": "compost", "n": 2 }, { "item": "flour", "n": 1 }], "outputs": [{ "item": "rich_mulch", "n": 1 }], "work_units": 60, "hands_on_only": true },
+  { "id": "treat_heartwood_mulch", "station": "mill", "work_type": "mill",
+    "inputs": [{ "item": "compost", "n": 4 }, { "item": "flour", "n": 2 }, { "item": "amber_pumpkin", "n": 1 }], "outputs": [{ "item": "heartwood_mulch", "n": 1 }], "work_units": 90, "hands_on_only": true },
+  { "id": "treat_moon_nectar", "station": "press", "work_type": "press",
+    "inputs": [{ "item": "sunberry_jam", "n": 1 }, { "item": "mana_bloom", "n": 1 }], "outputs": [{ "item": "moon_nectar", "n": 1 }], "work_units": 60, "hands_on_only": true },
+  { "id": "treat_starlight_nectar", "station": "press", "work_type": "press",
+    "inputs": [{ "item": "sunberry_jam", "n": 2 }, { "item": "mana_bloom", "n": 2 }, { "item": "frost_mint", "n": 1 }], "outputs": [{ "item": "starlight_nectar", "n": 1 }], "work_units": 90, "hands_on_only": true },
+  // M2 Golem Part Recipes (hands_on_only: true)
+  { "id": "part_brass_core", "station": "smelter", "work_type": "smelt",
+    "inputs": [{ "item": "copper_bar", "n": 4 }, { "item": "iron_bar", "n": 2 }], "outputs": [{ "item": "brass_core", "n": 1 }], "work_units": 100, "hands_on_only": true },
+  { "id": "part_moss_treads", "station": "smelter", "work_type": "smelt",
+    "inputs": [{ "item": "copper_bar", "n": 3 }, { "item": "compost", "n": 4 }, { "item": "wood", "n": 4 }], "outputs": [{ "item": "moss_treads", "n": 1 }], "work_units": 90, "hands_on_only": true },
+  { "id": "part_rune_tank", "station": "smelter", "work_type": "smelt",
+    "inputs": [{ "item": "iron_bar", "n": 4 }, { "item": "mana_fuel", "n": 4 }], "outputs": [{ "item": "rune_tank", "n": 1 }], "work_units": 110, "hands_on_only": true }
 ]

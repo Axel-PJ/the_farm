@@ -1,4 +1,5 @@
 [
+  // M1 stations (from existing content)
   { "id": "well", "name": "Stone Well", "size": [2, 2], "work_type": "tend", "worker_slots": 1,
     "environment": "outdoor", "power": null, "input_buffer": 0, "output_buffer": 0, "recipes": [] },
   { "id": "mill", "name": "Quern Mill", "size": [2, 2], "work_type": "mill", "worker_slots": 1,
@@ -8,5 +9,12 @@
   { "id": "hearth", "name": "Stone Hearth", "size": [2, 2], "work_type": "cook", "worker_slots": 1,
     "environment": "outdoor", "power": null, "input_buffer": 20, "output_buffer": 20, "recipes": ["tart_from_flour_jam"] },
   { "id": "infuser", "name": "Mana Infuser", "size": [2, 2], "work_type": "infuse", "worker_slots": 1,
-    "environment": "outdoor", "power": null, "input_buffer": 20, "output_buffer": 20, "recipes": ["fuel_from_mana_bloom"] }
+    "environment": "outdoor", "power": null, "input_buffer": 20, "output_buffer": 20, "recipes": ["fuel_from_mana_bloom"] },
+  // M2 stations (from docs/design/M2-content-and-materials.md §3)
+  { "id": "smelter", "name": "Stone Smelter", "size": [2, 2], "work_type": "smelt", "worker_slots": 1,
+    "environment": ["outdoor", "indoor"], "power": null, "input_buffer": 0, "output_buffer": 0, "recipes": ["smelt_copper_bar", "smelt_iron_bar"] },
+  { "id": "brewer", "name": "Copper Kettle", "size": [2, 2], "work_type": "brew", "worker_slots": 1,
+    "environment": ["outdoor", "indoor"], "power": null, "input_buffer": 0, "output_buffer": 0, "recipes": ["brew_clover_tea", "brew_frost_tea"] },
+  { "id": "loom", "name": "Moon Loom", "size": [2, 2], "work_type": "weave", "worker_slots": 1,
+    "environment": "indoor", "power": null, "input_buffer": 0, "output_buffer": 0, "recipes": ["weave_glow_cloth"] }
 ]
