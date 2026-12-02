@@ -42,8 +42,8 @@ public sealed class SaveMigrator
             if (!_byFrom.TryAdd(m.FromVersion, m)) throw new ArgumentException($"Duplicate migration from v{m.FromVersion}.", nameof(migrations));
     }
 
-    /// <summary>Migrator for the shipped format: current version, no historical steps yet.</summary>
-    public static SaveMigrator Default { get; } = new(SaveFormat.CurrentVersion);
+    /// <summary>Migrator for the shipped format: current version plus every historical step.</summary>
+    public static SaveMigrator Default { get; } = new(SaveFormat.CurrentVersion, [new ChunkFormatV1ToV2()]);
 
     public int CurrentVersion { get; }
 
@@ -68,7 +68,7 @@ public sealed class SaveMigrator
 public static class SaveFormat
 {
     /// <summary>Bump together with a new <see cref="ISaveMigration"/> whenever any persisted shape changes.</summary>
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2; // v2: chunks carry crops (M1 Step 3)
     public const string WorldFile = "world.json.gz";
     public const string EntitiesFile = "entities.json.gz";
     public const string ChunksDir = "chunks";

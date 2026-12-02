@@ -1,3 +1,4 @@
+using Farm.Sim.Farming;
 using System.Text.Json.Nodes;
 
 namespace Farm.Sim;
@@ -55,6 +56,34 @@ public sealed class World
         }
         chunk.Set(x % WorldConstants.ChunkSize, y % WorldConstants.ChunkSize, tile);
     }
+
+    // ---- crops (per-tile, stored in chunks) ----
+    public bool TryGetCrop(int x, int y, out CropState crop)
+    {
+        RequireInBounds(x, y);
+        crop = default;
+        return _chunks.TryGetValue(ChunkCoord.FromTile(x, y), out var c)
+            && c.TryGetCrop(x % WorldConstants.ChunkSize, y % WorldConstants.ChunkSize, out crop);
+    }
+
+    public void SetCrop(int x, int y, CropState crop)
+    {
+        RequireInBounds(x, y);
+        var coord = ChunkCoord.FromTile(x, y);
+        if (!_chunks.TryGetValue(coord, out var chunk)) chunk = _chunks[coord] = new Chunk();
+        chunk.SetCrop(x % WorldConstants.ChunkSize, y % WorldConstants.ChunkSize, crop);
+    }
+
+    public bool RemoveCrop(int x, int y)
+    {
+        RequireInBounds(x, y);
+        return _chunks.TryGetValue(ChunkCoord.FromTile(x, y), out var c) && c.RemoveCrop(x % WorldConstants.ChunkSize, y % WorldConstants.ChunkSize);
+    }
+
+    /// <summary>All crops with world tile coordinates, in deterministic (chunk y, chunk x, tile index) order.</summary>
+    public IEnumerable<(int X, int Y, CropState Crop)> AllCrops() =>
+        _chunks.OrderBy(kv => kv.Key.Y).ThenBy(kv => kv.Key.X)
+            .SelectMany(kv => kv.Value.Crops.Select(c => (kv.Key.X * WorldConstants.ChunkSize + c.Lx, kv.Key.Y * WorldConstants.ChunkSize + c.Ly, c.Crop)));
 
     public int ChunkCount => _chunks.Count;
     public bool TryGetChunk(ChunkCoord c, out Chunk chunk) => _chunks.TryGetValue(c, out chunk!);

@@ -1,10 +1,15 @@
+using Farm.Sim.Farming;
+
 namespace Farm.Sim;
 
-/// <summary>One tile cell: a content-agnostic kind id plus flag bits (M1: just the indoor flag).</summary>
+/// <summary>One tile cell: a content-agnostic kind id plus flag bits (M1: indoor, tilled).</summary>
 public readonly record struct Tile(ushort Kind, byte Flags)
 {
     public const byte IndoorFlag = 1;
+    public const byte TilledFlag = 2;
     public bool Indoor => (Flags & IndoorFlag) != 0;
+    public bool Tilled => (Flags & TilledFlag) != 0;
+    public Tile WithTilled(bool tilled) => new(Kind, (byte)(tilled ? Flags | TilledFlag : Flags & ~TilledFlag));
     public Tile WithIndoor(bool indoor) => new(Kind, (byte)(indoor ? Flags | IndoorFlag : Flags & ~IndoorFlag));
 }
 
@@ -27,15 +32,27 @@ public readonly record struct ChunkCoord(int X, int Y)
 public sealed class Chunk
 {
     private readonly Tile[] _tiles = new Tile[WorldConstants.ChunkTiles];
+    private readonly SortedDictionary<int, CropState> _crops = [];
 
     public Tile Get(int lx, int ly) => _tiles[Index(lx, ly)];
     public void Set(int lx, int ly, Tile tile) => _tiles[Index(lx, ly)] = tile;
 
-    /// <summary>True when every tile is default; empty chunks are not persisted.</summary>
+    /// <summary>The crop on a local tile, if any. Crops live in the chunk, not as entities (ADR-004).</summary>
+    public bool TryGetCrop(int lx, int ly, out CropState crop) => _crops.TryGetValue(Index(lx, ly), out crop);
+    public void SetCrop(int lx, int ly, CropState crop) => _crops[Index(lx, ly)] = crop;
+    public bool RemoveCrop(int lx, int ly) => _crops.Remove(Index(lx, ly));
+    public int CropCount => _crops.Count;
+
+    /// <summary>Crops as (local x, local y, state) in deterministic index order.</summary>
+    public IEnumerable<(int Lx, int Ly, CropState Crop)> Crops =>
+        _crops.Select(kv => (kv.Key % WorldConstants.ChunkSize, kv.Key / WorldConstants.ChunkSize, kv.Value));
+
+    /// <summary>True when every tile is default and there are no crops; empty chunks are not persisted.</summary>
     public bool IsEmpty
     {
         get
         {
+            if (_crops.Count > 0) return false;
             foreach (var t in _tiles) if (t != default) return false;
             return true;
         }
