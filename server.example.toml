@@ -1,0 +1,17 @@
+# Farm.Dedicated server configuration (ADR-002). Copy to server.toml next to the binary (or pass --config PATH).
+# Relative save_path is resolved against this file's directory. Unknown keys are an error.
+
+sleep_percentage   = 50                    # % of online players that must sleep to skip the night (0-100)
+offline_sim_mode   = "bills_and_projects"  # paused | bills_and_projects | slow_continuous
+offline_speed_mult = 0.25                  # offline sim speed relative to real time
+offline_max_hours  = 8                     # in-game hours a bills_and_projects run may simulate with nobody online
+max_players        = 4                     # 1-4
+tick_rate          = 20                    # sim ticks per second (10-60); 20 is the tuned default
+password           = ""                    # empty = open server
+save_path          = "saves/world"         # empty = world is not persisted
+
+# operational
+port                     = 7777            # UDP
+# bind                   = "0.0.0.0"       # IPv4 to bind; omit for all interfaces
+autosave_minutes         = 5               # 0 = off (the shutdown save still happens)
+disconnect_grace_seconds = 30              # dropped characters linger this long before being parked

@@ -24,7 +24,8 @@ Pinned toolchain: .NET SDK 10.0.404 (`global.json`), Godot 4.7.2 .NET (see [ADR-
 ```
 dotnet build                    # whole solution (TheFarm.slnx)
 dotnet test                     # Farm.Sim.Tests
-dotnet run --project src/Farm.Dedicated -- --port 7777   # dedicated server
+dotnet run --project src/Farm.Dedicated -- --config server.toml   # dedicated server (see server.example.toml; or just --port 7777 --save DIR)
+# Godot client: `-- --host [--host-save DIR] [--port N]` hosts your save for LAN/direct-IP friends; `-- --connect IP[:port] [--password pw]` joins
 GODOT=/path/to/godot-mono tools/godot-interop.sh          # Godot client <-> dedicated ENet check
 ```
 

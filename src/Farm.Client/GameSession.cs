@@ -18,15 +18,16 @@ public sealed class GameSession : IDisposable
     public const double PxPerUnit = (double)Atlas.TilePx / WorldConstants.SubTile;
 
     private readonly SoloHost? _solo;
+    private readonly LanHost? _lan;
     private readonly SaveStore? _store;
     private readonly ContentDatabase _db;
     private double _moveAccum;
     private double _saveAccum;
     private readonly Dictionary<uint, string> _sent = [];
 
-    public GameSession(ContentDatabase db, GameClient client, SoloHost? solo, SaveStore? store)
+    public GameSession(ContentDatabase db, GameClient client, SoloHost? solo, SaveStore? store, LanHost? lan = null)
     {
-        _db = db; Client = client; _solo = solo; _store = store;
+        _db = db; Client = client; _solo = solo; _store = store; _lan = lan;
         client.SnapshotReceived += OnSnapshot;
         client.AckReceived += a =>
         {
@@ -43,6 +44,9 @@ public sealed class GameSession : IDisposable
     public EntityInterpolator<ulong> Workers { get; } = new();
     public string LastMessage { get; set; } = "";
     public bool IsSolo => _solo is not null;
+    /// <summary>True when this process also serves other players (host-from-save).</summary>
+    public bool IsHosting => _lan is not null;
+    public ServerHost? Hosted => _lan?.Host;
     /// <summary>Movement direction wanted this frame; sampled once per server tick.</summary>
     public (int X, int Y) Wish { get; set; }
     private long _lastSnapshotTick = -1;
@@ -56,6 +60,18 @@ public sealed class GameSession : IDisposable
         if (dev) items.AddRange([new("wheat", 20), new("sunberry", 20), new("mana_bloom", 20), new("flour", 5), new("sunberry_jam", 5), new("mana_fuel", 10)]);
         var host = new SoloHost(world, db, secret, name, new ServerOptions { MaxPlayers = 1, StartingItems = items, StartingTreasury = 500 });
         return new GameSession(db, host.Client, host, store);
+    }
+
+    /// <summary>
+    /// Host-from-save: integrated server (autosaving to <paramref name="savePath"/>) plus an ENet listener on <see cref="ServerConfig.Port"/>
+    /// for direct-IP/LAN co-op (up to <see cref="ServerConfig.MaxPlayers"/>, the host included). The host plays over the in-memory transport.
+    /// </summary>
+    public static GameSession Host(ContentDatabase db, string secret, string name, string savePath, ServerConfig config, bool dev)
+    {
+        var items = new List<ItemStack> { new("wheat_seed", 12), new("sunberry_seed", 12), new("mana_bloom_seed", 12) };
+        if (dev) items.AddRange([new("wheat", 20), new("sunberry", 20), new("mana_bloom", 20), new("flour", 5), new("sunberry_jam", 5), new("mana_fuel", 10)]);
+        var lan = new LanHost(db, config with { SavePath = savePath }, secret, name, new ServerOptions { StartingItems = items, StartingTreasury = 500 }, Console.WriteLine);
+        return new GameSession(db, lan.Client, null, null, lan);
     }
 
     public static GameSession Network(ContentDatabase db, string secret, string name, string address, int port, string? password) =>
@@ -94,7 +110,9 @@ public sealed class GameSession : IDisposable
             }
             Predictor.Decay(dt);
         }
-        if (_solo is not null) _solo.Pump(TimeSpan.FromSeconds(dt)); else Client.Poll();
+        if (_solo is not null) _solo.Pump(TimeSpan.FromSeconds(dt));
+        else if (_lan is not null) _lan.Pump(TimeSpan.FromSeconds(dt)); // also autosaves per server.toml
+        else Client.Poll();
         Clock?.Update(dt, _lastSnapshotTick);
 
         if (_store is not null && _solo is not null && (_saveAccum += dt) > 300) { _saveAccum = 0; Save(); }
@@ -129,6 +147,7 @@ public sealed class GameSession : IDisposable
     public void Dispose()
     {
         Save();
-        if (_solo is not null) _solo.Dispose(); else Client.Dispose();
+        if (_lan is not null) _lan.Dispose(); // final save + close the listener
+        else if (_solo is not null) _solo.Dispose(); else Client.Dispose();
     }
 }

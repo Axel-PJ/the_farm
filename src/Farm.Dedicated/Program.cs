@@ -1,90 +1,86 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using Farm.Protocol;
 using Farm.Server;
-using Farm.Sim;
 using Farm.Sim.Content;
-using Farm.Sim.Farming;
-using Farm.Sim.Logistics;
 using Farm.Sim.Time;
-using Farm.Sim.Save;
 
 // Dedicated server host (ADR-001/002): plain .NET console, no Godot. Hosts Farm.Server over xENet.
-// Usage: Farm.Dedicated [--port N] [--bind IPV4] [--content DIR] [--save DIR] [--password PW]
-//        [--sleep-percentage 0-100] [--offline-mode paused|bills_and_projects|slow_continuous] [--smoke]
-ushort port = 7777;
-string? bind = null, contentDir = null, savePath = null, password = null, offlineMode = null;
-int sleepPercentage = 50;
-bool smoke = args.Contains("--smoke");
-for (int i = 0; i < args.Length - 1; i++)
-{
-    switch (args[i])
-    {
-        case "--port": port = ushort.Parse(args[i + 1]); break;
-        case "--bind": bind = args[i + 1]; break;
-        case "--content": contentDir = args[i + 1]; break;
-        case "--save": savePath = args[i + 1]; break;
-        case "--password": password = args[i + 1]; break;
-        case "--sleep-percentage": sleepPercentage = int.Parse(args[i + 1]); break;
-        case "--offline-mode": offlineMode = args[i + 1]; break;
-    }
-}
+// Usage: Farm.Dedicated [--config server.toml] [--content DIR] [overrides...] [--smoke]
+//   overrides (win over server.toml): --port N --bind IPV4 --save DIR --password PW --max-players 1..4 --tick-rate HZ
+//              --sleep-percentage 0-100 --offline-mode paused|bills_and_projects|slow_continuous
+// Runtime admin commands on stdin: players | candidates | reassign <slot> <idhash|#n> [force] | save | status | stop
+// SIGINT / SIGTERM (Ctrl+C, `systemctl stop`, `docker stop`) trigger a graceful shutdown with a final save.
+if (args.Contains("--smoke")) { Console.WriteLine($"Farm.Dedicated (protocol v{ProtocolInfo.Version})\nsmoke: ok"); return 0; }
 
-if (smoke) { Console.WriteLine($"Farm.Dedicated (protocol v{ProtocolInfo.Version})\nsmoke: ok"); return 0; }
+string? Opt(string name) { var i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
+
+ServerConfig config;
+var configPath = Opt("--config") ?? (File.Exists("server.toml") ? "server.toml" : null);
+try
+{
+    config = configPath is null ? new ServerConfig() : ServerConfig.Load(configPath);
+    if (config.SavePath is { } sp && configPath is not null && !Path.IsPathRooted(sp))
+        config = config with { SavePath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(configPath))!, sp)) };
+    if (Opt("--port") is { } port) config = config with { Port = int.Parse(port) };
+    if (Opt("--bind") is { } bind) config = config with { Bind = bind };
+    if (Opt("--save") is { } save) config = config with { SavePath = save };
+    if (Opt("--password") is { } pw) config = config with { Password = pw };
+    if (Opt("--max-players") is { } mp) config = config with { MaxPlayers = int.Parse(mp) };
+    if (Opt("--sleep-percentage") is { } sp2) config = config with { SleepPercentage = int.Parse(sp2) };
+    if (Opt("--offline-mode") is { } om) config = config with { OfflineSimMode = om };
+    if (Opt("--tick-rate") is { } tr) config = config with { TickRate = int.Parse(tr) };
+    if (config.SleepPercentage is < 0 or > 100 || !TimeRules.TryParseMode(config.OfflineSimMode, out _))
+        throw new ServerConfigException("sleep_percentage 0..100 and offline_sim_mode paused|bills_and_projects|slow_continuous are required.");
+    if (config.Port is < 1 or > 65535 || config.MaxPlayers is < 1 or > 4 || config.TickRate is < 10 or > 60)
+        throw new ServerConfigException("port 1..65535, max_players 1..4 and tick_rate 10..60 are required.");
+}
+catch (Exception e) when (e is ServerConfigException or FormatException or OverflowException)
+{
+    Console.Error.WriteLine($"config error: {e.Message}");
+    return 2;
+}
 
 // Content: explicit dir, else ./content next to the binary or any parent (dev checkout).
-contentDir ??= FindContentDir();
+var contentDir = Opt("--content") ?? FindContentDir();
 var db = ContentLoader.LoadDirectory(contentDir);
 Console.WriteLine($"content: {contentDir} (hash {db.Hash[..12]})");
+Console.WriteLine(configPath is null ? "config: defaults (no server.toml)" : $"config: {configPath}");
 
-World world;
-SaveStore? store = savePath is null ? null : new SaveStore(savePath);
-if (store is { Exists: true })
+ServerHost host;
+try { host = ServerHost.Listen(db, config, log: Console.WriteLine); }
+catch (InvalidOperationException e) { Console.Error.WriteLine($"cannot start: {e.Message}"); return 1; }
+
+using (host)
 {
-    var loaded = store.Load(db.Config.DaysPerSeason);
-    if (loaded.ContentHash != db.Hash) Console.WriteLine("warning: save was written with different content");
-    world = loaded.World;
-    Console.WriteLine($"loaded save {savePath}");
-}
-else
-{
-    world = new World(db.Config.DaysPerSeason);
-    Console.WriteLine(store is null ? "no --save given: world is not persisted" : $"new world at {savePath}");
-}
+    using var cts = new CancellationTokenSource();
+    Console.CancelKeyPress += (_, e) => { e.Cancel = true; cts.Cancel(); };
+    using var sigterm = PosixSignalRegistration.Create(PosixSignal.SIGTERM, ctx => { ctx.Cancel = true; cts.Cancel(); });
+    using var sighup = PosixSignalRegistration.Create(PosixSignal.SIGHUP, ctx => { ctx.Cancel = true; cts.Cancel(); });
 
-var farming = new FarmingSystem(db);
-var loop = new TickLoop(world);
-loop.AddSystem(farming);
-var logistics = new LogisticsEngine(db, farming);
-logistics.Install(loop);
+    // Admin console: a reader thread feeds a queue that the (single-threaded) server loop drains.
+    var commands = new ConcurrentQueue<string>();
+    new Thread(() =>
+    {
+        try { while (Console.ReadLine() is { } line) commands.Enqueue(line); } catch (IOException) { /* stdin closed */ }
+    }) { IsBackground = true, Name = "admin-console" }.Start();
 
-var timeRules = new TimeRules { SleepPercentage = Math.Clamp(sleepPercentage, 0, 100) };
-if (offlineMode is not null)
-{
-    if (!TimeRules.TryParseMode(offlineMode, out var mode)) { Console.Error.WriteLine($"unknown --offline-mode '{offlineMode}'"); return 2; }
-    timeRules = timeRules with { OfflineMode = mode };
-}
+    Console.WriteLine($"Farm.Dedicated listening on UDP {config.Port} (protocol v{ProtocolInfo.Version}, {config.TickRate} Hz, max {config.MaxPlayers} players" +
+        $"{(config.Password is null ? "" : ", password set")}, autosave {(config.AutosaveMinutes > 0 ? config.AutosaveMinutes + " min" : "off")})");
 
-using var transport = new EnetServerTransport(port, bindAddress: bind);
-using var server = new GameServer(transport, loop, db, farming, new ServerOptions { Password = password, Time = timeRules }, logistics) { Log = Console.WriteLine };
-transport.PeerConnected += p => Console.WriteLine($"peer {p} connected");
-transport.PeerDisconnected += p => Console.WriteLine($"peer {p} disconnected");
-
-using var cts = new CancellationTokenSource();
-Console.CancelKeyPress += (_, e) => { e.Cancel = true; cts.Cancel(); };
-Console.WriteLine($"Farm.Dedicated listening on UDP {port} (protocol v{ProtocolInfo.Version}, {loop.TickRateHz} Hz)");
-
-var clock = Stopwatch.StartNew();
-var last = TimeSpan.Zero;
-var lastSave = TimeSpan.Zero;
-while (!cts.IsCancellationRequested)
-{
-    var now = clock.Elapsed;
-    server.Pump(now - last);
-    last = now;
-    if (store is not null && now - lastSave > TimeSpan.FromMinutes(5)) { store.Save(world, db.Hash); lastSave = now; }
-    Thread.Sleep(5);
-}
-store?.Save(world, db.Hash);
+    var clock = Stopwatch.StartNew();
+    var last = TimeSpan.Zero;
+    while (!cts.IsCancellationRequested && !host.StopRequested)
+    {
+        var now = clock.Elapsed;
+        host.Pump(now - last);
+        last = now;
+        while (commands.TryDequeue(out var line)) { var reply = host.Execute(line); if (reply.Length > 0) Console.WriteLine(reply); }
+        Thread.Sleep(5);
+    }
+    Console.WriteLine("shutting down...");
+} // Dispose: final save + close the listener
 return 0;
 
 static string FindContentDir()

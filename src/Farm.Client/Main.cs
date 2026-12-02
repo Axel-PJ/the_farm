@@ -1,5 +1,6 @@
 using Farm.Protocol;
 using Farm.Protocol.Client;
+using Farm.Server;
 using Farm.Sim;
 using Farm.Sim.Content;
 using Godot;
@@ -10,7 +11,9 @@ public enum Tool { Till, Plant, Water, Harvest, PlaceStation, PlaceStockpile }
 
 /// <summary>
 /// Client entry point (M1 Step 6). Solo: starts an integrated Farm.Server over the in-memory transport (same code path
-/// as multiplayer). Network: <c>-- --connect host:port [--password pw]</c> via Godot ENet. Other flags:
+/// as multiplayer). Network: <c>-- --connect host:port [--password pw]</c> via Godot ENet (direct IP / LAN).
+/// Host-from-save: <c>-- --host [--host-save DIR] [--port N] [--max-players 1..4] [--password pw] [--server-config server.toml]</c>
+/// runs the same integrated server plus an ENet listener so friends can <c>--connect</c> to you. Other flags:
 /// <c>--content DIR</c>, <c>--name NAME</c>, <c>--dev</c> (extra starting goods), <c>--no-save</c>,
 /// <c>--smoke</c> (headless CI check: see <see cref="Smoke"/>; combine with <c>--no-save</c>).
 /// The Spike-0 interop check (<c>--spike-connect</c>) is preserved in <see cref="Spike"/>.
@@ -46,8 +49,18 @@ public partial class Main : Node
         var name = Opt("--name") ?? System.Environment.UserName;
         if (Opt("--connect") is { } addr)
         {
-            var parts = addr.Split(':');
-            _s = GameSession.Network(db, secret, name, parts[0], parts.Length > 1 ? int.Parse(parts[1]) : 7777, Opt("--password"));
+            var (host, port) = ParseEndpoint(addr);
+            _s = GameSession.Network(db, secret, name, host, port, Opt("--password"));
+        }
+        else if (args.Contains("--host"))
+        {
+            var config = Opt("--server-config") is { } cfgPath ? ServerConfig.Load(cfgPath) : new ServerConfig();
+            if (Opt("--port") is { } p) config = config with { Port = int.Parse(p) };
+            if (Opt("--max-players") is { } mp) config = config with { MaxPlayers = Math.Clamp(int.Parse(mp), 1, 4) };
+            if (Opt("--password") is { } pw) config = config with { Password = pw };
+            var save = Opt("--host-save") ?? config.SavePath ?? Path.Combine(userDir, "saves", "hosted");
+            _s = GameSession.Host(db, secret, name, save, config, args.Contains("--dev"));
+            GD.Print($"hosting '{save}' on UDP {config.Port} for up to {config.MaxPlayers} players{(config.Password is null ? "" : " (password set)")}");
         }
         else
             _s = GameSession.Solo(db, secret, name, args.Contains("--no-save") ? null : Path.Combine(userDir, "saves", "solo"), args.Contains("--dev"));
@@ -66,6 +79,14 @@ public partial class Main : Node
         AddChild(_hud);
         UpdateToolText();
         if (args.Contains("--smoke")) _smoke = new Smoke(_s);
+    }
+
+    /// <summary>"host", "host:port" or "[v6]:port"; port defaults to 7777.</summary>
+    private static (string Host, int Port) ParseEndpoint(string s)
+    {
+        var i = s.LastIndexOf(':');
+        if (i <= 0 || s.Count(c => c == ':') > 1 && !s.StartsWith('[')) return (s.Trim('[', ']'), 7777);
+        return (s[..i].Trim('[', ']'), int.Parse(s[(i + 1)..]));
     }
 
     private static Texture2D MakeLightTexture()
