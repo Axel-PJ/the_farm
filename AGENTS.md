@@ -5,22 +5,45 @@ This repository is built as a small AI-assisted game studio orchestrated through
 ## Studio Roster (configured in `.agent-board.toml`)
 
 ### Active Long-Lived Leads (Phase 1)
-- **`designer` — Game & Systems Designer (`agy` / `gemini-4-neon-high`):** Owns the living GDD and mechanics specs in `docs/design/`.
-- **`tech-lead` — Technical Architect (`claude`):** Owns engine/architecture decisions in `docs/architecture/` and code reviews.
-- **`pm` — Producer / Orchestrator (`agy` / `gemini-4-neon-high`):** Breaks approved docs into GitHub Issues, dispatches workers, tracks dependencies, and keeps board statuses accurate.
+- **`designer` — Theo, Game & Systems Designer (`agy` / `gemini-4-neon-high`):** Warm, player-first; owns the living GDD and mechanics specs in `docs/design/`.
+- **`tech-lead` — Marcus, Technical Architect (`claude`):** Dry, pragmatic; owns engine/architecture decisions in `docs/architecture/` and code reviews.
+- **`pm` — Elena, Producer / Orchestrator (`agy` / `gemini-4-carbon-medium`):** Calm, organized; breaks approved docs into GitHub Issues, dispatches workers, tracks dependencies, and keeps board statuses accurate.
 
 ### Standby Long-Lived Leads (activate later via `agent-board agents activate <name>`)
-- **`art-ux` — Art, UI/UX & Audio Director (`agy` / `gemini-4-neon-high`)**
-- **`qa` — QA & Balance Analyst (`claude`)**
+- **`art-ux` — Iris, Art, UI/UX & Audio Director (`agy` / `gemini-4-neon-high`)**
+- **`qa` — Dev, QA & Balance Analyst (`claude`)**
 
-### Ephemeral Task Workers (isolated git worktrees)
-- **`claude` — Claude Dev Worker**
-- **`agy` — Antigravity Dev Worker**
+### Cross-Plan Fallback Lead Personas (auto-failover on usage limits, or `/failover agy|claude|reset`)
+- **`pm-opus` — Claire** (`claude` / `sonnet`) → backs up `pm` (Elena)
+- **`designer-opus` — Julian** (`claude` / `opus`) → backs up `designer` (Theo)
+- **`tech-lead-neon` — Victor** (`agy` / `gemini-4-neon-high`) → backs up `tech-lead` (Marcus)
+- **`art-ux-opus` — Maya** (`claude` / `opus`) → backs up `art-ux` (Iris)
+- **`qa-neon` — Owen** (`agy` / `gemini-4-neon-high`) → backs up `qa` (Dev)
+
+### Ephemeral Developer Personas (isolated git worktrees)
+- **Claude devs (`claude` / `sonnet`):**
+  - **`milo`** — Simulation & gameplay systems dev
+  - **`soren`** — Networking & systems dev
+- **Agy devs (`agy` / `gemini-4-carbon-medium`):**
+  - **`nora`** — Godot UI, scenes & gameplay feel dev
+  - **`kai`** — Data schemas, content & tooling dev
+  - **`pip`** — Generalist & polish dev
+- **Local LM Studio dev (`claude` CLI → `http://192.168.1.23:1234` / `qwen3.5-9b`):**
+  - **`blue`** — Local junior dev for small/easy tasks (JSON content, unit tests, docs, simple fixes; zero cloud tokens)
+- **Generic fallbacks:** `claude`, `agy`
+- **Worker `#studio` rule:** Workers stay out of casual chat and only post brief 1-line updates via `agent-board chat post --as <name> "..."` when **starting**, **blocked** (tagging a lead), or **finished**.
 
 ## Working Rules
 - **Source of Truth:** Design decisions live in `docs/design/`, technical contracts in `docs/architecture/`, and active tasks in GitHub Issues (`agent-board tasks list`).
+- **Tier Tagging & Blue-First Routing:** Tag every issue with `--tier t1|t2|t3` (`tier:t1`, `tier:t2`, `tier:t3`):
+  - **`tier:t1`** (Easy — `content/*.json`, docs, mechanical tests) → **`blue`** (local Qwen 3.5, 0 cloud tokens)
+  - **`tier:t2`** (Medium — 1 file + 1 test file with explicit spec/formula) → **`blue`** (split larger features into T1/T2 chunks whenever possible)
+  - **`tier:t3`** (Complex — boundary math, netcode, concurrency, AI, Godot scenes, multi-file invariants) → **`milo`** (or `soren` / `nora` / `kai` / `pip`)
 - **Worktree Isolation:** Task workers stay scoped to their branch (`agent/issue-<number>-<slug>`) under `.agent-worktrees/`.
 - **Orchestration Commands:**
-  - `agent-board tasks list` / `show <n>` / `add "..."` / `claim <n> --agent <profile>` / `status <n> <status>` / `comment <n> "..."`
-  - `agent-board dispatch <n> --agent claude --mode tmux`
+  - `agent-board serve` (long-lived Discord bridge daemon — owns `#studio` & lead DMs; `--install-systemd` for background service)
+  - `agent-board` (TUI for GitHub Issues, diffs, and `tmux` sessions — does not serve chat)
+  - `agent-board tasks list` / `show <n>` / `add "..." --tier t2 --agent blue` / `claim <n> --agent <profile>` / `status <n> <status>` / `comment <n> "..."`
+  - `agent-board dispatch <n> --agent blue --mode tmux`
+  - `agent-board chat post --as milo "..."` / `agent-board chat log`
   - `agent-board agents list` / `status` / `activate <name>` / `deactivate <name>`

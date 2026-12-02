@@ -62,5 +62,5 @@ Steps 3 and 4 can run in parallel after 2; 5 needs 1; 6 needs 5; 7 needs 1.
 
 ## Open Items
 - ~~Material sources, compost rule~~ resolved by `M2-content-and-materials.md`.
-- Merchant presence/visit schedule (the Market landmark makes it a permanent stall; confirm no visit schedule is needed).
+- ~~Merchant schedule~~ resolved: visits every 3rd day, 06:00-20:00, until the Market landmark is built, then permanent. **Presence is derived, not stored:** `merchant.json` `visit_every_days` / `visit_hours` plus the `market_built` tech flag, evaluated from the clock at purchase/fulfil time (so live, sleep-skip and offline agree). Buy/contract commands reject cleanly when the merchant is away; the client shows the next visit day.
 - Iron ore needs a Copper Pickaxe, which needs a Smithy, which needs copper ore: fine, but QA should test the soft-lock path (stone/copper batch from the Market is the safety net, so the Market must not depend on the Smithy).
