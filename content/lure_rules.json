@@ -1,0 +1,6 @@
+[
+  { "id": "lure_treant", "species": "treant", "requires_habitat": "loam_patch",
+    "requires_stocked": [{ "item": "wheat", "n": 1 }], "time_band": "day" },
+  { "id": "lure_lantern_moth", "species": "lantern_moth", "requires_habitat": "lantern_roost",
+    "requires_stocked": [{ "item": "sunberry_jam", "n": 1 }], "time_band": "night" }
+]

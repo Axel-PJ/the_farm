@@ -1,0 +1,12 @@
+[
+  { "id": "well", "name": "Stone Well", "size": [2, 2], "work_type": "tend", "worker_slots": 1,
+    "environment": "outdoor", "power": null, "input_buffer": 0, "output_buffer": 0, "recipes": [] },
+  { "id": "mill", "name": "Quern Mill", "size": [2, 2], "work_type": "mill", "worker_slots": 1,
+    "environment": "outdoor", "power": null, "input_buffer": 20, "output_buffer": 20, "recipes": ["flour_from_wheat"] },
+  { "id": "press", "name": "Berry Press", "size": [2, 2], "work_type": "press", "worker_slots": 1,
+    "environment": "outdoor", "power": null, "input_buffer": 20, "output_buffer": 20, "recipes": ["jam_from_sunberry"] },
+  { "id": "hearth", "name": "Stone Hearth", "size": [2, 2], "work_type": "cook", "worker_slots": 1,
+    "environment": "outdoor", "power": null, "input_buffer": 20, "output_buffer": 20, "recipes": ["tart_from_flour_jam"] },
+  { "id": "infuser", "name": "Mana Infuser", "size": [2, 2], "work_type": "infuse", "worker_slots": 1,
+    "environment": "outdoor", "power": null, "input_buffer": 20, "output_buffer": 20, "recipes": ["fuel_from_mana_bloom"] }
+]

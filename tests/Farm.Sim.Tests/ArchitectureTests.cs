@@ -16,6 +16,18 @@ public class ArchitectureTests
     }
 
     [Fact]
+    public void SimSources_ContainNoGodotReferences()
+    {
+        var simDir = Path.Combine(TestPaths.RepoRoot, "src", "Farm.Sim");
+        var offenders = Directory.EnumerateFiles(simDir, "*.*", SearchOption.AllDirectories)
+            .Where(f => f.EndsWith(".cs") || f.EndsWith(".csproj"))
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
+            .Where(f => File.ReadAllText(f).Contains("Godot", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        Assert.Empty(offenders);
+    }
+
+    [Fact]
     public void Hello_RoundTripsThroughMessagePack()
     {
         var bytes = new Farm.Protocol.Hello { DisplayName = "tester", ContentHash = "abc" }.Serialize();

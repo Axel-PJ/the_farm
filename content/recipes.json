@@ -1,0 +1,10 @@
+[
+  { "id": "flour_from_wheat", "station": "mill", "work_type": "mill",
+    "inputs": [{ "item": "wheat", "n": 2 }], "outputs": [{ "item": "flour", "n": 1 }], "work_units": 40 },
+  { "id": "jam_from_sunberry", "station": "press", "work_type": "press",
+    "inputs": [{ "item": "sunberry", "n": 2 }], "outputs": [{ "item": "sunberry_jam", "n": 1 }], "work_units": 60 },
+  { "id": "tart_from_flour_jam", "station": "hearth", "work_type": "cook",
+    "inputs": [{ "item": "flour", "n": 1 }, { "item": "sunberry_jam", "n": 1 }], "outputs": [{ "item": "sunberry_tart", "n": 1 }], "work_units": 80 },
+  { "id": "fuel_from_mana_bloom", "station": "infuser", "work_type": "infuse",
+    "inputs": [{ "item": "mana_bloom", "n": 2 }], "outputs": [{ "item": "mana_fuel", "n": 2 }], "work_units": 60 }
+]

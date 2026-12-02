@@ -1,0 +1,12 @@
+[
+  { "id": "wheat", "name": "Wheat", "stack": 99, "tags": ["crop", "food_ingredient"], "value": 4 },
+  { "id": "sunberry", "name": "Sunberry", "stack": 99, "tags": ["crop", "food_ingredient"], "value": 6 },
+  { "id": "mana_bloom", "name": "Mana-Bloom", "stack": 99, "tags": ["crop"], "value": 12 },
+  { "id": "wheat_seed", "name": "Wheat Seed", "stack": 99, "tags": ["seed"], "value": 3 },
+  { "id": "sunberry_seed", "name": "Sunberry Seed", "stack": 99, "tags": ["seed"], "value": 6 },
+  { "id": "mana_bloom_seed", "name": "Mana-Bloom Seed", "stack": 99, "tags": ["seed"], "value": 10 },
+  { "id": "flour", "name": "Flour", "stack": 99, "tags": ["food_ingredient"], "value": 10 },
+  { "id": "sunberry_jam", "name": "Sunberry Jam", "stack": 99, "tags": ["food_ingredient"], "value": 16 },
+  { "id": "sunberry_tart", "name": "Sunberry Tart", "stack": 99, "tags": ["food"], "value": 40 },
+  { "id": "mana_fuel", "name": "Mana Fuel", "stack": 99, "tags": ["fuel"], "value": 8 }
+]
