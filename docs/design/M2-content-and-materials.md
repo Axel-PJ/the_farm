@@ -87,7 +87,8 @@ Before M3 procedural biomes and Glowing Caves arrive, M2 seeds the starter Meado
 
 ---
 
-## 5. Seasonal Contract Pools (M2 Starter Set)
+## 5. Merchant Visit Cadence & Seasonal Contract Pools (M2 Starter Set)
+- **Visit Cadence:** Before **Market Square** is rebuilt, the Traveling Merchant visits **every 3rd day** (Days 1, 4, 7, 10... during `day` band 06:00–20:00). Once **Market Square** is rebuilt, the Merchant settles in **permanently** (open daily, with seasonal contracts + emergency `stone`/`copper_bar` stock).
 - **Spring:** *Spring Sprouts* (`6× clover_tea` → 180g), *Bakery Restock* (`5× flour` → 80g)
 - **Summer:** *Melon Fair* (`4× golden_melon` → 140g), *Jam Harvest* (`5× sunberry_jam` → 130g)
 - **Autumn:** *Autumn Harvest* (`4× amber_pumpkin` + `4× flour` → 180g), *Mana Reserve* (`6× mana_fuel` → 140g)
