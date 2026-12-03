@@ -143,6 +143,7 @@ public sealed class EconomyTests : IDisposable
         };
         var w = new World();
         w.Clock.Restore(2, 0, 0);
+        w.Tech.Add(Tech.MarketBuilt); // merchant present on day 2
         var inv = Inv(("flour", 1));
         Assert.Equal(EconomyError.ContractExpired, Contracts.Fulfill(w, patched, "c_exp", inv, true).Error);
         Assert.Equal(1, inv.Count("flour"));
