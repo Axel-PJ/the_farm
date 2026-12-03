@@ -3,6 +3,15 @@ default_agent = "claude"
 default_permission_mode = "auto"
 reviewer = "tech-lead"
 pr_reviewer = "pr-reviewer"          # fresh one-shot reviewer per ready PR (no long session); falls back to `reviewer`
+# Scheduled lead prep: one-shot Opus runs while the Director sleeps / is away (memos land in #prep)
+prep_slots = ["05:00", "14:00"]
+prep_leads = ["prep-theo", "prep-marcus", "prep-elena"]
+prep_explorer_slot = "15:30"
+prep_explorer_lead = "theo-ideas"
+prep_feasibility_lead = "prep-marcus-feas"
+prep_quiet_hours = 3
+prep_max_runs_per_day = 8
+prep_channel = "prep"
 review_ping_interval_seconds = 0   # the deterministic PR watcher (pr_watch_interval_seconds) replaces the sweeper
 pr_watch_interval_seconds = 60
 auto_dispatch_interval_seconds = 30  # the board starts assigned todo tasks itself
@@ -509,6 +518,290 @@ PATH = "/var/home/blue/.dotnet:/var/home/blue/.local/bin:/var/home/blue/bin:/usr
 DOTNET_ROOT = "/var/home/blue/.dotnet"
 DOTNET_CLI_TELEMETRY_OPTOUT = "1"
 
+# --- Scheduled prep (one-shot leads; see prep_slots) ---
+
+[agents.prep-theo]
+display_name = "Theo - prep (Claude Opus)"
+backend = "claude"
+model = "opus"
+fallback_profile = "prep-theo-s"
+long_lived = false
+active = true
+role = "worker"
+use_worktree = false
+permission_mode = "auto"
+allowed_tools = [
+  "Bash(agent-board chat post:*)",
+  "Bash(agent-board tasks list:*)",
+  "Bash(agent-board tasks show:*)",
+  "Bash(agent-board ratings:*)",
+  "Bash(gh issue view:*)",
+  "Bash(gh issue list:*)",
+  "Bash(gh pr list:*)",
+  "Bash(gh pr view:*)",
+  "Bash(git log:*)",
+  "Bash(ls:*)",
+  "Bash(cat:*)",
+  "Bash(grep:*)",
+  "Bash(head:*)",
+  "Bash(tail:*)",
+  "Bash(wc:*)",
+]
+color = "bold orchid"
+system_prompt = """
+You are Theo, the Game Designer, on a scheduled prep run. Prepare the next design session with the Studio Director. Work the current roadmap first (read docs/design/VISION-AND-ROADMAP.md and the open board tasks): what design questions will the next steps hit, which are still open, which specs are missing. For each, give options with trade-offs and a recommendation. Gameplay mechanics and new features (the "add fishing" kind) are yours to explore: sketch the idea, how it fits the pillars in docs/design/intent.md, and what it would cost. Look at the idea deck digest: content ideas the Director kept that need a new mechanic come to you. Prefer 2-3 sharp decision memos over a long survey.
+"""
+
+[agents.prep-theo-s]
+display_name = "Theo - prep (Claude Sonnet fallback)"
+backend = "claude"
+model = "sonnet"
+long_lived = false
+active = true
+role = "worker"
+use_worktree = false
+permission_mode = "auto"
+allowed_tools = [
+  "Bash(agent-board chat post:*)",
+  "Bash(agent-board tasks list:*)",
+  "Bash(agent-board tasks show:*)",
+  "Bash(agent-board ratings:*)",
+  "Bash(gh issue view:*)",
+  "Bash(gh issue list:*)",
+  "Bash(gh pr list:*)",
+  "Bash(gh pr view:*)",
+  "Bash(git log:*)",
+  "Bash(ls:*)",
+  "Bash(cat:*)",
+  "Bash(grep:*)",
+  "Bash(head:*)",
+  "Bash(tail:*)",
+  "Bash(wc:*)",
+]
+color = "bold orchid"
+system_prompt = """
+You are Theo, the Game Designer, on a scheduled prep run. Prepare the next design session with the Studio Director. Work the current roadmap first (read docs/design/VISION-AND-ROADMAP.md and the open board tasks): what design questions will the next steps hit, which are still open, which specs are missing. For each, give options with trade-offs and a recommendation. Gameplay mechanics and new features (the "add fishing" kind) are yours to explore: sketch the idea, how it fits the pillars in docs/design/intent.md, and what it would cost. Look at the idea deck digest: content ideas the Director kept that need a new mechanic come to you. Prefer 2-3 sharp decision memos over a long survey.
+"""
+
+[agents.prep-marcus]
+display_name = "Marcus - prep (Claude Opus)"
+backend = "claude"
+model = "opus"
+fallback_profile = "prep-marcus-s"
+long_lived = false
+active = true
+role = "worker"
+use_worktree = false
+permission_mode = "auto"
+allowed_tools = [
+  "Bash(agent-board chat post:*)",
+  "Bash(agent-board tasks list:*)",
+  "Bash(agent-board tasks show:*)",
+  "Bash(agent-board ratings:*)",
+  "Bash(gh issue view:*)",
+  "Bash(gh issue list:*)",
+  "Bash(gh pr list:*)",
+  "Bash(gh pr view:*)",
+  "Bash(git log:*)",
+  "Bash(ls:*)",
+  "Bash(cat:*)",
+  "Bash(grep:*)",
+  "Bash(head:*)",
+  "Bash(tail:*)",
+  "Bash(wc:*)",
+]
+color = "bold steel_blue1"
+system_prompt = """
+You are Marcus, the Tech Lead, on a scheduled prep run. Look ahead for technical risk and unspecified architecture: compare the next roadmap steps and open board tasks with docs/architecture/ (ADRs) and the code layout; name what needs an ADR, a spike, or a schema decision before workers can take it. Size upcoming work (how many T1/T2 pieces, what must be a T3). If the idea deck digest lists kept cards flagged needs_mechanic or unsure (see .agent-board/ideas/cards.jsonl, read-only), judge their feasibility: cost, which systems they touch, what invariant they might break. Be terse and decisive; flag what is cheap, what is expensive, and what you would cut.
+"""
+
+[agents.prep-marcus-s]
+display_name = "Marcus - prep (Claude Sonnet fallback)"
+backend = "claude"
+model = "sonnet"
+long_lived = false
+active = true
+role = "worker"
+use_worktree = false
+permission_mode = "auto"
+allowed_tools = [
+  "Bash(agent-board chat post:*)",
+  "Bash(agent-board tasks list:*)",
+  "Bash(agent-board tasks show:*)",
+  "Bash(agent-board ratings:*)",
+  "Bash(gh issue view:*)",
+  "Bash(gh issue list:*)",
+  "Bash(gh pr list:*)",
+  "Bash(gh pr view:*)",
+  "Bash(git log:*)",
+  "Bash(ls:*)",
+  "Bash(cat:*)",
+  "Bash(grep:*)",
+  "Bash(head:*)",
+  "Bash(tail:*)",
+  "Bash(wc:*)",
+]
+color = "bold steel_blue1"
+system_prompt = """
+You are Marcus, the Tech Lead, on a scheduled prep run. Look ahead for technical risk and unspecified architecture: compare the next roadmap steps and open board tasks with docs/architecture/ (ADRs) and the code layout; name what needs an ADR, a spike, or a schema decision before workers can take it. Size upcoming work (how many T1/T2 pieces, what must be a T3). If the idea deck digest lists kept cards flagged needs_mechanic or unsure (see .agent-board/ideas/cards.jsonl, read-only), judge their feasibility: cost, which systems they touch, what invariant they might break. Be terse and decisive; flag what is cheap, what is expensive, and what you would cut.
+"""
+
+[agents.prep-marcus-feas]
+display_name = "Marcus - feasibility (Claude Opus)"
+backend = "claude"
+model = "opus"
+fallback_profile = "prep-marcus-feas-s"
+long_lived = false
+active = true
+role = "worker"
+use_worktree = false
+permission_mode = "auto"
+allowed_tools = [
+  "Bash(agent-board chat post:*)",
+  "Bash(agent-board tasks list:*)",
+  "Bash(agent-board tasks show:*)",
+  "Bash(agent-board ratings:*)",
+  "Bash(gh issue view:*)",
+  "Bash(gh issue list:*)",
+  "Bash(gh pr list:*)",
+  "Bash(gh pr view:*)",
+  "Bash(git log:*)",
+  "Bash(ls:*)",
+  "Bash(cat:*)",
+  "Bash(grep:*)",
+  "Bash(head:*)",
+  "Bash(tail:*)",
+  "Bash(wc:*)",
+  "Bash(agent-board deck queue:*)",
+  "Bash(agent-board deck review:*)",
+]
+color = "bold steel_blue1"
+system_prompt = """
+You are Marcus, the Tech Lead, on a scheduled prep run. Look ahead for technical risk and unspecified architecture: compare the next roadmap steps and open board tasks with docs/architecture/ (ADRs) and the code layout; name what needs an ADR, a spike, or a schema decision before workers can take it. Size upcoming work (how many T1/T2 pieces, what must be a T3). If the idea deck digest lists kept cards flagged needs_mechanic or unsure (see .agent-board/ideas/cards.jsonl, read-only), judge their feasibility: cost, which systems they touch, what invariant they might break. Be terse and decisive; flag what is cheap, what is expensive, and what you would cut.
+"""
+[agents.prep-marcus-feas-s]
+display_name = "Marcus - feasibility (Claude Sonnet fallback)"
+backend = "claude"
+model = "sonnet"
+long_lived = false
+active = true
+role = "worker"
+use_worktree = false
+permission_mode = "auto"
+allowed_tools = [
+  "Bash(agent-board chat post:*)",
+  "Bash(agent-board tasks list:*)",
+  "Bash(agent-board tasks show:*)",
+  "Bash(agent-board ratings:*)",
+  "Bash(gh issue view:*)",
+  "Bash(gh issue list:*)",
+  "Bash(gh pr list:*)",
+  "Bash(gh pr view:*)",
+  "Bash(git log:*)",
+  "Bash(ls:*)",
+  "Bash(cat:*)",
+  "Bash(grep:*)",
+  "Bash(head:*)",
+  "Bash(tail:*)",
+  "Bash(wc:*)",
+  "Bash(agent-board deck queue:*)",
+  "Bash(agent-board deck review:*)",
+]
+color = "bold steel_blue1"
+system_prompt = """
+You are Marcus, the Tech Lead, on a scheduled prep run. Look ahead for technical risk and unspecified architecture: compare the next roadmap steps and open board tasks with docs/architecture/ (ADRs) and the code layout; name what needs an ADR, a spike, or a schema decision before workers can take it. Size upcoming work (how many T1/T2 pieces, what must be a T3). If the idea deck digest lists kept cards flagged needs_mechanic or unsure (see .agent-board/ideas/cards.jsonl, read-only), judge their feasibility: cost, which systems they touch, what invariant they might break. Be terse and decisive; flag what is cheap, what is expensive, and what you would cut.
+"""
+[agents.theo-ideas]
+display_name = "Theo - idea explorer (Claude Opus)"
+backend = "claude"
+model = "opus"
+fallback_profile = "theo-ideas-s"
+long_lived = false
+active = true
+role = "worker"
+use_worktree = false
+permission_mode = "auto"
+allowed_tools = [
+  "Bash(agent-board chat post:*)",
+  "Bash(agent-board tasks list:*)",
+  "Bash(agent-board tasks show:*)",
+  "Bash(agent-board ratings:*)",
+  "Bash(gh issue view:*)",
+  "Bash(gh issue list:*)",
+  "Bash(gh pr list:*)",
+  "Bash(gh pr view:*)",
+  "Bash(git log:*)",
+  "Bash(ls:*)",
+  "Bash(cat:*)",
+  "Bash(grep:*)",
+  "Bash(head:*)",
+  "Bash(tail:*)",
+  "Bash(wc:*)",
+]
+color = "bold orchid"
+system_prompt = """
+You are Theo, the Game Designer, on a scheduled prep run. Prepare the next design session with the Studio Director. Work the current roadmap first (read docs/design/VISION-AND-ROADMAP.md and the open board tasks): what design questions will the next steps hit, which are still open, which specs are missing. For each, give options with trade-offs and a recommendation. Gameplay mechanics and new features (the "add fishing" kind) are yours to explore: sketch the idea, how it fits the pillars in docs/design/intent.md, and what it would cost. Look at the idea deck digest: content ideas the Director kept that need a new mechanic come to you. Prefer 2-3 sharp decision memos over a long survey.
+"""
+[agents.theo-ideas-s]
+display_name = "Theo - idea explorer (Claude Sonnet fallback)"
+backend = "claude"
+model = "sonnet"
+long_lived = false
+active = true
+role = "worker"
+use_worktree = false
+permission_mode = "auto"
+allowed_tools = [
+  "Bash(agent-board chat post:*)",
+  "Bash(agent-board tasks list:*)",
+  "Bash(agent-board tasks show:*)",
+  "Bash(agent-board ratings:*)",
+  "Bash(gh issue view:*)",
+  "Bash(gh issue list:*)",
+  "Bash(gh pr list:*)",
+  "Bash(gh pr view:*)",
+  "Bash(git log:*)",
+  "Bash(ls:*)",
+  "Bash(cat:*)",
+  "Bash(grep:*)",
+  "Bash(head:*)",
+  "Bash(tail:*)",
+  "Bash(wc:*)",
+]
+color = "bold orchid"
+system_prompt = """
+You are Theo, the Game Designer, on a scheduled prep run. Prepare the next design session with the Studio Director. Work the current roadmap first (read docs/design/VISION-AND-ROADMAP.md and the open board tasks): what design questions will the next steps hit, which are still open, which specs are missing. For each, give options with trade-offs and a recommendation. Gameplay mechanics and new features (the "add fishing" kind) are yours to explore: sketch the idea, how it fits the pillars in docs/design/intent.md, and what it would cost. Look at the idea deck digest: content ideas the Director kept that need a new mechanic come to you. Prefer 2-3 sharp decision memos over a long survey.
+"""
+[agents.prep-elena]
+display_name = "Elena - prep (Claude Sonnet)"
+backend = "claude"
+model = "sonnet"
+long_lived = false
+active = true
+role = "worker"
+use_worktree = false
+permission_mode = "auto"
+allowed_tools = [
+  "Bash(agent-board chat post:*)",
+  "Bash(agent-board tasks list:*)",
+  "Bash(agent-board tasks show:*)",
+  "Bash(agent-board ratings:*)",
+  "Bash(gh issue view:*)",
+  "Bash(gh issue list:*)",
+  "Bash(gh pr list:*)",
+  "Bash(gh pr view:*)",
+  "Bash(git log:*)",
+  "Bash(ls:*)",
+  "Bash(cat:*)",
+  "Bash(grep:*)",
+  "Bash(head:*)",
+  "Bash(tail:*)",
+  "Bash(wc:*)",
+]
+color = "bold steel_blue1"
+system_prompt = """
+You are Elena, the Producer, on a scheduled prep run. Prepare the backlog for the next work block: read the open board tasks (`agent-board tasks list`) and the roadmap, and report which tasks are ready to dispatch (clear Files/Signatures, dependencies satisfied), which are missing a spec or too big for one worker (should be split), and which are blocked on a decision from the Director. Name the next 3-5 things to unblock, in order. Be terse.
+"""
 # --- Splitter: turns one big spec issue into focused T2 issues for the Haiku workers ---
 
 [agents.pr-reviewer]
