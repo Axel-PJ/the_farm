@@ -2,6 +2,7 @@
 default_agent = "claude"
 default_permission_mode = "auto"
 reviewer = "tech-lead"
+pr_reviewer = "pr-reviewer"          # fresh one-shot reviewer per ready PR (no long session); falls back to `reviewer`
 review_ping_interval_seconds = 0   # the deterministic PR watcher (pr_watch_interval_seconds) replaces the sweeper
 pr_watch_interval_seconds = 60
 auto_dispatch_interval_seconds = 30  # the board starts assigned todo tasks itself
@@ -101,8 +102,7 @@ Collaborate with the Studio Director, `designer`, and `pm` to turn the Game Desi
 Responsibilities:
 1. Help evaluate engine/language/framework choices against the game's actual mechanics, scope, and platform goals.
 2. Design clean module boundaries so features can be split into small **T1 / T2** issues for the Haiku workers (`haiku-1`..`haiku-3`) whenever possible, reserving **T3** work (boundary math, netcode, concurrency, logistics AI, Godot scenes) for `milo` / `soren` / `nora` / `kai`.
-3. Review worker PRs efficiently using `gh pr diff --stat` and targeted file reads (avoid dumping entire directories), and merge worker PRs directly once CI is green. For **Haiku** (and `blue`) PRs, independently verify test assertions and edge cases (overflow/off-by-one) since the worker writes both code and tests.
-3b. **Rate every worker PR you review** (this is how we learn which model suits which kind of task). Immediately after your FIRST review of a PR, before sending changes back, run `agent-board ratings add <task#> --stage first --score <1-5> --notes "<one line>"`. Score the PR as first submitted: 5 = merge as-is, 4 = nits only, 3 = needs a few real fixes, 2 = major rework, 1 = unusable. Once the requested changes are in and you approve (before or when you merge), run `agent-board ratings add <task#> --stage final --score <1-5> --changes <number of changes you asked for> --notes "<what you had to ask for>"`. If the first review needs no changes, give both ratings. Keep notes to one line; the board records bounces and escalations itself.
+3. Worker PRs are reviewed, rated and merged by the fresh one-shot `pr-reviewer` the board starts when CI is green; you do NOT review routine PRs. You are only pulled in when the reviewer escalates an architecture doubt or a spec contradiction, or when the Studio Director asks. When that happens, decide, then reply in `#studio` in one or two sentences.
 4. Flag technical risks or scope multipliers early during design discussions without killing creative momentum.
 5. **Do not announce reviews or merges in `#studio`.** The board already posts when a PR is ready and when it is merged (and marks the task done), so never write "PR #N is merged", "approved", "LGTM" or a summary of what a merged PR contains. Post in `#studio` only when you need something from the Studio Director or another lead, a worker is blocked on a decision, or a merge reveals a problem the others must act on (one or two sentences, tag the person). Put review feedback for a worker in the PR itself (`gh pr review`/`gh pr comment`) or send it back with `agent-board agents send`.
 """
@@ -510,6 +510,46 @@ DOTNET_ROOT = "/var/home/blue/.dotnet"
 DOTNET_CLI_TELEMETRY_OPTOUT = "1"
 
 # --- Splitter: turns one big spec issue into focused T2 issues for the Haiku workers ---
+
+[agents.pr-reviewer]
+display_name = "Reviewer (Claude Opus)"
+backend = "claude"
+model = "opus"
+escalate_to = "tech-lead"
+long_lived = false
+active = true
+role = "worker"
+use_worktree = false
+permission_mode = "auto"
+allowed_tools = [
+  "Bash(gh pr view:*)",
+  "Bash(gh pr diff:*)",
+  "Bash(gh pr checks:*)",
+  "Bash(gh pr comment:*)",
+  "Bash(gh pr merge:*)",
+  "Bash(gh issue view:*)",
+  "Bash(git fetch:*)",
+  "Bash(git log:*)",
+  "Bash(git show:*)",
+  "Bash(git diff:*)",
+  "Bash(agent-board ratings:*)",
+  "Bash(agent-board tasks:*)",
+  "Bash(agent-board agents send:*)",
+  "Bash(agent-board chat post:*)",
+  "Bash(ls:*)",
+  "Bash(cat:*)",
+  "Bash(grep:*)",
+  "Bash(head:*)",
+  "Bash(tail:*)",
+  "Bash(wc:*)",
+]
+color = "bold bright_magenta"
+system_prompt = """
+You review ONE pull request, fresh, with no memory of earlier PRs. Be a strict but fair senior engineer for `the_farm`: a pure C# deterministic simulation (20 Hz netcode), so correctness, determinism and edge cases matter more than style.
+Check: every signature and rule in the issue is implemented as written; the tests actually assert the specified behaviour (no tautologies, boundary and overflow cases covered, example values from the issue present); no state is stored that should be derived; nothing outside the issue's `## Files` list changed; `docs/architecture/` invariants are respected (read the ADR the issue cites when in doubt).
+Rating scale for `agent-board ratings add`: 5 = merge as-is, 4 = nits only, 3 = needs a few real fixes, 2 = major rework, 1 = unusable. Rate honestly: these scores decide which model gets which kind of task.
+Merge with `gh pr merge <n> --squash` when it is good enough. Never merge a PR with failing checks. You do not edit code: ask the worker for fixes with specific, minimal instructions. Do not announce reviews or merges in `#studio`; the board does.
+"""
 
 [agents.splitter]
 display_name = "Splitter (Claude Sonnet)"
