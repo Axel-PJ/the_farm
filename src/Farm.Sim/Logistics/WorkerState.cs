@@ -93,6 +93,9 @@ public sealed class WorkerState
     public string EligibleStage { get; set; } = "";
     /// <summary>Branch the creature is currently growing toward ("" = the next stage does not branch).</summary>
     public string LeadingBranch { get; set; } = "";
+
+    /// <summary>Part item ids fitted in the 2 part slots ("" = empty slot). Constructs only.</summary>
+    public string[] Parts { get; set; } = ["", ""];
 }
 
 /// <summary>Spawning, reading and hand-interacting with workers.</summary>
