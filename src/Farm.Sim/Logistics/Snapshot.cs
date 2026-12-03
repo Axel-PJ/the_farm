@@ -33,7 +33,7 @@ internal sealed class Snapshot
             else if (Workers.IsWorker(e) && db.Species.ContainsKey(e.Def!))
             {
                 var ws = Workers.GetState(e);
-                Crew.Add(new WorkerInfo(e, ws, db.EffectiveSpecies(e.Def!, ws.StageId)));
+                Crew.Add(new WorkerInfo(e, ws, WorkerStatsCalc.EffectiveSpecies(db, ws)));
             }
             else if (Habitats.IsHabitat(e)) HabitatEntities.Add(e);
             else if (Construction.Construction.IsSite(e) && db.Buildings.TryGetValue(e.Def!, out var bd))

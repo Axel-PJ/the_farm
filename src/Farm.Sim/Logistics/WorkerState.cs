@@ -171,7 +171,7 @@ public static class Workers
     public static int HandRefuel(ContentDatabase db, Entity worker, Inventory source)
     {
         var s = GetState(worker);
-        var pw = db.Species[s.Species].Upkeep.Power;
+        var pw = WorkerStatsCalc.EffectiveSpecies(db, s).Upkeep.Power;
         if (pw?.Item is null || s.Fuel is not { } fuel) return 0;
         var n = (int)Math.Min(source.Count(pw.Item), Math.Floor(pw.Tank - fuel));
         if (n <= 0) return 0;

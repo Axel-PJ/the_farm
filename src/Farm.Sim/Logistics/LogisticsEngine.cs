@@ -307,7 +307,7 @@ public sealed class LogisticsEngine
             if (!_db.Species.TryGetValue(e.Def!, out var sp)) continue;
             var s = Workers.GetState(e);
             if (s.Job is null) continue;
-            StepWorker(world, e, _db.EffectiveSpecies(sp.Id, s.StageId), s);
+            StepWorker(world, e, WorkerStatsCalc.EffectiveSpecies(_db, s), s);
             if (world.TryGetEntity(e.Id, out _)) Workers.SetState(e, s);
         }
     }
@@ -593,9 +593,9 @@ public sealed class LogisticsEngine
             var put = Math.Min(left, Math.Max(0, _db.Workstations[dst.Def!].InputBuffer - st.Input.Total));
             if (put > 0) { left -= st.Input.Add(_db, carry.Item, put); Workstations.SetState(dst, st); }
         }
-        else if (Workers.IsWorker(dst) && _db.Species[dst.Def!].Upkeep.Power is { } pw)
+        else if (Workers.IsWorker(dst) && _db.Species.ContainsKey(dst.Def!) && Workers.GetState(dst) is var t
+                 && WorkerStatsCalc.EffectiveSpecies(_db, t).Upkeep.Power is { } pw)
         {
-            var t = Workers.GetState(dst);
             var put = (int)Math.Min(left, Math.Max(0, Math.Floor(pw.Tank - (t.Fuel ?? 0))));
             if (put > 0)
             {
