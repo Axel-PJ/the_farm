@@ -4,7 +4,7 @@ using Farm.Sim.Stations;
 
 namespace Farm.Sim.Economy;
 
-public enum EconomyError { None, NotForSale, BadQuantity, InsufficientFunds, InventoryFull, AlreadyOwned, UnknownContract, ContractDone, ContractExpired, MissingItems, TooManyWorkers }
+public enum EconomyError { None, NotForSale, BadQuantity, InsufficientFunds, InventoryFull, AlreadyOwned, UnknownContract, ContractDone, ContractExpired, MissingItems, TooManyWorkers, MerchantAway, ContractUnavailable }
 
 public readonly record struct EconomyResult(EconomyError Error)
 {
@@ -43,9 +43,11 @@ public static class Merchant
     /// <summary>Buys <paramref name="n"/> of an item into <paramref name="into"/>. Requires full room so nothing is lost.</summary>
     public static EconomyResult BuyItem(World world, ContentDatabase db, Inventory into, string item, int n)
     {
+        if (!MerchantSchedule.IsPresent(world.Clock, world.Tech, db.Merchant)) return EconomyError.MerchantAway;
         if (n < 1) return EconomyError.BadQuantity;
         if (FindItem(db, item) is not { } sale) return EconomyError.NotForSale;
-        var cost = checked(sale.Price * n);
+        if (sale.RequiresTech is { } req && !world.Tech.Contains(req)) return EconomyError.NotForSale;
+        var cost = checked(SeasonPricing.Price(db, item, sale.Price, world.Clock.Season) * n);
         if (world.Treasury < cost) return EconomyError.InsufficientFunds;
         if (into.Room(db, item) < n) return EconomyError.InventoryFull;
         into.Add(db, item, n);
@@ -53,9 +55,13 @@ public static class Merchant
         return EconomyError.None;
     }
 
+    /// <summary>What the merchant pays for one <paramref name="item"/> this season (display helper; there is no sell command yet).</summary>
+    public static long SellPrice(ContentDatabase db, World world, string item) => SeasonPricing.SellPrice(db, item, world.Clock.Season);
+
     /// <summary>Buys a one-off tech unlock (e.g. <see cref="Tech.TownLedger"/>).</summary>
     public static EconomyResult BuyTech(World world, ContentDatabase db, string tech)
     {
+        if (!MerchantSchedule.IsPresent(world.Clock, world.Tech, db.Merchant)) return EconomyError.MerchantAway;
         if (FindTech(db, tech) is not { } sale) return EconomyError.NotForSale;
         if (world.Tech.Contains(tech)) return EconomyError.AlreadyOwned;
         if (world.Treasury < sale.Price) return EconomyError.InsufficientFunds;
@@ -68,6 +74,8 @@ public static class Merchant
     /// <summary>Buys a species (spawns a worker next to the given tile). <paramref name="worker"/> is set on success.</summary>
     public static EconomyResult BuySpecies(World world, ContentDatabase db, string species, int x, int y, out Entity? worker)
     {
+        worker = null;
+        if (!MerchantSchedule.IsPresent(world.Clock, world.Tech, db.Merchant)) return EconomyError.MerchantAway;
         worker = Workers.Purchase(world, db, species, x, y);
         if (worker is not null) return EconomyError.None;
         var sale = db.Merchant.Sells.FirstOrDefault(s => s.Species == species);
@@ -83,7 +91,7 @@ public static class Contracts
         : ContractStatus.Active;
 
     public static IEnumerable<ContractDef> Active(World world, ContentDatabase db) =>
-        db.Contracts.Values.Where(c => StatusOf(world, c) == ContractStatus.Active).OrderBy(c => c.Id, StringComparer.Ordinal);
+        db.Contracts.Values.Where(c => StatusOf(world, c) == ContractStatus.Active && ContractPools.IsAvailable(world, db, c)).OrderBy(c => c.Id, StringComparer.Ordinal);
 
     /// <summary>
     /// Delivers the wanted items for <paramref name="contractId"/>, taking from the player's inventory first and then (when
@@ -92,6 +100,8 @@ public static class Contracts
     public static EconomyResult Fulfill(World world, ContentDatabase db, string contractId, Inventory player, bool useStockpiles)
     {
         if (!db.Contracts.TryGetValue(contractId, out var c)) return EconomyError.UnknownContract;
+        if (!MerchantSchedule.IsPresent(world.Clock, world.Tech, db.Merchant)) return EconomyError.MerchantAway;
+        if (!ContractPools.IsAvailable(world, db, c)) return EconomyError.ContractUnavailable;
         switch (StatusOf(world, c))
         {
             case ContractStatus.Completed: return EconomyError.ContractDone;

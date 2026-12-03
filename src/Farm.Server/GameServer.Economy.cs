@@ -9,7 +9,7 @@ public sealed partial class GameServer
 {
     private byte[]? _economyCache;
 
-    private static string Describe(EconomyError e) => e switch
+    private string Describe(EconomyError e) => e switch
     {
         EconomyError.NotForSale => "Not for sale.",
         EconomyError.BadQuantity => "Bad quantity.",
@@ -20,6 +20,8 @@ public sealed partial class GameServer
         EconomyError.ContractDone => "Contract already fulfilled.",
         EconomyError.ContractExpired => "Contract expired.",
         EconomyError.MissingItems => "Missing required items.",
+        EconomyError.MerchantAway => $"The merchant is away. Next visit: day {MerchantSchedule.NextVisitDay(World.Clock, World.Tech, _db.Merchant)}.",
+        EconomyError.ContractUnavailable => "Contract not available this season.",
         _ => e.ToString(),
     };
 
@@ -47,7 +49,7 @@ public sealed partial class GameServer
     {
         if (_economyCache is { } b) return b;
         var m = new EconomySync { Treasury = World.Treasury, Tech = World.Tech.ToList() };
-        foreach (var c in _db.Contracts.Values.OrderBy(c => c.Id, StringComparer.Ordinal))
+        foreach (var c in _db.Contracts.Values.Where(c => ContractPools.IsAvailable(World, _db, c)).OrderBy(c => c.Id, StringComparer.Ordinal))
             m.Contracts.Add(new ContractSnapshot { Id = c.Id, Status = (int)Contracts.StatusOf(World, c) });
         return _economyCache = m.Serialize();
     }
