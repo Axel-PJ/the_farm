@@ -203,7 +203,7 @@ public sealed class LogisticsEngine
         var cfg = _db.Config;
         var canRetry = Tick >= _nextSelfCare.GetValueOrDefault(e.Id);
 
-        if (sp.Upkeep.Power is { Item: { } fuelItem } pw && s.Fuel is { } fuel)
+        if (WorkerStatsCalc.EffectiveSpecies(_db, s).Upkeep.Power is { Item: { } fuelItem } pw && s.Fuel is { } fuel)
         {
             if (fuel <= 0) { s.Activity = Activities.IdleUnpowered; return; }
             if (fuel < pw.Tank * cfg.RefuelThreshold && canRetry)

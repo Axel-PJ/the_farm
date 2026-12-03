@@ -18,16 +18,16 @@ public sealed class WorkerPartsIntegrationTests : IDisposable
     }
 
     /// <summary>Ticks for a lone golem to finish one flour bill (pinned, station adjacent to the stockpile).</summary>
-    private static int MillTicks(params string[] parts)
+    private static int MillTicks(int runs, params string[] parts)
     {
         var t = new Town_();
         t.Stock(2, 2);
-        t.Store("wheat", 4);
+        t.Store("wheat", 4 * runs);
         var mill = t.Station("mill", 5, 2);
-        Bills.Add(t.World, Town_.Db, mill, "flour_from_wheat", BillModes.DoN, 1);
+        Bills.Add(t.World, Town_.Db, mill, "flour_from_wheat", BillModes.DoN, runs);
         var g = t.Worker("cobble_golem", 4, 4);
         Fit(t, g, parts);
-        var n = t.RunUntil(() => t.Count("flour") >= 1, 3000);
+        var n = t.RunUntil(() => t.Count("flour") >= runs, 20000);
         Assert.True(n >= 0, "job did not finish");
         return n;
     }
@@ -35,9 +35,11 @@ public sealed class WorkerPartsIntegrationTests : IDisposable
     [Fact]
     public void BrassCore_FinishesJobFaster()
     {
-        var baseline = MillTicks();
-        var fitted = MillTicks("brass_core");
+        // Many runs so the (unscaled) walking is amortised and the work-speed ratio dominates.
+        var baseline = MillTicks(20);
+        var fitted = MillTicks(20, "brass_core");
         Assert.True(fitted < baseline, $"{fitted} !< {baseline}");
+        Assert.InRange((double)fitted / baseline, 0.7 / 0.85 * 0.93, 0.7 / 0.85 * 1.07); // work-speed ratio 0.7/0.85 within 7%
     }
 
     [Fact]
@@ -56,7 +58,24 @@ public sealed class WorkerPartsIntegrationTests : IDisposable
             Assert.True(n >= 0);
             return n;
         }
-        Assert.True(Walk("", "moss_treads") < Walk());
+        var baseline = Walk();
+        var fitted = Walk("", "moss_treads");
+        Assert.True(fitted < baseline, $"{fitted} !< {baseline}");
+    }
+
+    [Fact]
+    public void RuneTank_SelfRefuelsToPartAwareTank()
+    {
+        var t = new Town_();
+        t.Stock(2, 2);
+        var g = t.Worker("cobble_golem", 4, 4);
+        Fit(t, g, "rune_tank");
+        var power = Town_.Db.Species["cobble_golem"].Upkeep.Power!;
+        t.Store(power.Item!, 50);
+        var s = t.State(g); s.Fuel = 1.0; Workers.SetState(g, s);
+        Assert.True(t.RunUntil(() => t.State(g).Fuel >= 11.5, 1500) >= 0, $"fuel={t.State(g).Fuel}");
+        Assert.True(t.State(g).Fuel > power.Tank);
+        Assert.Equal(12, Math.Floor(t.State(g).Fuel!.Value + 0.5), 0);
     }
 
     [Fact]
