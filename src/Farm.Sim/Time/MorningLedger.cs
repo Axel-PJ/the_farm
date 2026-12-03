@@ -17,8 +17,10 @@ public sealed class MorningLedger
     public List<string> Lures { get; init; } = [];
     /// <summary>Bill key → latest block reason.</summary>
     public SortedDictionary<string, string> Blocked { get; init; } = new(StringComparer.Ordinal);
+    /// <summary>One card text per season_turned entry in the reported slice, in ledger order.</summary>
+    public List<string> SeasonTurned { get; init; } = [];
 
-    public bool IsEmpty => Produced.Count == 0 && FuelBurned.Count == 0 && Lures.Count == 0 && Blocked.Count == 0;
+    public bool IsEmpty => Produced.Count == 0 && FuelBurned.Count == 0 && Lures.Count == 0 && Blocked.Count == 0 && SeasonTurned.Count == 0;
 
     /// <summary>Rolls up the entries not yet reported (from <see cref="World.LedgerCursor"/>) without moving the cursor.</summary>
     public static MorningLedger Build(World world)
@@ -39,6 +41,8 @@ public sealed class MorningLedger
                 case LedgerKinds.BillBlocked when e.Subject is not null:
                     var i = e.Message.LastIndexOf(": ", StringComparison.Ordinal);
                     ledger.Blocked[e.Subject] = i >= 0 ? e.Message[(i + 2)..] : e.Message; break;
+                case LedgerKinds.SeasonTurned:
+                    ledger.SeasonTurned.Add(e.Message); break;
             }
         }
         return ledger;
@@ -67,6 +71,12 @@ public sealed class MorningLedger
         Section("Fuel burned", FuelBurned.Select(kv => $"{kv.Value.ToString("0.##", inv)} x {kv.Key}"));
         Section("Lure arrivals", Lures);
         Section("Blocked bills", Blocked.Select(kv => $"{kv.Key}: {kv.Value}"));
+        // Season Turned cards come after the four existing sections and only when present, so the output is unchanged otherwise.
+        foreach (var card in SeasonTurned)
+        {
+            sb.Append("Season Turned:\n");
+            foreach (var line in card.Split('\n')) sb.Append("  ").Append(line).Append('\n');
+        }
         return sb.ToString();
     }
 }
