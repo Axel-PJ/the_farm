@@ -45,4 +45,42 @@ public static class WorkerStatsCalc
         }
         return r;
     }
+
+    /// <summary>
+    /// The species a worker behaves as right now: the stage-effective species with its fitted parts folded in.
+    /// Returns the shared cached <see cref="SpeciesDef"/> unchanged when no part changes anything; otherwise a fresh copy
+    /// (never cached, since parts change at runtime).
+    /// </summary>
+    public static SpeciesDef EffectiveSpecies(ContentDatabase db, WorkerState s)
+    {
+        var sp = db.EffectiveSpecies(s.Species, s.StageId);
+        if (sp.Kind != "construct" || !HasPart(s.Parts)) return sp;
+
+        var st = Compute(db, s.Species, s.StageId, s.Parts);
+        var pw = sp.Upkeep.Power;
+        return new SpeciesDef
+        {
+            Id = sp.Id,
+            Name = sp.Name,
+            Kind = sp.Kind,
+            Capabilities = sp.Capabilities,
+            Schedule = sp.Schedule,
+            Environments = sp.Environments,
+            Stages = sp.Stages,
+            Stats = new StatsDef { WorkSpeed = st.WorkSpeed, MoveSpeed = st.MoveSpeed, Carry = st.Carry },
+            Upkeep = new UpkeepDef
+            {
+                Food = sp.Upkeep.Food,
+                Habitat = sp.Upkeep.Habitat,
+                Power = pw is null ? null : new PowerDef { Kind = pw.Kind, Item = pw.Item, Tank = st.Tank, BurnPerHour = st.BurnPerHour },
+            },
+        };
+    }
+
+    private static bool HasPart(string[]? parts)
+    {
+        if (parts is null) return false;
+        foreach (var p in parts) if (!string.IsNullOrEmpty(p)) return true;
+        return false;
+    }
 }
