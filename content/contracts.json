@@ -10,5 +10,14 @@
   { "id": "contract_mana_reserve", "wants": [{ "item": "mana_fuel", "n": 6 }], "reward_gold": 140 },
   { "id": "contract_hearth_feast", "wants": [{ "item": "sunberry_tart", "n": 5 }], "reward_gold": 320 },
   { "id": "contract_winter_warmth", "wants": [{ "item": "frost_mint_tea", "n": 4 }], "reward_gold": 280 },
-  { "id": "contract_starlight_weave", "wants": [{ "item": "glow_cloth", "n": 3 }], "reward_gold": 260 }
+  { "id": "contract_starlight_weave", "wants": [{ "item": "glow_cloth", "n": 3 }], "reward_gold": 260 },
+  { "id": "favor_merchant_1", "giver": "traveling_merchant", "order": 1, "wants": [{ "item": "sunberry_jam", "n": 6 }], "reward_gold": 90, "reward_backstory": "merchant_road_map" },
+  { "id": "favor_merchant_2", "giver": "traveling_merchant", "order": 2, "wants": [{ "item": "clover_tea", "n": 4 }, { "item": "golden_melon", "n": 2 }], "reward_gold": 160, "reward_unlock": "market_awning" },
+  { "id": "favor_merchant_3", "giver": "traveling_merchant", "order": 3, "wants": [{ "item": "glow_cloth", "n": 3 }], "reward_gold": 250, "reward_modifier": { "kind": "price_mult", "scope": "seeds", "value": 0.9 } },
+  { "id": "favor_blacksmith_1", "giver": "retired_blacksmith", "order": 1, "wants": [{ "item": "stone", "n": 20 }, { "item": "mana_fuel", "n": 4 }], "reward_gold": 100, "reward_backstory": "blacksmith_old_forge" },
+  { "id": "favor_blacksmith_2", "giver": "retired_blacksmith", "order": 2, "wants": [{ "item": "copper_bar", "n": 5 }], "reward_gold": 150, "reward_items": [{ "item": "moss_treads", "n": 1 }] },
+  { "id": "favor_blacksmith_3", "giver": "retired_blacksmith", "order": 3, "wants": [{ "item": "iron_bar", "n": 4 }, { "item": "sunberry_tart", "n": 2 }], "reward_gold": 220, "reward_modifier": { "kind": "price_mult", "scope": "tool_upgrades", "value": 0.85 } },
+  { "id": "favor_botanist_1", "giver": "eccentric_botanist", "order": 1, "wants": [{ "item": "compost", "n": 10 }], "reward_gold": 60, "reward_unlock": "almanac_early_pages" },
+  { "id": "favor_botanist_2", "giver": "eccentric_botanist", "order": 2, "wants": [{ "item": "rich_mulch", "n": 3 }, { "item": "frost_mint", "n": 3 }], "reward_gold": 150, "reward_unlock": "bonsai_pot" },
+  { "id": "favor_botanist_3", "giver": "eccentric_botanist", "order": 3, "wants": [{ "item": "moon_nectar", "n": 2 }, { "item": "heartwood_mulch", "n": 2 }], "reward_gold": 250, "reward_unlock": "rare_habitat_blueprint" }
 ]
