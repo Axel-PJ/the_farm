@@ -87,11 +87,11 @@ public static class Contracts
 {
     public static ContractStatus StatusOf(World world, ContractDef c) =>
         world.Contracts.Completed.Contains(c.Id) ? ContractStatus.Completed
-        : c.ExpiresDay is { } d && world.Clock.Day > d ? ContractStatus.Expired
+        : c.Giver is null && c.ExpiresDay is { } d && world.Clock.Day > d ? ContractStatus.Expired
         : ContractStatus.Active;
 
     public static IEnumerable<ContractDef> Active(World world, ContentDatabase db) =>
-        db.Contracts.Values.Where(c => StatusOf(world, c) == ContractStatus.Active && ContractPools.IsAvailable(world, db, c)).OrderBy(c => c.Id, StringComparer.Ordinal);
+        db.Contracts.Values.Where(c => c.Giver is null && StatusOf(world, c) == ContractStatus.Active && ContractPools.IsAvailable(world, db, c)).OrderBy(c => c.Id, StringComparer.Ordinal);
 
     /// <summary>
     /// Delivers the wanted items for <paramref name="contractId"/>, taking from the player's inventory first and then (when
@@ -99,7 +99,8 @@ public static class Contracts
     /// </summary>
     public static EconomyResult Fulfill(World world, ContentDatabase db, string contractId, Inventory player, bool useStockpiles)
     {
-        if (!db.Contracts.TryGetValue(contractId, out var c)) return EconomyError.UnknownContract;
+        // Favors are not on the contract board: they are delivered through Favors.Deliver (sequenced, partial).
+        if (!db.Contracts.TryGetValue(contractId, out var c) || c.Giver is not null) return EconomyError.UnknownContract;
         if (!MerchantSchedule.IsPresent(world.Clock, world.Tech, db.Merchant)) return EconomyError.MerchantAway;
         if (!ContractPools.IsAvailable(world, db, c)) return EconomyError.ContractUnavailable;
         switch (StatusOf(world, c))

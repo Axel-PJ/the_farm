@@ -49,7 +49,7 @@ public sealed partial class GameServer
     {
         if (_economyCache is { } b) return b;
         var m = new EconomySync { Treasury = World.Treasury, Tech = World.Tech.ToList() };
-        foreach (var c in _db.Contracts.Values.Where(c => ContractPools.IsAvailable(World, _db, c)).OrderBy(c => c.Id, StringComparer.Ordinal))
+        foreach (var c in _db.Contracts.Values.Where(c => c.Giver is null && ContractPools.IsAvailable(World, _db, c)).OrderBy(c => c.Id, StringComparer.Ordinal))
             m.Contracts.Add(new ContractSnapshot { Id = c.Id, Status = (int)Contracts.StatusOf(World, c) });
         return _economyCache = m.Serialize();
     }

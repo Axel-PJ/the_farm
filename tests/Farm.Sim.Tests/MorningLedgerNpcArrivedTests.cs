@@ -9,7 +9,7 @@ using Con = Farm.Sim.Construction.Construction;
 
 namespace Farm.Sim.Tests;
 
-/// <summary>NPC arrivals: npc_settled Ledger entries (written when a landmark finishes) roll up into an "NPC arrived" section.</summary>
+/// <summary>NPC arrivals and favors done: npc_settled and favor_done Ledger entries roll up into their own Morning Ledger sections.</summary>
 public sealed class MorningLedgerNpcArrivedTests
 {
     private static readonly ContentDatabase Db = Town_.Db;
@@ -82,7 +82,7 @@ public sealed class MorningLedgerNpcArrivedTests
     }
 
     [Fact]
-    public void Build_LandmarkCompletionWritesTheKindTheRollUpReads()
+    public void Build_LandmarkCompletion_RollsUpExactlyOneArrivalLine()
     {
         // Drives a real landmark completion (same steps as ConstructionTests.Landmark_Completion_FlipsTheTechFlag_AndFiresNpcSettled),
         // so the entry Construction writes is the one the roll-up counts as an arrival.
@@ -97,8 +97,29 @@ public sealed class MorningLedgerNpcArrivedTests
         Assert.True(Con.Deliver(Db, site, bag).Ok);
         Assert.True(Con.AddWork(w, Db, site, 10_000).Completed);
 
-        var arrival = Assert.Single(MorningLedger.Build(w).NpcArrived);
-        Assert.Contains("retired_blacksmith", arrival, StringComparison.Ordinal);
-        Assert.Contains("Smithy", arrival, StringComparison.Ordinal);
+        Assert.Equal(["retired_blacksmith has settled in at The Smithy."], MorningLedger.Build(w).NpcArrived);
+    }
+
+    [Fact]
+    public void Build_FavorDone_RollsUpOneLineCreditingEveryDeliverer()
+    {
+        var w = new World();
+        w.Spawn(Con.BuildingKind, Db.Buildings.Values.Single(b => b.Npc == "retired_blacksmith").Id, 20, 20);
+
+        // Two townsfolk split favor_blacksmith_1 (20 stone + 4 mana_fuel) across two deliveries.
+        Assert.True(Favors.Deliver(w, Db, "favor_blacksmith_1", Inv(("stone", 12)), "ada", false).Ok);
+        Assert.True(Favors.Deliver(w, Db, "favor_blacksmith_1", Inv(("stone", 8), ("mana_fuel", 4)), "ben", false).Ok);
+
+        var ledger = MorningLedger.Build(w);
+
+        Assert.Equal(["Favor favor_blacksmith_1 done for 100g. Delivered by ada, ben."], ledger.FavorsDone);
+        Assert.Contains("Favors done:\n  Favor favor_blacksmith_1 done for 100g. Delivered by ada, ben.\n", ledger.Render(), StringComparison.Ordinal);
+    }
+
+    private static Inventory Inv(params (string Item, int N)[] items)
+    {
+        var inv = new Inventory(60);
+        foreach (var (item, n) in items) inv.Add(Db, item, n);
+        return inv;
     }
 }

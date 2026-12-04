@@ -36,6 +36,10 @@ public static class LedgerKinds
     public const string SeasonTurned = "season_turned";
     /// <summary>A landmark finished and its NPC settled in (Message is the Morning Ledger "NPC arrived" line).</summary>
     public const string NpcSettled = "npc_settled";
+    /// <summary>One partial or final delivery to a favor, crediting the deliverer (Subject = favor id, Amount = units).</summary>
+    public const string FavorDelivery = "favor_delivery";
+    /// <summary>A favor was completed, crediting everyone who delivered to it (Subject = favor id).</summary>
+    public const string FavorDone = "favor_done";
 }
 
 /// <summary>
@@ -58,6 +62,8 @@ public sealed class World
     public long Treasury { get; set; }
     public SortedSet<string> Tech { get; } = new(StringComparer.Ordinal);
     public Economy.ContractLog Contracts { get; } = new();
+    /// <summary>Partial progress on favors (completions live in <see cref="Contracts"/>).</summary>
+    public Economy.FavorLog Favors { get; } = new();
     public List<LedgerEntry> Ledger { get; } = [];
     /// <summary>Index of the first Ledger entry not yet reported in a Morning Town Ledger (advanced while players are online and on report).</summary>
     public int LedgerCursor { get; set; }
