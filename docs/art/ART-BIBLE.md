@@ -1,6 +1,7 @@
 # Art Bible v0.1 (`the_farm`)
 
 > **Status:** DRAFT, needs director sign-off. Author: Maya (`art-ux-opus`), covering for Iris (`art-ux`).
+> **v0.2 proposal (2026-12-04, pending Director approval):** adds §3.1 seasonal ground colours and §5.1 dusk/dawn stop timing, both needed to release the `hold` on #102. Nothing in §3.1 or §5.1 is locked until the Director signs off.
 > **Inputs:** [GDD](../design/GDD.md) (Core Keeper-style top-down pixel art, cozy, quirky-not-Pokémon), [M1 content & creatures](../design/M1-content-and-creatures.md), and the PR #28 docs (VISION-AND-ROADMAP, M2-creature-evolution, M2-buildings-and-tools).
 > **Settles:** the ADR-005 `art-ux` open items: internal resolution, tile size and lighting approach.
 
@@ -54,6 +55,24 @@ One master palette (~40 colours) as a Godot `.gpl` / `.hex` in `assets/palette/`
 - Status colours are paired with an icon or shape, never used alone (colour-blind safety): ready = sparkle, needs water = droplet, unpowered = dimmed rune + "zz".
 - Rare/shiny variants change the hue *within the species' own ramps* or add a moonlight aura. They never add cyan.
 
+### 3.1 Seasonal Ground Colours (PROPOSED, pending Director approval)
+These are the 6 `Atlas` ground columns per season, in atlas column order (`grass0, grass1, tilled0, tilled1, indoor0, indoor1`). Column 1/3/5 is the checkerboard alternate of column 0/2/4 (`variant = (x + y) & 1`), so each pair is the same colour stepped ~6–8% darker, just enough to break up flat fields.
+
+| Season | grass0 | grass1 | tilled0 | tilled1 | indoor0 | indoor1 |
+|---|---|---|---|---|---|---|
+| Spring | `#78a64a` | `#6f9c44` | `#5e4032` | `#563a2e` | `#b98d5e` | `#ad8356` |
+| Summer | `#62983f` | `#5a8e3a` | `#604230` | `#583c2c` | `#b98d5e` | `#ad8356` |
+| Autumn | `#a3984c` | `#978d46` | `#563b2f` | `#4f362b` | `#b98d5e` | `#ad8356` |
+| Winter | `#cdd3c4` | `#c2c9b8` | `#6a5a52` | `#615249` | `#b98d5e` | `#ad8356` |
+
+- **Spring:** fresh, light, slightly yellow-green grass. Tilled soil is the base moist soil (`#5e4032` from the soil/bark ramp).
+- **Summer:** deeper, lusher green, kept light enough that grass/tilled contrast stays ≥ 2.5:1 by day. Tilled soil is a touch warmer and drier.
+- **Autumn:** olive-ochre grass that sits between meadow green and cream/wheat, but is clearly more olive than wheat `#c9a865`, so ripe wheat still pops. Tilled soil goes darker, like leaf mulch.
+- **Winter:** a frost-dusted pale sage, **warm off-white rather than icy blue**, so it never reads as mana cyan (hue ~85°, far from cyan ~178°) and Mana-Bloom (the only outdoor winter crop) stays the brightest cyan thing on screen. Tilled soil is a frosted, desaturated grey-brown, *lighter* than other seasons so winter plots stay readable under the night tint.
+- **Indoor is the same in every season** (warm plank floor from the soil/bark ramp). This follows §5's rule that interiors keep a fixed warm look whatever the time outside. It replaces the current lavender-grey placeholder.
+- Day contrast grass vs tilled0: Spring 3.3:1, Summer 2.7:1, Autumn 3.5:1, Winter 4.3:1.
+- These are **base fills**. The existing procedural edge shading, furrows and grass speckle in `Atlas.BuildGround` are applied on top unchanged.
+
 ## 4. Creature Silhouette Rules (all stages)
 Each species has **one signature feature that never changes** across stages and branches. Players should still be able to tell the line from a 1-tile, outline-only silhouette.
 
@@ -85,6 +104,28 @@ Built on what's already in the client: a global `CanvasModulate` tint plus `Poin
 | Night | `#4a5890` (**floor: no channel below ~25%**, locked as the "in-between") | Moody enough that lanterns visibly matter, but *never pitch-black* and with no gameplay penalty. Tiles, workers and paths must stay readable outside lantern range. |
 | Dawn | `#b8b0d0` → `#ffe8d0` | Quick warm-up |
 
+### 5.1 Dusk / Dawn Stop Timing (art review of #102: CONFIRMED, pending Director approval)
+`CanvasModulate` is a linear blend between these stops (ticks of day, 1000 ticks = 1 game hour ≈ 50 real s at 20 min/day):
+
+| Tick | Clock | Colour |
+|---|---|---|
+| 6000 | 06:00 | `#4a5890` (night) |
+| 6250 | 06:15 | `#b8b0d0` |
+| 6750 | 06:45 | `#ffe8d0` |
+| 7000 | 07:00 | `#ffffff` |
+| 7000–19000 | 07:00–19:00 | `#ffffff` (day) |
+| 19000 | 19:00 | `#ffffff` |
+| 19250 | 19:15 | `#f0c8a8` |
+| 19750 | 19:45 | `#a08ab8` |
+| 20000 | 20:00 | `#4a5890` (night) |
+| 20000–6000 | 20:00–06:00 | `#4a5890` |
+
+Art review: the schedule is **confirmed as written in #102, with no changes**.
+- It uses this section's existing colours, and the stops sit inside the existing 1-hour blends (dawn 06:00–07:00, dusk 19:00–20:00), so `Daylight()` and the gameplay day/night bands at 06:00/20:00 still line up.
+- The 15 / 30 / 15-minute split gives the warm colour (golden hour at dusk, cream at dawn) the longest hold, about 25 s in real time, which is the mood beat we want.
+- Night is exactly `#4a5890` at both ends, which respects the ~25% night floor (lowest channel R = 29%).
+- Dawn and dusk are mirror images in timing on purpose. An asymmetric version (e.g. a longer dusk) can come later as polish, but isn't needed for #102.
+
 - **Emissives ignore the night tint.** Lantern glass, moth antenna tips, mana runes and the shrine glow are drawn on an unshaded/emissive layer (or a light mask), so they *pop* at night instead of being dimmed.
 - **Light budget:** each lit thing is a soft `PointLight2D` with 2–3 hard-edged falloff rings (a pixel-art look, not smooth gradients). Colours: amber `#f2a83b` (lanterns, moths, hearth), cyan `#46e6e0` (mana), moonlight `#d6dcf5` (Luna-Weaver, small). Players carry a small amber lantern light at night (already in the client).
 - **Hybrid FX rendering (locked):** sprites, particles (explosions, sparks, dust) and light shapes are drawn in the 640×360 world viewport, so they snap to the pixel grid and stay on-style. A soft **bloom/glow pass runs at native output res** (1080p/1440p/4K) on top, only for emissives (lanterns, mana, moths), to get smooth glow without breaking the pixel art.
@@ -115,6 +156,10 @@ Built on what's already in the client: a global `CanvasModulate` tint plus `Poin
 5. ~~Luna-Weaver aura colour~~ **LOCKED (director, 2026-12-02): moonlight silver-lavender** (`#d6dcf5`, cosmetic only).
 6. ~~Bonsai Treant presentation~~ **LOCKED (director, 2026-12-02): pot when idle.** Walks free while working, and settles into a tiny pot for idle/sleep.
 7. ~~Outline style~~ **LOCKED (director, 2026-12-02): Core Keeper-style.** Characters, creatures, items and props get a **full 1px dark ink outline** (`#211c2b`, see `outline-compare-v0.1.png`, right column). Ground tiles and terrain have **no outlines**, so sprites pop off the floor. Interior shading stays soft; the outline carries night readability.
+
+8. **Seasonal ground colours (§3.1): PROPOSED, awaiting Director approval.** In particular: is a frost-dusted winter (pale sage) OK, versus a fully white snow ground? And are seasonless indoor floors OK?
+9. **Dusk/dawn timing (§5.1): art-confirmed, awaiting Director approval.**
+10. **Known gap, not blocking #102:** with a plain multiply night tint, the ink outline (`#211c2b`) is close to the tinted ground at night (contrast ~1.0–1.9:1, worst on tilled soil), which is under the §5 night-readability target. The fix belongs to the lighting pass (player lantern / light rings, out of scope for #102) or to a lighter outline at night. This needs a decision before the first sprite pass.
 
 ## 10. Not in this doc (follow-ups)
 - Audio direction (`docs/art/AUDIO.md`): day/night music beds, creature foley, UI sounds.
