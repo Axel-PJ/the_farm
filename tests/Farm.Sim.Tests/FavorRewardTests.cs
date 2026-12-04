@@ -193,6 +193,28 @@ public sealed class FavorRewardTests
     [InlineData(100, 0.85, 85)]
     [InlineData(100, 1.0, 100)]
     [InlineData(0, 0.5, 0)]
+    [InlineData(30, 0.9, 27)]  // spec value: 10 wheat_seed (3g each) at 0.9
     public void Discount_RoundsHalfAwayFromZero_AndNeverGoesBelowOne(long price, double mult, long expected) =>
         Assert.Equal(expected, Favors.Discount(price, mult));
+
+    [Fact]
+    public void WheatSeed_AtSpecValue0_9_DiscountsTheLineTotal()
+    {
+        var db = WithRewards();
+        ((Dictionary<string, ContractDef>)db.Contracts)[Seeds].RewardModifier =
+            new RewardModifierDef { Kind = "price_mult", Scope = "seeds", Value = 0.9 };
+        var w = new World();
+        w.Spawn(Con.BuildingKind, db.Buildings.Values.Single(b => b.Npc == Smith).Id, 20, 20);
+        w.Tech.Add(Tech.MarketBuilt);
+        Assert.True(Favors.Deliver(w, db, Forge, Inv(("stone", 2)), "ada", false).Completed);
+        Assert.True(Favors.Deliver(w, db, Seeds, Inv(("stone", 1)), "ada", false).Completed);
+        Assert.Equal(0.9, Favors.PriceMult(w, db, "seeds"));
+
+        w.Treasury = 100;
+        Assert.True(Merchant.BuyItem(w, db, new Inventory(24), "wheat_seed", 1).Ok);
+        Assert.Equal(97, w.Treasury); // 1 x 3g: round(3 x 0.9) = 3g
+
+        Assert.True(Merchant.BuyItem(w, db, new Inventory(24), "wheat_seed", 10).Ok);
+        Assert.Equal(70, w.Treasury); // 10 x 3g = 30g line total, 0.9 -> 27g
+    }
 }
