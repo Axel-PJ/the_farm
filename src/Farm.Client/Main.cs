@@ -28,7 +28,6 @@ public partial class Main : Node
     private PointLight2D _lantern = null!;
     private Hud _hud = null!;
     private Tool _tool = Tool.Till;
-    private StructureLayer _structures = null!;
     private RoofLayer _roofs = null!;
     private int _cropPick, _stationPick, _buildingPick;
     private string[] _buildings = [];
@@ -76,8 +75,7 @@ public partial class Main : Node
         AddChild(_modulate);
         _world = new WorldView(); _world.Init(db);
         AddChild(_world);
-        _structures = new StructureLayer { Session = _s };
-        AddChild(_structures);
+        AddChild(new StructureLayer { Session = _s });
         _entities = new EntityLayer { Session = _s, ZIndex = 2 };
         AddChild(_entities);
         _roofs = new RoofLayer { Session = _s, ZIndex = 3 };
@@ -139,14 +137,13 @@ public partial class Main : Node
         _lantern.Energy = 1f - DayNight.Daylight(_s.Client.ClockTickOfDay);
 
         var h = HoverTile();
+        _entities.Hover = h;
         _entities.Ghost = _tool switch
         {
             Tool.PlaceStation => GhostFor(_stations[_stationPick], h),
             Tool.PlaceStockpile => (StockpileEdge, StockpileEdge, true),
-            Tool.Build => null,
             _ => (1, 1, true),
         };
-        _entities.Hover = _tool == Tool.Build ? null : h;
         _roofs.Blueprint = _tool == Tool.Build && _buildings.Length > 0 ? BlueprintAt(h) : null;
     }
 
@@ -210,7 +207,7 @@ public partial class Main : Node
 
     private void Cycle(int dir)
     {
-        if (_tool == Tool.Plant) _cropPick = (_cropPick + dir + _crops.Length) % _crops.Length;
+        if (_tool == Tool.Plant && _crops.Length > 0) _cropPick = (_cropPick + dir + _crops.Length) % _crops.Length;
         else if (_tool == Tool.PlaceStation && _stations.Length > 0) _stationPick = (_stationPick + dir + _stations.Length) % _stations.Length;
         else if (_tool == Tool.Build && _buildings.Length > 0) _buildingPick = (_buildingPick + dir + _buildings.Length) % _buildings.Length;
     }
@@ -218,7 +215,7 @@ public partial class Main : Node
     private void UpdateToolText() => _hud.ToolText = _tool switch
     {
         Tool.Till => "Till",
-        Tool.Plant => $"Plant {_crops[_cropPick]} (Q/E)",
+        Tool.Plant => $"Plant {(_crops.Length > 0 ? _crops[_cropPick] : "-")} (Q/E)",
         Tool.Water => "Water",
         Tool.Harvest => "Harvest",
         Tool.PlaceStation => $"Place {_stations[_stationPick]} (Q/E)",

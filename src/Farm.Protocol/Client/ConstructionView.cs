@@ -98,10 +98,8 @@ public static class ConstructionView
         var area = new Footprint(x, y, d.Footprint[0], d.Footprint[1]);
         if (!World.InBounds(x, y) || !World.InBounds(x + area.W - 1, y + area.H - 1)) return "Out of bounds.";
         if (area.Distance(c.TileX, c.TileY) > InteractRange) return "Too far away.";
-        var taken = c.Sites.Select(Area)
-            .Concat(c.Buildings.Select(b => Area(b, db)).OfType<Footprint>())
-            .Concat(c.Stations.Select(s => db.Workstations.TryGetValue(s.Def, out var w) ? new Footprint(s.X, s.Y, w.Size[0], w.Size[1]) : new Footprint(s.X, s.Y, 1, 1)))
-            .Concat(c.Stockpiles.Select(z => new Footprint(z.X, z.Y, z.W, z.H)));
+        var taken = Interaction.All(c, db).Where(t => t.Target.Kind != TargetKind.Bed).Select(t => t.Area)
+            .Concat(c.Buildings.Select(b => Area(b, db)).OfType<Footprint>());
         return taken.Any(area.Overlaps) ? "Blocked." : null;
     }
 }
@@ -113,24 +111,20 @@ public readonly record struct InteractTarget(TargetKind Kind, ulong Id);
 /// <summary>What the "use nearby" key can open, in order.</summary>
 public static class Interaction
 {
+    /// <summary>Everything that can be opened, with the tiles it covers.</summary>
+    public static IEnumerable<(InteractTarget Target, Footprint Area)> All(GameClient c, ContentDatabase db) =>
+        c.Stations.Select(s => (new InteractTarget(TargetKind.Station, s.Id), db.Workstations.TryGetValue(s.Def, out var w) ? new Footprint(s.X, s.Y, w.Size[0], w.Size[1]) : new Footprint(s.X, s.Y, 1, 1)))
+            .Concat(c.Stockpiles.Select(z => (new InteractTarget(TargetKind.Stockpile, z.Id), new Footprint(z.X, z.Y, z.W, z.H))))
+            .Concat(c.Beds.Select(b => (new InteractTarget(TargetKind.Bed, b.Id), new Footprint(b.X, b.Y, 1, 1))))
+            .Concat(c.Sites.Select(s => (new InteractTarget(TargetKind.Site, s.Id), ConstructionView.Area(s))));
+
     /// <summary>
     /// Targets within reach of the local player. Furniture (stations, stockpiles, beds) comes first, nearest first;
     /// construction sites follow, because standing inside a large footprint would otherwise hide the bed in it.
     /// </summary>
-    public static List<InteractTarget> Reachable(GameClient c, ContentDatabase db, int range = ConstructionView.InteractRange)
-    {
-        var found = new List<(int Rank, int Dist, InteractTarget T)>();
-        void Add(int rank, TargetKind kind, ulong id, Footprint area)
-        {
-            var d = area.Distance(c.TileX, c.TileY);
-            if (d <= range) found.Add((rank, d, new(kind, id)));
-        }
-        foreach (var s in c.Stations) Add(0, TargetKind.Station, s.Id, db.Workstations.TryGetValue(s.Def, out var w) ? new(s.X, s.Y, w.Size[0], w.Size[1]) : new(s.X, s.Y, 1, 1));
-        foreach (var z in c.Stockpiles) Add(0, TargetKind.Stockpile, z.Id, new(z.X, z.Y, z.W, z.H));
-        foreach (var b in c.Beds) Add(0, TargetKind.Bed, b.Id, new(b.X, b.Y, 1, 1));
-        foreach (var s in c.Sites) Add(1, TargetKind.Site, s.Id, ConstructionView.Area(s));
-        return found.OrderBy(f => f.Rank).ThenBy(f => f.Dist).ThenBy(f => f.T.Id).Select(f => f.T).ToList();
-    }
+    public static List<InteractTarget> Reachable(GameClient c, ContentDatabase db, int range = ConstructionView.InteractRange) =>
+        All(c, db).Select(t => (t.Target, Dist: t.Area.Distance(c.TileX, c.TileY))).Where(t => t.Dist <= range)
+            .OrderBy(t => t.Target.Kind == TargetKind.Site).ThenBy(t => t.Dist).ThenBy(t => t.Target.Id).Select(t => t.Target).ToList();
 
     /// <summary>The target after <paramref name="current"/> (wrapping), or the first one; null when nothing is in reach.</summary>
     public static InteractTarget? Next(IReadOnlyList<InteractTarget> targets, InteractTarget? current)
@@ -143,15 +137,7 @@ public static class Interaction
 
     /// <summary>The target covering a clicked tile (furniture before the site it stands in).</summary>
     public static InteractTarget? At(GameClient c, ContentDatabase db, int x, int y) =>
-        Reachable(c, db, int.MaxValue).Where(t => Covers(c, db, t, x, y)).Select(t => (InteractTarget?)t).FirstOrDefault();
-
-    private static bool Covers(GameClient c, ContentDatabase db, InteractTarget t, int x, int y) => t.Kind switch
-    {
-        TargetKind.Station => c.Stations.Any(s => s.Id == t.Id && db.Workstations.TryGetValue(s.Def, out var w) && new Footprint(s.X, s.Y, w.Size[0], w.Size[1]).Contains(x, y)),
-        TargetKind.Stockpile => c.Stockpiles.Any(z => z.Id == t.Id && new Footprint(z.X, z.Y, z.W, z.H).Contains(x, y)),
-        TargetKind.Bed => c.Beds.Any(b => b.Id == t.Id && b.X == x && b.Y == y),
-        _ => c.Sites.Any(s => s.Id == t.Id && ConstructionView.Area(s).Contains(x, y)),
-    };
+        All(c, db).Where(t => t.Area.Contains(x, y)).Select(t => (InteractTarget?)t.Target).FirstOrDefault();
 }
 
 /// <summary>

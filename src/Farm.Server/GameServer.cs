@@ -759,13 +759,14 @@ public sealed partial class GameServer : IDisposable
     private void SendStructures(Session s, HashSet<ChunkCoord> interest)
     {
         var (stations, stockpiles) = Structures();
-        var (sites, beds, buildings) = ConstructionSnapshots(interest);
+        var (sites, beds) = ConstructionSnapshots(interest);
         var msg = new StructureSync
         {
-            Sites = sites, Beds = beds, Buildings = buildings,
+            Sites = sites, Beds = beds,
             Stations = stations.Where(x => interest.Contains(x.C)).Select(x => x.S).ToList(),
             Stockpiles = stockpiles.Where(x => interest.Contains(x.C)).Select(x => x.S).ToList(),
             Nodes = NodeSnapshots(interest),
+            Buildings = BuildingSnapshots(interest),
         };
         var bytes = msg.Serialize(); // Tick is 0 here: it must not make every comparison differ
         if (s.LastStructures is not null && bytes.AsSpan().SequenceEqual(s.LastStructures)) return;

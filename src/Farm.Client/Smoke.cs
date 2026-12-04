@@ -16,7 +16,7 @@ public sealed class Smoke(GameSession s, RoofLayer roofs, Hud hud)
     private const int MinFrames = 150;
     private const double TimeoutSeconds = 45;
 
-    private enum Phase { WaitReady, Moving, Tilling, Settle, Buying, Unlocking, Entering, SitePanel, BedPanel, Sleeping, Delivering, Respawning, Leaving }
+    private enum Phase { WaitReady, Moving, Tilling, Settle, Buying, Unlocking, Entering, Panels, Sleeping, Delivering, Respawning, Leaving }
     private Phase _phase;
     private int _frames;
     private double _elapsed;
@@ -97,18 +97,12 @@ public sealed class Smoke(GameSession s, RoofLayer roofs, Hud hud)
                 if (c.TileX > 125 || roofs.Openness(_farmhouse) < 1f) break;
                 hud.Open(PanelKind.Site, _farmhouse);
                 _wait = _frames + 5;
-                _phase = Phase.SitePanel;
+                _phase = Phase.Panels;
                 break;
-            case Phase.SitePanel:
+            case Phase.Panels: // each panel must survive a few frames: first the site's, then the bed's
                 if (_frames < _wait) break;
-                if (hud.OpenKind != PanelKind.Site) return Fail("site panel closed itself");
-                hud.Open(PanelKind.Bed, c.Beds[0].Id);
-                _wait = _frames + 5;
-                _phase = Phase.BedPanel;
-                break;
-            case Phase.BedPanel:
-                if (_frames < _wait) break;
-                if (hud.OpenKind != PanelKind.Bed) return Fail("bed panel closed itself");
+                if (hud.OpenKind == PanelKind.Site) { hud.Open(PanelKind.Bed, c.Beds[0].Id); _wait = _frames + 5; break; }
+                if (hud.OpenKind != PanelKind.Bed) return Fail("site or bed panel closed itself");
                 _seq = s.Send(new SleepIntent { Sleeping = true }, "Sleep");
                 _phase = Phase.Sleeping;
                 break;
