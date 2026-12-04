@@ -10,8 +10,9 @@ public sealed partial class GameServer
 {
     private List<(ChunkCoord C, SiteSnapshot S)>? _siteCache;
     private List<(ChunkCoord C, BedSnapshot S)>? _bedCache;
+    private List<(ChunkCoord C, BuildingSnapshot S)>? _buildingCache;
 
-    private void ResetConstructionCache() { _siteCache = null; _bedCache = null; }
+    private void ResetConstructionCache() { _siteCache = null; _bedCache = null; _buildingCache = null; }
 
     private bool TryFindSite(Session s, CommandMsg msg, ulong id, out Entity site)
     {
@@ -95,7 +96,7 @@ public sealed partial class GameServer
         Ack(s, msg.ClientSeq, CommandStatus.Ok);
     }
 
-    private (List<SiteSnapshot> Sites, List<BedSnapshot> Beds) ConstructionSnapshots(HashSet<ChunkCoord> interest)
+    private (List<SiteSnapshot> Sites, List<BedSnapshot> Beds, List<BuildingSnapshot> Buildings) ConstructionSnapshots(HashSet<ChunkCoord> interest)
     {
         if (_siteCache is null)
         {
@@ -114,6 +115,10 @@ public sealed partial class GameServer
             }
         }
         _bedCache ??= Beds.All(World).Select(b => (ChunkCoord.FromTile(b.X, b.Y), new BedSnapshot { Id = b.Id.Value, X = b.X, Y = b.Y })).ToList();
-        return (_siteCache.Where(x => interest.Contains(x.C)).Select(x => x.S).ToList(), _bedCache.Where(x => interest.Contains(x.C)).Select(x => x.S).ToList());
+        _buildingCache ??= World.Entities.Where(Con.IsBuilding)
+            .Select(b => (ChunkCoord.FromTile(b.X, b.Y), new BuildingSnapshot { Id = b.Id.Value, Def = b.Def!, X = b.X, Y = b.Y })).ToList();
+        return (_siteCache.Where(x => interest.Contains(x.C)).Select(x => x.S).ToList(),
+            _bedCache.Where(x => interest.Contains(x.C)).Select(x => x.S).ToList(),
+            _buildingCache.Where(x => interest.Contains(x.C)).Select(x => x.S).ToList());
     }
 }

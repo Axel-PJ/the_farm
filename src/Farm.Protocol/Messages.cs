@@ -408,6 +408,8 @@ public sealed class StructureSync : NetMessage
     // M2 Step 3 (high key numbers keep parallel schema work from colliding).
     [Key(10)] public List<SiteSnapshot> Sites { get; set; } = [];
     [Key(11)] public List<BedSnapshot> Beds { get; set; } = [];
+    /// <summary>Completed buildings in interest (roof-off rendering). High key: parallel M2 schema work.</summary>
+    [Key(20)] public List<BuildingSnapshot> Buildings { get; set; } = [];
 }
 
 [MessagePackObject]
@@ -437,6 +439,16 @@ public sealed class SiteSnapshot
     [Key(7)] public List<ItemCount> Missing { get; set; } = [];
     [Key(8)] public int ProgressPercent { get; set; }
     [Key(9)] public long CharterFee { get; set; }
+}
+
+/// <summary>A finished building; its footprint and interior come from the <c>buildings.json</c> def.</summary>
+[MessagePackObject]
+public sealed class BuildingSnapshot
+{
+    [Key(0)] public ulong Id { get; set; }
+    [Key(1)] public string Def { get; set; } = "";
+    [Key(2)] public int X { get; set; }
+    [Key(3)] public int Y { get; set; }
 }
 
 [MessagePackObject]

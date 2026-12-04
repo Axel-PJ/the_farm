@@ -759,10 +759,10 @@ public sealed partial class GameServer : IDisposable
     private void SendStructures(Session s, HashSet<ChunkCoord> interest)
     {
         var (stations, stockpiles) = Structures();
-        var (sites, beds) = ConstructionSnapshots(interest);
+        var (sites, beds, buildings) = ConstructionSnapshots(interest);
         var msg = new StructureSync
         {
-            Sites = sites, Beds = beds,
+            Sites = sites, Beds = beds, Buildings = buildings,
             Stations = stations.Where(x => interest.Contains(x.C)).Select(x => x.S).ToList(),
             Stockpiles = stockpiles.Where(x => interest.Contains(x.C)).Select(x => x.S).ToList(),
             Nodes = NodeSnapshots(interest),

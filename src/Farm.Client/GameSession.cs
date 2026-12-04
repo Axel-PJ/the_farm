@@ -31,6 +31,7 @@ public sealed class GameSession : IDisposable
         client.SnapshotReceived += OnSnapshot;
         client.AckReceived += a =>
         {
+            Sleep.OnAck(a);
             _sent.Remove(a.ClientSeq, out var what);
             LastMessage = a.Status == CommandStatus.Ok ? "" : $"{what ?? "Command"}: {(string.IsNullOrEmpty(a.Error) ? a.Status.ToString() : a.Error)}";
         };
@@ -43,6 +44,7 @@ public sealed class GameSession : IDisposable
     public EntityInterpolator<int> Players { get; } = new();
     public EntityInterpolator<ulong> Workers { get; } = new();
     public string LastMessage { get; set; } = "";
+    public SleepTracker Sleep { get; } = new();
     public bool IsSolo => _solo is not null;
     /// <summary>True when this process also serves other players (host-from-save).</summary>
     public bool IsHosting => _lan is not null;
@@ -88,6 +90,8 @@ public sealed class GameSession : IDisposable
     {
         var seq = Client.Send(intent);
         _sent[seq] = what;
+        if (intent is SleepIntent sl) Sleep.Sent(seq, sl.Sleeping);
+        else if (intent is RespawnIntent) Sleep.Sent(seq, false); // respawning gets you out of bed
         return seq;
     }
 
@@ -116,6 +120,8 @@ public sealed class GameSession : IDisposable
         else if (_lan is not null) _lan.Pump(TimeSpan.FromSeconds(dt)); // also autosaves per server.toml
         else Client.Poll();
         Clock?.Update(dt, _lastSnapshotTick);
+        Sleep.Observe(Client.TimeSkipping);
+        if (Sleep.Sleeping && !Sleep.Pending && Wish != (0, 0)) Send(new SleepIntent { Sleeping = false }, "Get up"); // walking off gets you up
 
         if (_store is not null && _solo is not null && (_saveAccum += dt) > 300) { _saveAccum = 0; Save(); }
     }
