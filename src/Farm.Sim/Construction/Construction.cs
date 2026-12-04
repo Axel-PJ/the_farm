@@ -215,7 +215,7 @@ public static class Construction
         world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, "construction", $"{def.Name} is finished.", def.Id));
         if (def.Npc is { } npc)
         {
-            world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, "npc_settled", $"{npc} has settled in at {def.Name}.", npc));
+            world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, LedgerKinds.NpcSettled, $"{npc} has settled in at {def.Name}.", npc));
             world.RaiseNpcSettled(new NpcSettled(npc, def.Id, world.Clock.TickCount));
         }
     }
