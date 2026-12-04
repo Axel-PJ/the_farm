@@ -13,7 +13,21 @@ namespace Farm.Sim.Tests;
 public sealed class MorningLedgerNpcArrivedTests
 {
     private static readonly ContentDatabase Db = Town_.Db;
-    private const string Line = "retired_blacksmith has settled in at Smithy.";
+    private const string Line = "The Retired Blacksmith has moved into the Smithy.";
+
+    [Theory]
+    [InlineData("retired_blacksmith", "The Retired Blacksmith")]
+    [InlineData("traveling_merchant", "The Traveling Merchant")]
+    [InlineData("eccentric_botanist", "The Eccentric Botanist")]
+    [InlineData("merchant", "The Merchant")]
+    public void NpcTitle_ReadableFromSnakeCaseId(string id, string expected) =>
+        Assert.Equal(expected, MorningLedger.NpcTitle(id));
+
+    [Theory]
+    [InlineData("retired_blacksmith", "The Smithy", "The Retired Blacksmith has moved into the Smithy.")]
+    [InlineData("traveling_merchant", "Market Square", "The Traveling Merchant has moved into Market Square.")]
+    public void ArrivalLine_UsesTitleAndLowerCasesLeadingThe(string id, string place, string expected) =>
+        Assert.Equal(expected, MorningLedger.ArrivalLine(id, place));
 
     [Fact]
     public void Build_NpcSettledEntry_CollectsOneArrivalLine()
@@ -38,7 +52,7 @@ public sealed class MorningLedgerNpcArrivedTests
         Assert.EndsWith(
             "Blocked bills: none\n" +
             "NPC arrived:\n" +
-            "  retired_blacksmith has settled in at Smithy.\n",
+            "  The Retired Blacksmith has moved into the Smithy.\n",
             text,
             StringComparison.Ordinal);
     }
@@ -61,7 +75,7 @@ public sealed class MorningLedgerNpcArrivedTests
     [Fact]
     public void Build_TwoArrivals_KeepLedgerOrder()
     {
-        const string second = "eccentric_botanist has settled in at Greenhouse.";
+        const string second = "The Eccentric Botanist has moved into Botanical Hall.";
         var w = new World();
         w.Ledger.Add(new LedgerEntry(3, LedgerKinds.NpcSettled, Line, "retired_blacksmith"));
         w.Ledger.Add(new LedgerEntry(5, LedgerKinds.NpcSettled, second, "eccentric_botanist"));
@@ -97,7 +111,7 @@ public sealed class MorningLedgerNpcArrivedTests
         Assert.True(Con.Deliver(Db, site, bag).Ok);
         Assert.True(Con.AddWork(w, Db, site, 10_000).Completed);
 
-        Assert.Equal(["retired_blacksmith has settled in at The Smithy."], MorningLedger.Build(w).NpcArrived);
+        Assert.Equal([Line], MorningLedger.Build(w).NpcArrived);
     }
 
     [Fact]

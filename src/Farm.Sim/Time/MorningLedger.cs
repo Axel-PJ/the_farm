@@ -64,6 +64,27 @@ public sealed class MorningLedger
         return l;
     }
 
+    /// <summary>
+    /// Readable NPC title from a snake_case content id: <c>retired_blacksmith</c> → <c>The Retired Blacksmith</c>.
+    /// Display-only; the id stays the stored key.
+    /// </summary>
+    public static string NpcTitle(string npcId)
+    {
+        var words = npcId.Split('_', StringSplitOptions.RemoveEmptyEntries)
+            .Select(w => char.ToUpperInvariant(w[0]) + w[1..]);
+        return "The " + string.Join(' ', words);
+    }
+
+    /// <summary>
+    /// The arrival line the Ledger stores for a landmark's NPC, e.g. <c>The Retired Blacksmith has moved into the Smithy.</c>
+    /// The place name's leading "The" is lower-cased to match the spec's sentence style.
+    /// </summary>
+    public static string ArrivalLine(string npcId, string placeName)
+    {
+        var place = placeName.StartsWith("The ", StringComparison.Ordinal) ? "the " + placeName[4..] : placeName;
+        return $"{NpcTitle(npcId)} has moved into {place}.";
+    }
+
     /// <summary>Stable plain-text rendering (also the golden-file format).</summary>
     public string Render()
     {
