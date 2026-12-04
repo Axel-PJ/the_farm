@@ -499,6 +499,7 @@ public sealed partial class GameServer : IDisposable
             case BuyItemIntent t: BuyItem(s, msg, t); return;
             case BuyTechIntent t: BuyTech(s, msg, t); return;
             case FulfillContractIntent t: FulfillContract(s, msg, t); return;
+            case DeliverFavorIntent t: DeliverFavor(s, msg, t); return;
             case SetWorkerPriorityIntent t: SetPriority(s, msg, t); return;
             case AddBillIntent t: AddBill(s, msg, t); return;
             case BillControlIntent t: ControlBill(s, msg, t); return;

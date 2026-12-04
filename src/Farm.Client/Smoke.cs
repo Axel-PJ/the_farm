@@ -1,5 +1,7 @@
 using Farm.Protocol;
 using Farm.Protocol.Client;
+using Farm.Sim.Construction;
+using Farm.Sim.Stations;
 using Godot;
 
 namespace Farm.Client;
@@ -9,14 +11,15 @@ namespace Farm.Client;
 /// then this drives ~150+ frames: first chunk + player snapshot arrive, a MoveInput moves the player, a Till intent is
 /// acked and shows up in the replicated chunk; the merchant works; then the M2 buildings: farmhouse shell, bed and resource
 /// nodes replicate, walking into the farmhouse lifts its roof, the site and bed panels open, the bed rules answer, respawn
-/// lands on the bed and walking out puts the roof back. Prints <c>SMOKE OK</c> (exit 0) or <c>SMOKE FAIL: reason</c> (exit 1).
+/// lands on the bed and walking out puts the roof back. Finally finishing the Smithy brings its NPC (arrival card, shop panel,
+/// favor card whose delivery intent reaches the server). Prints <c>SMOKE OK</c> (exit 0) or <c>SMOKE FAIL: reason</c> (exit 1).
 /// </summary>
 public sealed class Smoke(GameSession s, RoofLayer roofs, Hud hud)
 {
     private const int MinFrames = 150;
     private const double TimeoutSeconds = 45;
 
-    private enum Phase { WaitReady, Moving, Tilling, Settle, Buying, Unlocking, Entering, Panels, Sleeping, Delivering, Respawning, Leaving }
+    private enum Phase { WaitReady, Moving, Tilling, Settle, Buying, Unlocking, Entering, Panels, Sleeping, Delivering, Respawning, Leaving, Arriving, Shopping, Upgrading, Favor, GivingFavor }
     private Phase _phase;
     private int _frames;
     private double _elapsed;
@@ -28,6 +31,8 @@ public sealed class Smoke(GameSession s, RoofLayer roofs, Hud hud)
     private ulong _farmhouse;
     private uint _seq;
     private int _wait;
+    private ulong _smithy;
+    private uint _upgradeSeq, _favorSeq;
 
     public (int X, int Y) Wish => _phase switch
     {
@@ -128,9 +133,60 @@ public sealed class Smoke(GameSession s, RoofLayer roofs, Hud hud)
                 break;
             case Phase.Leaving:
                 if (c.TileX < 129 || roofs.Openness(_farmhouse) > 0f) break;
-                GD.Print($"SMOKE OK (frames={_frames}, tilled {_tillTile}, bought seeds, unlocked town_ledger, farmhouse roof lifted and closed, bed respawn, {c.Sites.Count} sites, {c.ResourceNodes.Count} nodes)");
+                if (FinishSmithy() is { } why) return Fail(why);
+                _phase = Phase.Arriving;
+                break;
+            case Phase.Arriving:
+                if (c.Buildings.FirstOrDefault(b => b.Def == "landmark_smithy") is not { } smithy || hud.CardTitle is null) break;
+                if (!hud.CardTitle.Contains("Blacksmith")) return Fail($"unexpected card '{hud.CardTitle}'");
+                _smithy = smithy.Id;
+                hud.DismissCard();
+                hud.Open(PanelKind.Npc, _smithy);
+                _phase = Phase.Shopping;
+                break;
+            case Phase.Shopping:
+                if (hud.OpenKind != PanelKind.Npc) return Fail("NPC panel closed itself");
+                if (hud.PanelButtons.FirstOrDefault(b => b.Text.StartsWith("Hoe ->")) is not { } upgrade) break;
+                var before = c.Acks.Keys.DefaultIfEmpty().Max();
+                upgrade.EmitSignal(Godot.BaseButton.SignalName.Pressed);
+                _upgradeSeq = before + 1;
+                _phase = Phase.Upgrading;
+                break;
+            case Phase.Upgrading:
+                if (!c.Acks.TryGetValue(_upgradeSeq, out var up)) break;
+                // The smoke player has no copper bars: the shop button must reach the server and be refused for that reason.
+                if (up.Status != CommandStatus.Rejected || up.Error != nameof(Farm.Sim.Tools.ToolError.MissingItems)) return Fail($"smithy upgrade: {up.Status} {up.Error}");
+                hud.Tab = Hud.NpcTab.Favor;
+                _phase = Phase.Favor;
+                break;
+            case Phase.Favor:
+                if (hud.PanelButtons.FirstOrDefault(b => b.Text == "Deliver what you carry") is not { } deliver) break;
+                var last = c.Acks.Keys.Max();
+                deliver.EmitSignal(Godot.BaseButton.SignalName.Pressed);
+                _favorSeq = last + 1;
+                _phase = Phase.GivingFavor;
+                break;
+            case Phase.GivingFavor:
+                if (!c.Acks.TryGetValue(_favorSeq, out var given)) break;
+                // The player is still across the square from the Smithy.
+                if (given.Status != CommandStatus.Rejected || given.Error != "Too far away.") return Fail($"favor delivery: {given.Status} {given.Error}");
+                GD.Print($"SMOKE OK (frames={_frames}, tilled {_tillTile}, bought seeds, unlocked town_ledger, farmhouse roof lifted and closed, bed respawn, blacksmith arrived, shop and favor card answered, {c.Sites.Count} sites, {c.ResourceNodes.Count} nodes)");
                 return 0;
         }
+        return null;
+    }
+
+    /// <summary>Finishes the Smithy ruin straight on the integrated server's world (building it for real would take days).</summary>
+    private string? FinishSmithy()
+    {
+        if (s.SoloWorld is not { } world) return "smoke needs a solo session";
+        if (Construction.Sites(world).FirstOrDefault(e => e.Def == "landmark_smithy") is not { } site) return "no smithy ruin in a new world";
+        var def = s.Db.Buildings[site.Def!];
+        var bill = new Inventory();
+        foreach (var (item, n) in def.Materials) bill.Add(s.Db, item, n);
+        world.Treasury += def.CharterFee;
+        if (!Construction.Start(world, s.Db, site).Ok || !Construction.Deliver(s.Db, site, bill).Ok
+            || !Construction.AddWork(world, s.Db, site, def.BuildWorkUnits).Completed) return "could not finish the smithy";
         return null;
     }
 

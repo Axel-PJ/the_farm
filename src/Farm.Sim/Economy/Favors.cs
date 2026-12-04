@@ -159,8 +159,12 @@ public static class Favors
 
     /// <summary>Backstory keys revealed by an NPC's completed favors (<c>reward_backstory</c>), in chain order. Never stored.</summary>
     public static IEnumerable<string> RevealedBackstory(World world, ContentDatabase db, string npc) =>
+        RevealedBackstory(world.Contracts.Completed, db, npc);
+
+    /// <inheritdoc cref="RevealedBackstory(World, ContentDatabase, string)"/>
+    public static IEnumerable<string> RevealedBackstory(IReadOnlySet<string> completed, ContentDatabase db, string npc) =>
         db.Contracts.Values
-            .Where(c => c.Giver == npc && c.RewardBackstory is not null && world.Contracts.Completed.Contains(c.Id))
+            .Where(c => c.Giver == npc && c.RewardBackstory is not null && completed.Contains(c.Id))
             .OrderBy(c => c.Order ?? 0).ThenBy(c => c.Id, StringComparer.Ordinal)
             .Select(c => c.RewardBackstory!);
 
@@ -168,9 +172,12 @@ public static class Favors
     /// Product of the completed favors' <c>reward_modifier</c> values for one scope (<c>seeds</c> or <c>tool_upgrades</c>), 1.0 when
     /// none. Derived on every read, so a modifier is never stored and cannot drift from the completed set.
     /// </summary>
-    public static double PriceMult(World world, ContentDatabase db, string scope) =>
+    public static double PriceMult(World world, ContentDatabase db, string scope) => PriceMult(world.Contracts.Completed, db, scope);
+
+    /// <inheritdoc cref="PriceMult(World, ContentDatabase, string)"/>
+    public static double PriceMult(IReadOnlySet<string> completed, ContentDatabase db, string scope) =>
         db.Contracts.Values
-            .Where(c => c.RewardModifier is { } m && m.Scope == scope && world.Contracts.Completed.Contains(c.Id))
+            .Where(c => c.RewardModifier is { } m && m.Scope == scope && completed.Contains(c.Id))
             .Aggregate(1.0, (acc, c) => acc * c.RewardModifier!.Value);
 
     /// <summary>Applies a favor price multiplier to a price, rounding half away from zero and never going below 1.</summary>
