@@ -80,12 +80,14 @@ public partial class Main : Node
         AddChild(_entities);
         _roofs = new RoofLayer { Session = _s, ZIndex = 3 };
         AddChild(_roofs);
+        AddChild(new NpcLayer { Session = _s, ZIndex = 3 }); // same layer as roofs, added later: NPCs stand in front
         _lantern = new PointLight2D { Texture = MakeLightTexture(), TextureScale = 1.6f, Energy = 0f, ZIndex = 3 };
         AddChild(_lantern);
         _camera = new Camera2D { Zoom = new Vector2(3, 3) };
         AddChild(_camera);
         _hud = new Hud(_s);
         AddChild(_hud);
+        _hud.BlueprintPicked += id => { _buildingPick = Math.Max(0, Array.IndexOf(_buildings, id)); _tool = Tool.Build; UpdateToolText(); };
         UpdateToolText();
         if (args.Contains("--smoke")) _smoke = new Smoke(_s, _roofs, _hud);
     }
@@ -193,7 +195,7 @@ public partial class Main : Node
         else if (e is InputEventMouseButton { Pressed: true } mb)
         {
             var h = HoverTile();
-            if (mb.ButtonIndex == MouseButton.Left) UseTool(h);
+            if (mb.ButtonIndex == MouseButton.Left) { if (Townsfolk.At(_s.Client, _s.Db, h.X, h.Y) is { } npc) Open(npc); else UseTool(h); }
             else if (mb.ButtonIndex == MouseButton.Right) OpenAt(h);
         }
     }
@@ -266,6 +268,7 @@ public partial class Main : Node
             TargetKind.Station => PanelKind.Station,
             TargetKind.Stockpile => PanelKind.Stockpile,
             TargetKind.Bed => PanelKind.Bed,
+            TargetKind.Npc => PanelKind.Npc,
             _ => PanelKind.Site,
         }, t.Id);
     }

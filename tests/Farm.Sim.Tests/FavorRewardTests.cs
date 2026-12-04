@@ -72,7 +72,7 @@ public sealed class FavorRewardTests
         Assert.Equal(100, w.Treasury);
         Assert.Equal(1, inv.Count("moss_treads"));
         Assert.Equal(0, inv.Count("stone"));
-        Assert.Contains("1 x moss_treads to ada", Assert.Single(w.Ledger, l => l.Kind == LedgerKinds.FavorDone).Message);
+        Assert.Contains("1 x Moss Treads to ada", Assert.Single(w.Ledger, l => l.Kind == LedgerKinds.FavorDone).Message);
     }
 
     [Fact]

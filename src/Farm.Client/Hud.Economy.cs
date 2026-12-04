@@ -1,5 +1,6 @@
 using System.Text;
 using Farm.Protocol;
+using Farm.Protocol.Client;
 using Farm.Sim.Economy;
 
 namespace Farm.Client;
@@ -19,9 +20,10 @@ public partial class Hud
         var c = _s.Client;
         sb.AppendLine($"Traveling Merchant   Treasury: {c.Treasury}g");
         sb.AppendLine("— Contracts —");
-        foreach (var def in _s.Db.Contracts.Values.OrderBy(d => d.Id, StringComparer.Ordinal))
+        foreach (var snap in c.Contracts) // the server decides what is on the board (season pools)
         {
-            var st = c.Contracts.FirstOrDefault(x => x.Id == def.Id)?.Status ?? 0;
+            if (!_s.Db.Contracts.TryGetValue(snap.Id, out var def)) continue;
+            var st = snap.Status;
             var tag = st == (int)ContractStatus.Completed ? "[done]" : st == (int)ContractStatus.Expired ? "[expired]" : "";
             sb.AppendLine($"{def.Id}: {Wants(def.Wants)} -> {def.RewardGold}g {tag}");
             if (st != (int)ContractStatus.Active) continue;
@@ -29,18 +31,27 @@ public partial class Hud
             var have = def.Wants.All(w => c.Inventory.GetValueOrDefault(w.Item) >= w.N);
             wanted.Add(($"Deliver {id} ({def.RewardGold}g){(have ? "" : " - need items")}", () => new FulfillContractIntent { ContractId = id, UseStockpiles = true }, $"Deliver {id}"));
         }
+        AddForSale(sb, wanted);
+        if (c.HasTech(Farm.Sim.Economy.Tech.TownLedger)) sb.AppendLine("Town Ledger unlocked - press L.");
+        return "M" + string.Join("|", wanted.Select(w => w.Text)) + c.Tech.Count;
+    }
+
+    /// <summary>Merchant stock as this town sees it: tech-gated entries hidden, items at this season's price.</summary>
+    private void AddForSale(StringBuilder sb, List<(string Text, Func<Intent> Make, string What)> wanted)
+    {
+        var c = _s.Client;
         sb.AppendLine("— For sale —");
+        var completed = Townsfolk.CompletedFavors(c.Favors);
         foreach (var sale in _s.Db.Merchant.Sells)
         {
+            if (sale.RequiresTech is { } req && !c.HasTech(req)) continue;
             if (sale.Item is { } item)
-                wanted.Add(($"Buy {ItemName(item)} ({sale.Price}g)", () => new BuyItemIntent { Item = item, N = 1 }, $"Buy {item}"));
+                wanted.Add(($"Buy {ItemName(item)} ({Townsfolk.BuyPrice(_s.Db, completed, item, sale.Price, (Farm.Sim.Season)c.WorldSeason)}g)", () => new BuyItemIntent { Item = item, N = 1 }, $"Buy {item}"));
             else if (sale.Species is { } sp)
                 wanted.Add(($"Hire {_s.Db.Species.GetValueOrDefault(sp)?.Name ?? sp} ({sale.Price}g)", () => new HireWorkerIntent { Species = sp }, $"Hire {sp}"));
             else if (sale.Tech is { } tech && !c.HasTech(tech))
                 wanted.Add(($"Unlock {tech} ({sale.Price}g)", () => new BuyTechIntent { Tech = tech }, $"Unlock {tech}"));
         }
-        if (c.HasTech(Farm.Sim.Economy.Tech.TownLedger)) sb.AppendLine("Town Ledger unlocked - press L.");
-        return "M" + string.Join("|", wanted.Select(w => w.Text)) + c.Tech.Count;
     }
 
     private string BuildLedger(StringBuilder sb, List<(string Text, Func<Intent> Make, string What)> wanted)

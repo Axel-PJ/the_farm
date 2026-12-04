@@ -46,6 +46,8 @@ public sealed class GameSession : IDisposable
     public string LastMessage { get; set; } = "";
     public SleepTracker Sleep { get; } = new();
     public bool IsSolo => _solo is not null;
+    /// <summary>The integrated server's world in solo play (smoke check set-up only).</summary>
+    internal World? SoloWorld => _solo?.Server.World;
     /// <summary>True when this process also serves other players (host-from-save).</summary>
     public bool IsHosting => _lan is not null;
     public ServerHost? Hosted => _lan?.Host;

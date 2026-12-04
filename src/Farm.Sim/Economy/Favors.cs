@@ -146,21 +146,29 @@ public static class Favors
         foreach (var r in favor.RewardItems)
         {
             player.Add(db, r.Item, r.N);
-            parts.Add($"{r.N} x {r.Item} to {deliverer}");
+            parts.Add($"{r.N} x {db.Items.GetValueOrDefault(r.Item)?.Name ?? r.Item} to {deliverer}");
         }
         if (favor.RewardUnlock is { } unlock)
         {
             world.Tech.Add(unlock);
-            parts.Add($"unlocked {unlock}");
+            parts.Add($"unlocked {NpcText.Name(unlock)}");
         }
         var credit = progress.Contributors.Count == 0 ? "" : $" Delivered by {string.Join(", ", progress.Contributors)}.";
-        world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, LedgerKinds.FavorDone, $"Favor {favor.Id} done for {string.Join(", ", parts)}.{credit}", favor.Id, favor.RewardGold));
+        world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, LedgerKinds.FavorDone, $"{Title(db, favor)} done: {string.Join(", ", parts)}.{credit}", favor.Id, favor.RewardGold));
     }
+
+    /// <summary>How the ledger names a favor: "Favor 1 of 3 for the Retired Blacksmith".</summary>
+    private static string Title(ContentDatabase db, ContractDef favor) =>
+        $"Favor {favor.Order} of {db.Contracts.Values.Count(c => c.Giver == favor.Giver)} for the {NpcText.Name(favor.Giver ?? "")}";
 
     /// <summary>Backstory keys revealed by an NPC's completed favors (<c>reward_backstory</c>), in chain order. Never stored.</summary>
     public static IEnumerable<string> RevealedBackstory(World world, ContentDatabase db, string npc) =>
+        RevealedBackstory(world.Contracts.Completed, db, npc);
+
+    /// <inheritdoc cref="RevealedBackstory(World, ContentDatabase, string)"/>
+    public static IEnumerable<string> RevealedBackstory(IReadOnlySet<string> completed, ContentDatabase db, string npc) =>
         db.Contracts.Values
-            .Where(c => c.Giver == npc && c.RewardBackstory is not null && world.Contracts.Completed.Contains(c.Id))
+            .Where(c => c.Giver == npc && c.RewardBackstory is not null && completed.Contains(c.Id))
             .OrderBy(c => c.Order ?? 0).ThenBy(c => c.Id, StringComparer.Ordinal)
             .Select(c => c.RewardBackstory!);
 
@@ -168,9 +176,12 @@ public static class Favors
     /// Product of the completed favors' <c>reward_modifier</c> values for one scope (<c>seeds</c> or <c>tool_upgrades</c>), 1.0 when
     /// none. Derived on every read, so a modifier is never stored and cannot drift from the completed set.
     /// </summary>
-    public static double PriceMult(World world, ContentDatabase db, string scope) =>
+    public static double PriceMult(World world, ContentDatabase db, string scope) => PriceMult(world.Contracts.Completed, db, scope);
+
+    /// <inheritdoc cref="PriceMult(World, ContentDatabase, string)"/>
+    public static double PriceMult(IReadOnlySet<string> completed, ContentDatabase db, string scope) =>
         db.Contracts.Values
-            .Where(c => c.RewardModifier is { } m && m.Scope == scope && world.Contracts.Completed.Contains(c.Id))
+            .Where(c => c.RewardModifier is { } m && m.Scope == scope && completed.Contains(c.Id))
             .Aggregate(1.0, (acc, c) => acc * c.RewardModifier!.Value);
 
     /// <summary>Applies a favor price multiplier to a price, rounding half away from zero and never going below 1.</summary>

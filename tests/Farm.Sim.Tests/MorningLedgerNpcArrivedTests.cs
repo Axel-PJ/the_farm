@@ -13,7 +13,7 @@ namespace Farm.Sim.Tests;
 public sealed class MorningLedgerNpcArrivedTests
 {
     private static readonly ContentDatabase Db = Town_.Db;
-    private const string Line = "retired_blacksmith has settled in at Smithy.";
+    private const string Line = "The Retired Blacksmith has moved into the Smithy.";
 
     [Fact]
     public void Build_NpcSettledEntry_CollectsOneArrivalLine()
@@ -38,7 +38,7 @@ public sealed class MorningLedgerNpcArrivedTests
         Assert.EndsWith(
             "Blocked bills: none\n" +
             "NPC arrived:\n" +
-            "  retired_blacksmith has settled in at Smithy.\n",
+            "  The Retired Blacksmith has moved into the Smithy.\n",
             text,
             StringComparison.Ordinal);
     }
@@ -61,7 +61,7 @@ public sealed class MorningLedgerNpcArrivedTests
     [Fact]
     public void Build_TwoArrivals_KeepLedgerOrder()
     {
-        const string second = "eccentric_botanist has settled in at Greenhouse.";
+        const string second = "The Eccentric Botanist has moved into Botanical Hall.";
         var w = new World();
         w.Ledger.Add(new LedgerEntry(3, LedgerKinds.NpcSettled, Line, "retired_blacksmith"));
         w.Ledger.Add(new LedgerEntry(5, LedgerKinds.NpcSettled, second, "eccentric_botanist"));
@@ -97,7 +97,7 @@ public sealed class MorningLedgerNpcArrivedTests
         Assert.True(Con.Deliver(Db, site, bag).Ok);
         Assert.True(Con.AddWork(w, Db, site, 10_000).Completed);
 
-        Assert.Equal(["retired_blacksmith has settled in at The Smithy."], MorningLedger.Build(w).NpcArrived);
+        Assert.Equal(["The Retired Blacksmith has moved into the Smithy."], MorningLedger.Build(w).NpcArrived);
     }
 
     [Fact]
@@ -112,8 +112,8 @@ public sealed class MorningLedgerNpcArrivedTests
 
         var ledger = MorningLedger.Build(w);
 
-        Assert.Equal(["Favor favor_blacksmith_1 done for 100g. Delivered by ada, ben."], ledger.FavorsDone);
-        Assert.Contains("Favors done:\n  Favor favor_blacksmith_1 done for 100g. Delivered by ada, ben.\n", ledger.Render(), StringComparison.Ordinal);
+        Assert.Equal(["Favor 1 of 3 for the Retired Blacksmith done: 100g. Delivered by ada, ben."], ledger.FavorsDone);
+        Assert.Contains("Favors done:\n  Favor 1 of 3 for the Retired Blacksmith done: 100g. Delivered by ada, ben.\n", ledger.Render(), StringComparison.Ordinal);
     }
 
     private static Inventory Inv(params (string Item, int N)[] items)

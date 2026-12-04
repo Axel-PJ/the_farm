@@ -104,7 +104,7 @@ public static class ConstructionView
     }
 }
 
-public enum TargetKind { Station, Stockpile, Bed, Site }
+public enum TargetKind { Station, Stockpile, Bed, Site, Npc }
 
 public readonly record struct InteractTarget(TargetKind Kind, ulong Id);
 
@@ -116,7 +116,8 @@ public static class Interaction
         c.Stations.Select(s => (new InteractTarget(TargetKind.Station, s.Id), db.Workstations.TryGetValue(s.Def, out var w) ? new Footprint(s.X, s.Y, w.Size[0], w.Size[1]) : new Footprint(s.X, s.Y, 1, 1)))
             .Concat(c.Stockpiles.Select(z => (new InteractTarget(TargetKind.Stockpile, z.Id), new Footprint(z.X, z.Y, z.W, z.H))))
             .Concat(c.Beds.Select(b => (new InteractTarget(TargetKind.Bed, b.Id), new Footprint(b.X, b.Y, 1, 1))))
-            .Concat(c.Sites.Select(s => (new InteractTarget(TargetKind.Site, s.Id), ConstructionView.Area(s))));
+            .Concat(c.Sites.Select(s => (new InteractTarget(TargetKind.Site, s.Id), ConstructionView.Area(s))))
+            .Concat(Townsfolk.Present(c, db).Select(n => (new InteractTarget(TargetKind.Npc, n.Building.Id), new Footprint(n.Building.X, n.Building.Y, n.Def.Footprint[0], n.Def.Footprint[1]))));
 
     /// <summary>
     /// Targets within reach of the local player. Furniture (stations, stockpiles, beds) comes first, nearest first;
