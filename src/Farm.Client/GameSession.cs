@@ -48,6 +48,25 @@ public sealed class GameSession : IDisposable
     public bool IsSolo => _solo is not null;
     /// <summary>The integrated server's world in solo play (smoke check set-up only).</summary>
     internal World? SoloWorld => _solo?.Server.World;
+    /// <summary>
+    /// Smoke check set-up (solo only): a Treant ready to become a Sapling and a Golem beside the Grove Shrine, both with
+    /// every job switched off so they stay put. Null when this is not a solo session.
+    /// </summary>
+    public (ulong Treant, ulong Golem)? SeedShrineSmoke()
+    {
+        if (_solo is null) return null;
+        var world = _solo.Server.World;
+        var treant = Farm.Sim.Logistics.Workers.Spawn(world, _db, "treant", 124, 129);
+        var golem = Farm.Sim.Logistics.Workers.Spawn(world, _db, "cobble_golem", 125, 129);
+        var state = Farm.Sim.Logistics.Workers.GetState(treant);
+        state.EligibleStage = "sapling";
+        Farm.Sim.Logistics.Workers.SetState(treant, state);
+        foreach (var worker in new[] { treant, golem })
+            foreach (var capability in _db.Species[worker.Def!].Capabilities.Keys)
+                Farm.Sim.Logistics.Workers.SetPriority(worker, capability, 0);
+        return (treant.Id.Value, golem.Id.Value);
+    }
+
     /// <summary>True when this process also serves other players (host-from-save).</summary>
     public bool IsHosting => _lan is not null;
     public ServerHost? Hosted => _lan?.Host;
@@ -56,7 +75,7 @@ public sealed class GameSession : IDisposable
     private long _lastSnapshotTick = -1;
     /// <summary>Simulated one-way extra latency (dev switch: <c>--sim-latency-ms</c>) is applied by the in-memory network in solo mode.</summary>
 
-    public static GameSession Solo(ContentDatabase db, string secret, string name, string? savePath, bool dev)
+    public static GameSession Solo(ContentDatabase db, string secret, string name, string? savePath, bool dev, bool smoke = false)
     {
         SaveStore? store = savePath is null ? null : new SaveStore(savePath);
         var world = store is { Exists: true } ? store.Load(db.Config.DaysPerSeason).World : new World(db.Config.DaysPerSeason);
@@ -64,6 +83,7 @@ public sealed class GameSession : IDisposable
         if (store is not { Exists: true }) Farm.Sim.Construction.WorldSeeder.Seed(world, db);
         var items = new List<ItemStack> { new("wheat_seed", 12), new("sunberry_seed", 12), new("mana_bloom_seed", 12) };
         if (dev) items.AddRange([new("wheat", 20), new("sunberry", 20), new("mana_bloom", 20), new("flour", 5), new("sunberry_jam", 5), new("mana_fuel", 10)]);
+        if (smoke) items.AddRange([new("rich_mulch", 1), new("brass_core", 1)]);
         var host = new SoloHost(world, db, secret, name, new ServerOptions { MaxPlayers = 1, StartingItems = items, StartingTreasury = 500 });
         return new GameSession(db, host.Client, host, store);
     }

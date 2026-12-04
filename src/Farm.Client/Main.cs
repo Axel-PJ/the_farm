@@ -3,6 +3,7 @@ using Farm.Protocol.Client;
 using Farm.Server;
 using Farm.Sim;
 using Farm.Sim.Content;
+using Farm.Sim.Logistics;
 using Godot;
 
 namespace Farm.Client;
@@ -70,7 +71,7 @@ public partial class Main : Node
             GD.Print($"hosting '{save}' on UDP {config.Port} for up to {config.MaxPlayers} players{(config.Password is null ? "" : " (password set)")}");
         }
         else
-            _s = GameSession.Solo(db, secret, name, args.Contains("--no-save") ? null : Path.Combine(userDir, "saves", "solo"), args.Contains("--dev"));
+            _s = GameSession.Solo(db, secret, name, args.Contains("--no-save") ? null : Path.Combine(userDir, "saves", "solo"), args.Contains("--dev"), args.Contains("--smoke"));
 
         _modulate = new CanvasModulate();
         AddChild(_modulate);
@@ -189,7 +190,7 @@ public partial class Main : Node
         if (e is InputEventKey { Pressed: true, Echo: false } k)
         {
             // Changing tool or opening something drops a held charge; movement keys keep it.
-            if (k.Keycode is >= Key.Key1 and <= Key.Key7 or Key.Q or Key.E or Key.F or Key.H or Key.M or Key.L or Key.Escape) _charge.Cancel();
+            if (k.Keycode is >= Key.Key1 and <= Key.Key7 or Key.Q or Key.E or Key.F or Key.G or Key.H or Key.M or Key.L or Key.Escape) _charge.Cancel();
             switch (k.Keycode)
             {
                 case Key.Key1: _tool = Tool.Till; break;
@@ -202,6 +203,7 @@ public partial class Main : Node
                 case Key.E: Cycle(+1); break;
                 case Key.Key7: _tool = Tool.Build; break;
                 case Key.F: OpenNearest(); break;
+                case Key.G: ToggleShrine(); break;
                 case Key.H: _s.Send(new RespawnIntent(), "Return to bed"); break;
                 case Key.M: _hud.Open(_hud.OpenKind == PanelKind.Merchant ? PanelKind.None : PanelKind.Merchant, 0); break;
                 case Key.L: ToggleLedger(); break;
@@ -279,6 +281,17 @@ public partial class Main : Node
         _hud.Open(_hud.OpenKind == PanelKind.Ledger ? PanelKind.None : PanelKind.Ledger, 0);
     }
 
+    private void ToggleShrine()
+    {
+        if (_hud.OpenKind == PanelKind.Shrine) _hud.Close(); else OpenShrine();
+    }
+
+    private void OpenShrine()
+    {
+        if (!ShrineMenu.InRange(_s!.Client.TileX, _s.Client.TileY)) { _s.LastMessage = "Walk to the Grove Shrine first."; return; }
+        _hud.Open(PanelKind.Shrine, 0);
+    }
+
     private void Cycle(int dir)
     {
         if (_tool == Tool.Plant && _crops.Length > 0) _cropPick = (_cropPick + dir + _crops.Length) % _crops.Length;
@@ -315,6 +328,7 @@ public partial class Main : Node
 
     private void OpenAt((int X, int Y) t)
     {
+        if (t == (Landmarks.GroveShrineX, Landmarks.GroveShrineY)) { OpenShrine(); return; }
         if (Interaction.At(_s!.Client, _s.Db, t.X, t.Y) is { } target) Open(target);
     }
 
