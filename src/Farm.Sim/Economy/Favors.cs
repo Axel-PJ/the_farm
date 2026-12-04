@@ -146,16 +146,20 @@ public static class Favors
         foreach (var r in favor.RewardItems)
         {
             player.Add(db, r.Item, r.N);
-            parts.Add($"{r.N} x {r.Item} to {deliverer}");
+            parts.Add($"{r.N} x {db.Items.GetValueOrDefault(r.Item)?.Name ?? r.Item} to {deliverer}");
         }
         if (favor.RewardUnlock is { } unlock)
         {
             world.Tech.Add(unlock);
-            parts.Add($"unlocked {unlock}");
+            parts.Add($"unlocked {NpcText.Name(unlock)}");
         }
         var credit = progress.Contributors.Count == 0 ? "" : $" Delivered by {string.Join(", ", progress.Contributors)}.";
-        world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, LedgerKinds.FavorDone, $"Favor {favor.Id} done for {string.Join(", ", parts)}.{credit}", favor.Id, favor.RewardGold));
+        world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, LedgerKinds.FavorDone, $"{Title(db, favor)} done: {string.Join(", ", parts)}.{credit}", favor.Id, favor.RewardGold));
     }
+
+    /// <summary>How the ledger names a favor: "Favor 1 of 3 for the Retired Blacksmith".</summary>
+    private static string Title(ContentDatabase db, ContractDef favor) =>
+        $"Favor {favor.Order} of {db.Contracts.Values.Count(c => c.Giver == favor.Giver)} for the {NpcText.Name(favor.Giver ?? "")}";
 
     /// <summary>Backstory keys revealed by an NPC's completed favors (<c>reward_backstory</c>), in chain order. Never stored.</summary>
     public static IEnumerable<string> RevealedBackstory(World world, ContentDatabase db, string npc) =>

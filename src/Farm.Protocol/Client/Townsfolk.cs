@@ -53,7 +53,7 @@ public static class Townsfolk
     /// <summary>Unlock ids this NPC's favors have granted, in chain order: the fixed dressing of their landmark.</summary>
     public static IReadOnlyList<string> Dressing(ContentDatabase db, string npc, IReadOnlySet<string> tech) =>
         db.Contracts.Values.Where(c => c.Giver == npc && c.RewardUnlock is not null && tech.Contains(c.RewardUnlock))
-            .OrderBy(c => c.Order ?? 0).Select(c => c.RewardUnlock!).ToList();
+            .OrderBy(c => c.Order ?? 0).ThenBy(c => c.Id, StringComparer.Ordinal).Select(c => c.RewardUnlock!).ToList();
 
     /// <summary>One-line summary of what finishing a favor pays.</summary>
     public static string Rewards(ContentDatabase db, ContractDef favor)
@@ -67,18 +67,14 @@ public static class Townsfolk
         return string.Join(", ", parts);
     }
 
-    /// <summary>Display name derived from the npc id (<c>retired_blacksmith</c> -> "Retired Blacksmith").</summary>
-    public static string Name(string npc) =>
-        string.Join(' ', npc.Split('_', StringSplitOptions.RemoveEmptyEntries).Select(w => char.ToUpperInvariant(w[0]) + w[1..]));
+    /// <inheritdoc cref="NpcText.Name"/>
+    public static string Name(string npc) => NpcText.Name(npc);
 
     /// <summary>The tile the NPC stands on: bottom middle of the landmark's footprint.</summary>
     public static (int X, int Y) Spot(BuildingDef def, int x, int y) => (x + def.Footprint[0] / 2, y + def.Footprint[1] - 1);
 
-    public static string ArrivalLine(BuildingDef def)
-    {
-        var place = def.Name.StartsWith("The ", StringComparison.Ordinal) ? "the " + def.Name[4..] : def.Name;
-        return $"The {Name(def.Npc ?? "")} has moved into {place}.";
-    }
+    /// <inheritdoc cref="NpcText.ArrivalLine"/>
+    public static string ArrivalLine(BuildingDef def) => NpcText.ArrivalLine(def);
 }
 
 /// <summary>
