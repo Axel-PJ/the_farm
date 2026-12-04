@@ -60,7 +60,7 @@
 - **Milestone 1 — The Toy Test *(wrapping up)*:** 1–4p client/server, 3 crops, 1 interlocking chain (`Wheat + Sunberry → Tart`) + `Mana-Bloom → Mana Fuel`, 3 starter workers (`Treant`, `Lantern-Moth`, `Moss-Cobble Golem`), stockpiles/bills, Merchant & Town Ledger unlock, dedicated server & offline sim.
 - **Milestone 2 — Seasons, Interiors & Evolution:** 28-day seasonal calendar (1-day harvest grace + compost, indoorsy winter), first pre-built roof-off interiors (Farmhouse w/ bed & respawn + Greenhouse + Workshop Shed), Age + Condition creature evolution (incl. Treant Meadow/Bonsai branching & Lantern-Moth → Luna-Weaver), personal tool upgrades, first rebuilt Landmarks + Character NPCs.
 - **Milestone 3 — Procedural Biomes, Caves & Outposts:** Procedural biome generation (Whispering Woods + Glowing Caves), Mining/Smithing & Forestry/Carpentry flat-file trade packs, light optional cave combat, Arcane Waystones (player travel) + Caravan Golems (inter-base goods).
-- **Milestone 4 — Living Town & Almanac (1.0 Scope):** Full 4–5 biome world, full Landmark/NPC cast, Creature Almanac with rare lures/variants + Mystery Pods, late-game Alchemy/Tavern trades, Steam/relay co-op polish & moddable content packs.
+- **Milestone 4 — Living Town & Almanac (1.0 Scope):** Full 4–5 biome world, full Landmark/NPC cast, Creature Almanac with rare lures/variants + Mystery Pods, late-game Alchemy/Tavern trades, **Town Festivals** (dated seasonal events with a town-wide decor goal and per-player Ledger contributions, e.g. Lantern Parade, Bunting Garland; shelved here by director 12-04, needs an event + decor ADR), Steam/relay co-op polish & moddable content packs.
 
 ---
 
