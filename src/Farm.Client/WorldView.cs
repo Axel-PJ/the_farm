@@ -16,13 +16,24 @@ public partial class WorldView : Node2D
     private readonly Dictionary<ChunkCoord, (ReplicatedChunk Ref, uint Version)> _drawn = [];
     private Dictionary<string, int> _cropIndex = [];
 
+    /// <summary>The season whose ground palette is showing.</summary>
+    public Season CurrentSeason { get; private set; } = Season.Spring;
+
     public void Init(ContentDatabase db)
     {
-        _ground.TileSet = Atlas.BuildGround();
+        _ground.TileSet = Atlas.BuildGround(CurrentSeason);
         _crops.TileSet = Atlas.BuildCrops(db.Crops.Count);
         _cropIndex = Atlas.CropIndex(db);
         AddChild(_ground);
         AddChild(_crops);
+    }
+
+    /// <summary>Swaps the ground palette. Painted cells stay: every season has the same atlas layout.</summary>
+    public void SetSeason(Season season)
+    {
+        if (season == CurrentSeason) return;
+        CurrentSeason = season;
+        _ground.TileSet = Atlas.BuildGround(season);
     }
 
     public void Sync(GameClient client)

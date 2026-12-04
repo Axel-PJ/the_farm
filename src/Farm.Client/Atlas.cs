@@ -1,3 +1,4 @@
+using Farm.Sim;
 using Farm.Sim.Content;
 using Godot;
 
@@ -13,10 +14,22 @@ public static class Atlas
     public const int GroundColumns = 6;   // grass0, grass1, tilled0, tilled1, indoor0, indoor1
     public const int CropStages = 4;
 
-    public static TileSet BuildGround()
+    /// <summary>Art Bible §3.1 ground fills for one season, in atlas column order. Indoor is the same all year.</summary>
+    private static string[] GroundColours(Season season) => season switch
+    {
+        Season.Spring => ["#78a64a", "#6f9c44", "#5e4032", "#563a2e", IndoorA, IndoorB],
+        Season.Summer => ["#62983f", "#5a8e3a", "#604230", "#583c2c", IndoorA, IndoorB],
+        Season.Autumn => ["#a3984c", "#978d46", "#563b2f", "#4f362b", IndoorA, IndoorB],
+        Season.Winter => ["#cdd3c4", "#c2c9b8", "#6a5a52", "#615249", IndoorA, IndoorB],
+        _ => throw new ArgumentOutOfRangeException(nameof(season), season, null),
+    };
+
+    private const string IndoorA = "#b98d5e", IndoorB = "#ad8356";
+
+    public static TileSet BuildGround(Season season)
     {
         var img = Image.CreateEmpty(TilePx * GroundColumns, TilePx, false, Image.Format.Rgba8);
-        Color[] baseC = [new(0.36f, 0.62f, 0.30f), new(0.33f, 0.58f, 0.28f), new(0.45f, 0.30f, 0.18f), new(0.41f, 0.27f, 0.16f), new(0.55f, 0.52f, 0.60f), new(0.50f, 0.47f, 0.55f)];
+        var baseC = GroundColours(season).Select(h => Color.FromHtml(h)).ToArray();
         for (var c = 0; c < GroundColumns; c++)
         {
             for (var y = 0; y < TilePx; y++)

@@ -16,9 +16,9 @@ namespace Farm.Client;
 /// nodes replicate, walking into the farmhouse lifts its roof, the site and bed panels open, the bed rules answer, respawn
 /// lands on the bed and walking out puts the roof back. Finally finishing the Smithy brings its NPC (arrival card, shop panel,
 /// favor card whose delivery intent reaches the server). Last, the area tools: with a Copper Hoe a tap tills one tile and a
-/// charged hold tills and plants a line; a charged Iron Watering Can waters it. Prints <c>SMOKE OK</c> (exit 0) or <c>SMOKE FAIL: reason</c> (exit 1).
+/// charged hold tills and plants a line; a charged Iron Watering Can waters it. A new world must show Spring ground. Prints <c>SMOKE OK</c> (exit 0) or <c>SMOKE FAIL: reason</c> (exit 1).
 /// </summary>
-public sealed class Smoke(GameSession s, Main main, RoofLayer roofs, Hud hud)
+public sealed class Smoke(GameSession s, Main main, WorldView view, RoofLayer roofs, Hud hud)
 {
     private const int MinFrames = 150;
     private const double TimeoutSeconds = 60;
@@ -217,7 +217,8 @@ public sealed class Smoke(GameSession s, Main main, RoofLayer roofs, Hud hud)
                 if (Hold(out var watered) is { } waterFail) return Fail($"charged water: {waterFail}");
                 if (!watered || !WholeFurrow((_, crop) => crop is { Dry: false })) break;
                 if (!hud.MerchantText.StartsWith("Merchant: ")) return Fail($"merchant HUD indicator missing: '{hud.MerchantText}'");
-                GD.Print($"SMOKE OK (frames={_frames}, tilled {_tillTile}, bought seeds, unlocked town_ledger, farmhouse roof lifted and closed, bed respawn, blacksmith arrived, shop and favor card answered, area tools tapped/tilled/planted/watered at {Aim}, merchant HUD, {c.Sites.Count} sites, {c.ResourceNodes.Count} nodes)");
+                if (view.CurrentSeason != Season.Spring) return Fail($"a new world should show Spring ground, got {view.CurrentSeason}");
+                GD.Print($"SMOKE OK (season {view.CurrentSeason}, frames={_frames}, tilled {_tillTile}, bought seeds, unlocked town_ledger, farmhouse roof lifted and closed, bed respawn, blacksmith arrived, shop and favor card answered, area tools tapped/tilled/planted/watered at {Aim}, merchant HUD, {c.Sites.Count} sites, {c.ResourceNodes.Count} nodes)");
                 return 0;
         }
         return null;
