@@ -3,6 +3,7 @@ using Farm.Protocol;
 using Farm.Protocol.Client;
 using Farm.Sim;
 using Farm.Sim.Construction;
+using Farm.Sim.Logistics;
 using Farm.Sim.Stations;
 using Farm.Sim.Tools;
 using Godot;
@@ -16,14 +17,15 @@ namespace Farm.Client;
 /// nodes replicate, walking into the farmhouse lifts its roof, the site and bed panels open, the bed rules answer, respawn
 /// lands on the bed and walking out puts the roof back. Finally finishing the Smithy brings its NPC (arrival card, shop panel,
 /// favor card whose delivery intent reaches the server). Last, the area tools: with a Copper Hoe a tap tills one tile and a
-/// charged hold tills and plants a line; a charged Iron Watering Can waters it. A new world must show Spring ground. Prints <c>SMOKE OK</c> (exit 0) or <c>SMOKE FAIL: reason</c> (exit 1).
+/// charged hold tills and plants a line; a charged Iron Watering Can waters it. A new world must show Spring ground. Then the player walks to the Grove Shrine,
+/// opens its panel, evolves a seeded Treant and fits a part to a seeded Golem. Prints <c>SMOKE OK</c> (exit 0) or <c>SMOKE FAIL: reason</c> (exit 1).
 /// </summary>
 public sealed class Smoke(GameSession s, Main main, WorldView view, RoofLayer roofs, Hud hud)
 {
     private const int MinFrames = 150;
     private const double TimeoutSeconds = 60;
 
-    private enum Phase { WaitReady, Moving, Tilling, Settle, Buying, Unlocking, Entering, Panels, Sleeping, Delivering, Respawning, Leaving, Arriving, Shopping, Upgrading, Favor, GivingFavor, Equipping, Tapping, ChargeTilling, ChargePlanting, ChargeWatering }
+    private enum Phase { WaitReady, Moving, Tilling, Settle, Buying, Unlocking, Entering, Panels, Sleeping, Delivering, Respawning, Leaving, Arriving, Shopping, Upgrading, Favor, GivingFavor, Equipping, Tapping, ChargeTilling, ChargePlanting, ChargeWatering, ToShrine, ShrineSeeding, ShrinePanel, Evolving, Fitting, ShrineSettle }
     private Phase _phase;
     private int _frames;
     private double _elapsed;
@@ -39,6 +41,7 @@ public sealed class Smoke(GameSession s, Main main, WorldView view, RoofLayer ro
     private uint _upgradeSeq, _favorSeq;
     private uint? _areaSeq;
     private bool _holding;
+    private (ulong Treant, ulong Golem) _ritual;
 
     /// <summary>Stands in for the mouse once the area-tool phases have picked a tile.</summary>
     public (int X, int Y)? Aim { get; private set; }
@@ -47,8 +50,12 @@ public sealed class Smoke(GameSession s, Main main, WorldView view, RoofLayer ro
     {
         Phase.Moving or Phase.Leaving => (1, 0),
         Phase.Entering when s.Client.TileX > 125 => (-1, 0),
+        Phase.ToShrine => (Math.Sign(ShrineStand.X - s.Client.TileX), Math.Sign(ShrineStand.Y - s.Client.TileY)),
         _ => (0, 0),
     };
+
+    /// <summary>The tile just east of the Grove Shrine.</summary>
+    private static readonly (int X, int Y) ShrineStand = (Landmarks.GroveShrineX + 1, Landmarks.GroveShrineY);
 
     /// <summary>Advances the check; returns an exit code when finished.</summary>
     public int? Step(double dt)
@@ -218,11 +225,50 @@ public sealed class Smoke(GameSession s, Main main, WorldView view, RoofLayer ro
                 if (!watered || !WholeFurrow((_, crop) => crop is { Dry: false })) break;
                 if (!hud.MerchantText.StartsWith("Merchant: ")) return Fail($"merchant HUD indicator missing: '{hud.MerchantText}'");
                 if (view.CurrentSeason != Season.Spring) return Fail($"a new world should show Spring ground, got {view.CurrentSeason}");
-                GD.Print($"SMOKE OK (season {view.CurrentSeason}, frames={_frames}, tilled {_tillTile}, bought seeds, unlocked town_ledger, farmhouse roof lifted and closed, bed respawn, blacksmith arrived, shop and favor card answered, area tools tapped/tilled/planted/watered at {Aim}, merchant HUD, {c.Sites.Count} sites, {c.ResourceNodes.Count} nodes)");
+                _phase = Phase.ToShrine;
+                break;
+            case Phase.ToShrine:
+                if ((c.TileX, c.TileY) != ShrineStand) break;
+                if (s.SeedShrineSmoke() is not { } seeded) return Fail("smoke needs a solo session");
+                _ritual = seeded;
+                _phase = Phase.ShrineSeeding;
+                break;
+            case Phase.ShrineSeeding:
+                if (Worker(_ritual.Treant) is not { EligibleStage: "sapling" } || Worker(_ritual.Golem) is null) break;
+                hud.Open(PanelKind.Shrine, 0);
+                _wait = _frames + 5;
+                _phase = Phase.ShrinePanel;
+                break;
+            case Phase.ShrinePanel:
+                if (_frames < _wait) break;
+                if (hud.OpenKind != PanelKind.Shrine) return Fail("shrine panel closed itself");
+                _seq = s.Send(new EvolveIntent { WorkerId = _ritual.Treant }, "Evolve");
+                _phase = Phase.Evolving;
+                break;
+            case Phase.Evolving:
+                if (!c.Acks.TryGetValue(_seq, out var evolved)) break;
+                if (evolved.Status != CommandStatus.Ok) return Fail($"evolve rejected: {evolved.Status} {evolved.Error}");
+                if (Worker(_ritual.Treant) is not { Stage: "sapling", EligibleStage: "" } || c.Inventory.GetValueOrDefault("rich_mulch") > 0) break;
+                _seq = s.Send(new FitPartIntent { WorkerId = _ritual.Golem, Part = "brass_core", Slot = 0 }, "Fit part");
+                _phase = Phase.Fitting;
+                break;
+            case Phase.Fitting:
+                if (!c.Acks.TryGetValue(_seq, out var fitted)) break;
+                if (fitted.Status != CommandStatus.Ok) return Fail($"fit part rejected: {fitted.Status} {fitted.Error}");
+                if (Worker(_ritual.Golem)?.Parts.FirstOrDefault() != "brass_core") break;
+                _wait = _frames + 5;
+                _phase = Phase.ShrineSettle;
+                break;
+            case Phase.ShrineSettle:
+                if (_frames < _wait) break;
+                if (hud.OpenKind != PanelKind.Shrine) return Fail("shrine panel closed after the rituals");
+                GD.Print($"SMOKE OK (season {view.CurrentSeason}, frames={_frames}, tilled {_tillTile}, bought seeds, unlocked town_ledger, farmhouse roof lifted and closed, bed respawn, blacksmith arrived, shop and favor card answered, area tools tapped/tilled/planted/watered at {Aim}, merchant HUD, shrine evolve and fit, {c.Sites.Count} sites, {c.ResourceNodes.Count} nodes)");
                 return 0;
         }
         return null;
     }
+
+    private WorkerSnapshot? Worker(ulong id) => s.Client.Workers.FirstOrDefault(w => w.Id == id);
 
     /// <summary>Hands the smoke player upgraded tools on the integrated server (the bars would take days), then buys a seed so they replicate.</summary>
     private string? EquipAreaTools()
