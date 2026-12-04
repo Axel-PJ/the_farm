@@ -126,6 +126,29 @@ public static class Town
         return n - left;
     }
 
+    /// <summary>Stock of <paramref name="item"/> no job has claimed for pickup (<paramref name="claims"/> = the live job claims).</summary>
+    public static int CountUnreserved(World world, string item, Reservations claims) =>
+        Stockpiles.All(world).Sum(z => Unreserved(z, Stockpiles.GetState(z), item, claims));
+
+    /// <summary>Like <see cref="Take"/>, but never touches units a job has claimed, so in-flight hauls still find their goods.</summary>
+    public static int TakeUnreserved(World world, string item, int n, Reservations claims)
+    {
+        var left = n;
+        foreach (var z in Stockpiles.All(world))
+        {
+            if (left <= 0) break;
+            var s = Stockpiles.GetState(z);
+            var take = Math.Min(left, Unreserved(z, s, item, claims));
+            if (take <= 0 || !s.Items.Remove(item, take)) continue;
+            Stockpiles.SetState(z, s);
+            left -= take;
+        }
+        return n - left;
+    }
+
+    private static int Unreserved(Entity zone, StockpileState s, string item, Reservations claims) =>
+        Math.Max(0, s.Items.Count(item) - claims.Get(Keys.Src(zone.Id, item)));
+
     /// <summary>Hand-delivers items into the best accepting stockpile (highest priority); returns the amount stored.</summary>
     public static int Store(World world, ContentDatabase db, string item, int n)
     {

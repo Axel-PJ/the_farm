@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Farm.Sim.Content;
+using Farm.Sim.Economy;
 using Farm.Sim.Logistics;
 using Farm.Sim.Stations;
 
@@ -215,7 +216,7 @@ public static class Construction
         world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, "construction", $"{def.Name} is finished.", def.Id));
         if (def.Npc is { } npc)
         {
-            world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, "npc_settled", $"{npc} has settled in at {def.Name}.", npc));
+            world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, LedgerKinds.NpcSettled, NpcText.ArrivalLine(def), npc));
             world.RaiseNpcSettled(new NpcSettled(npc, def.Id, world.Clock.TickCount));
         }
     }

@@ -113,7 +113,7 @@ public class ContentLoaderTests
         Assert.Equal(16, db.Recipes.Count);     // M1 (4) + M2 (12 recipes)
         Assert.Equal(2, db.Habitats.Count);
         Assert.Equal(2, db.LureRules.Count);
-        Assert.Equal(12, db.Contracts.Count);   // 3 original + 9 seasonal pool contracts
+        Assert.Equal(21, db.Contracts.Count);   // 3 original + 9 seasonal pool contracts + 9 roster favors
         Assert.Empty(db.Warnings);
         Assert.Equal(64, db.Hash.Length);
     }
@@ -416,5 +416,141 @@ public class ContentLoaderTests
             [{"id":"c1","wants":[{"item":"flour","n":5}],"reward_gold":80,"expires_day":7},{"id":"c2","wants":[{"item":"flour","n":1}],"reward_gold":1}]
             """;
         Assert.NotEqual(ContentLoader.Load(swapped).Hash, ContentLoader.Load(plain).Hash);
+    }
+
+    // ---- NPCs & favors (M2 spec §4) ----
+
+    /// <summary>Valid() plus one landmark NPC ("merchant") and a single contract JSON object supplied by the test.</summary>
+    private static Dictionary<string, string> FavorFixture(string contractJson)
+    {
+        var s = Valid();
+        s[ContentLoader.BuildingsFile] = """
+            [{"id":"landmark_market","name":"Market","kind":"landmark","footprint":[6,5],"interior":[],
+              "materials":{"flour":3},"build_work_units":180,"unlock":null,"charter_fee":100,
+              "grants_tech":["market_built"],"npc":"merchant","spawns":[]}]
+            """;
+        s[ContentLoader.NpcsFile] = """
+            [{"id":"merchant","landmark":"landmark_market","intro_lines":["Hello.","Goodbye."],"backstory_keys":["road_map"]}]
+            """;
+        s[ContentLoader.ContractsFile] = "[" + contractJson + "]";
+        return s;
+    }
+
+    private const string FavorOne = "{\"id\":\"favor_a\",\"giver\":\"merchant\",\"order\":1,\"wants\":[{\"item\":\"flour\",\"n\":5}],\"reward_gold\":90}";
+
+    [Fact]
+    public void Favor_LoadsWithGiverOrderAndRewards()
+    {
+        var s = FavorFixture("""
+            {"id":"favor_a","giver":"merchant","order":1,"wants":[{"item":"flour","n":5}],"reward_gold":90,
+             "reward_items":[{"item":"flour","n":2}],"reward_unlock":"market_awning","reward_backstory":"road_map",
+             "reward_modifier":{"kind":"price_mult","scope":"seeds","value":0.9}}
+            """);
+        var db = ContentLoader.Load(s);
+        var f = db.Contracts["favor_a"];
+        Assert.Equal("merchant", f.Giver);
+        Assert.Equal(1, f.Order);
+        Assert.Equal("market_awning", f.RewardUnlock);
+        Assert.Equal("road_map", f.RewardBackstory);
+        Assert.Equal(2, f.RewardItems[0].N);
+        Assert.Equal("seeds", f.RewardModifier!.Scope);
+        Assert.Equal(0.9, f.RewardModifier!.Value);
+        Assert.Equal(["road_map"], db.Npcs["merchant"].BackstoryKeys);
+        Assert.Equal("landmark_market", db.Npcs["merchant"].Landmark);
+    }
+
+    [Fact]
+    public void Favor_IsNotRequiredForOrdinaryContracts() =>
+        Assert.Null(ContentLoader.Load(Valid()).Contracts["c1"].Giver);
+
+    [Fact]
+    public void Favor_NeverExpires() =>
+        Assert.Contains(Fails(FavorFixture(FavorOne.Replace("\"reward_gold\":90", "\"reward_gold\":90,\"expires_day\":9"))).Issues,
+            i => i.Message.Contains("favors never expire"));
+
+    [Fact]
+    public void Favor_NeverInMerchantPool()
+    {
+        var s = FavorFixture(FavorOne);
+        s[ContentLoader.MerchantFile] = """{"contract_pools":{"spring":["favor_a"]},"sells":[]}""";
+        Assert.Contains(Fails(s).Issues, i => i.Message.Contains("never in a merchant contract pool"));
+    }
+
+    [Fact]
+    public void Favor_UnknownGiver_Fails() =>
+        Assert.Contains(Fails(FavorFixture(FavorOne.Replace("\"merchant\"", "\"nobody\""))).Issues,
+            i => i.Message.Contains("unknown npc 'nobody'"));
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("4")]
+    public void Favor_OrderMustBeOneToThree(string order) =>
+        Assert.Contains(Fails(FavorFixture(FavorOne.Replace("\"order\":1", $"\"order\":{order}"))).Issues,
+            i => i.Message.Contains("order must be 1..3"));
+
+    [Fact]
+    public void Order_WithoutGiver_Fails()
+    {
+        var json = """{"id":"c2","order":1,"wants":[{"item":"flour","n":1}],"reward_gold":5}""";
+        Assert.Contains(Fails(FavorFixture(json)).Issues, i => i.Message.Contains("order requires giver"));
+    }
+
+    [Fact]
+    public void Favors_SharingAnOrder_Fail()
+    {
+        var two = FavorOne + "," + FavorOne.Replace("favor_a", "favor_b");
+        Assert.Contains(Fails(FavorFixture(two)).Issues, i => i.Message.Contains("share order 1"));
+    }
+
+    [Theory]
+    [InlineData("\"reward_backstory\":\"nope\"", "is not in merchant's backstory_keys")]
+    [InlineData("\"reward_modifier\":{\"kind\":\"price_mult\",\"scope\":\"seeds\",\"value\":1.5}", "value must be within (0, 1]")]
+    [InlineData("\"reward_modifier\":{\"kind\":\"price_add\",\"scope\":\"seeds\",\"value\":0.9}", "is not one of")]
+    [InlineData("\"reward_modifier\":{\"kind\":\"price_mult\",\"scope\":\"fish\",\"value\":0.9}", "is not one of")]
+    [InlineData("\"reward_items\":[{\"item\":\"unobtainium\",\"n\":1}]", "unknown item 'unobtainium'")]
+    public void Favor_RewardRules_Fail(string reward, string expected) =>
+        Assert.Contains(Fails(FavorFixture(FavorOne.Replace("\"reward_gold\":90", "\"reward_gold\":90," + reward))).Issues,
+            i => i.Message.Contains(expected));
+
+    [Theory]
+    [InlineData("[\"Hello.\",\"Goodbye.\"]", "[\"Hello.\"]", "needs 2-3 intro lines")]
+    [InlineData("[\"Hello.\",\"Goodbye.\"]", "[\"a\",\"b\",\"c\",\"d\"]", "needs 2-3 intro lines")]
+    [InlineData("\"landmark_market\"", "\"landmark_ghost\"", "unknown building 'landmark_ghost'")]
+    public void Npc_RejectsBadIntroOrLandmark(string from, string to, string expected)
+    {
+        var s = FavorFixture(FavorOne);
+        s[ContentLoader.NpcsFile] = s[ContentLoader.NpcsFile].Replace(from, to);
+        Assert.Contains(Fails(s).Issues, i => i.Message.Contains(expected));
+    }
+
+    [Fact]
+    public void Building_NpcMustExist()
+    {
+        var s = FavorFixture(FavorOne);
+        s[ContentLoader.BuildingsFile] = s[ContentLoader.BuildingsFile].Replace("\"npc\":\"merchant\"", "\"npc\":\"ghost\"");
+        Assert.Contains(Fails(s).Issues, i => i.Message.Contains("unknown npc 'ghost'"));
+    }
+
+    [Fact]
+    public void ShippedNpcFavorRoster_LoadsInStrictMode()
+    {
+        var db = ContentLoader.LoadDirectory(TestPaths.ContentDir, strict: true);
+        Assert.Equal(["eccentric_botanist", "retired_blacksmith", "traveling_merchant"], db.Npcs.Keys.Order().ToArray());
+        Assert.Equal(["landmark_botanical", "landmark_market", "landmark_smithy"], db.Npcs.Values.Select(n => n.Landmark).Order().ToArray());
+
+        var favors = db.Contracts.Values.Where(c => c.Giver is not null).ToList();
+        Assert.Equal(9, favors.Count);
+        foreach (var npc in db.Npcs.Keys)
+        {
+            var chain = favors.Where(c => c.Giver == npc).OrderBy(c => c.Order).ToList();
+            Assert.Equal([1, 2, 3], chain.Select(c => c.Order!.Value));
+            Assert.All(chain, c => Assert.Null(c.ExpiresDay));
+        }
+        Assert.DoesNotContain(db.Merchant.ContractPools.Values.SelectMany(ids => ids), id => favors.Any(f => f.Id == id));
+        Assert.Equal("moss_treads", favors.Single(c => c.Id == "favor_blacksmith_2").RewardItems[0].Item);
+        Assert.Equal("market_awning", favors.Single(c => c.Id == "favor_merchant_2").RewardUnlock);
+        Assert.Equal("bonsai_pot", favors.Single(c => c.Id == "favor_botanist_2").RewardUnlock);
+        Assert.Equal(0.85, favors.Single(c => c.Id == "favor_blacksmith_3").RewardModifier!.Value);
+        Assert.Empty(db.Warnings);
     }
 }

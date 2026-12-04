@@ -7,7 +7,7 @@ using Godot;
 
 namespace Farm.Client;
 
-public enum Tool { Till, Plant, Water, Harvest, PlaceStation, PlaceStockpile }
+public enum Tool { Till, Plant, Water, Harvest, PlaceStation, PlaceStockpile, Build }
 
 /// <summary>
 /// Client entry point (M1 Step 6). Solo: starts an integrated Farm.Server over the in-memory transport (same code path
@@ -28,11 +28,17 @@ public partial class Main : Node
     private PointLight2D _lantern = null!;
     private Hud _hud = null!;
     private Tool _tool = Tool.Till;
-    private int _cropPick, _stationPick;
+    private RoofLayer _roofs = null!;
+    private int _cropPick, _stationPick, _buildingPick;
+    private string[] _buildings = [];
+    private InteractTarget? _lastTarget;
+    /// <summary>Plant-tool entry that plants a tree sapling instead of a crop.</summary>
+    private const string Sapling = "sapling";
     private string[] _crops = [];
     private string[] _stations = [];
     private const int StockpileEdge = 3;
     private Smoke? _smoke;
+    private readonly AreaCharge _charge = new();
 
     public override void _Ready()
     {
@@ -41,7 +47,8 @@ public partial class Main : Node
 
         string? Opt(string name) { var i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
         var db = ContentLoader.LoadDirectory(Opt("--content") ?? FindContentDir());
-        _crops = db.Crops.Values.Where(c => c.Seed is not null).Select(c => c.Id).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+        _crops = db.Crops.Values.Where(c => c.Seed is not null).Select(c => c.Id).OrderBy(x => x, StringComparer.Ordinal).Append(Sapling).ToArray();
+        _buildings = db.Buildings.Values.Where(b => !b.IsLandmark).Select(b => b.Id).OrderBy(x => x, StringComparer.Ordinal).ToArray();
         _stations = db.Workstations.Keys.OrderBy(x => x, StringComparer.Ordinal).ToArray();
 
         var userDir = OS.GetUserDataDir();
@@ -69,16 +76,21 @@ public partial class Main : Node
         AddChild(_modulate);
         _world = new WorldView(); _world.Init(db);
         AddChild(_world);
+        AddChild(new StructureLayer { Session = _s });
         _entities = new EntityLayer { Session = _s, ZIndex = 2 };
         AddChild(_entities);
+        _roofs = new RoofLayer { Session = _s, ZIndex = 3 };
+        AddChild(_roofs);
+        AddChild(new NpcLayer { Session = _s, ZIndex = 3 }); // same layer as roofs, added later: NPCs stand in front
         _lantern = new PointLight2D { Texture = MakeLightTexture(), TextureScale = 1.6f, Energy = 0f, ZIndex = 3 };
         AddChild(_lantern);
         _camera = new Camera2D { Zoom = new Vector2(3, 3) };
         AddChild(_camera);
         _hud = new Hud(_s);
         AddChild(_hud);
+        _hud.BlueprintPicked += id => { _charge.Cancel(); _buildingPick = Math.Max(0, Array.IndexOf(_buildings, id)); _tool = Tool.Build; UpdateToolText(); };
         UpdateToolText();
-        if (args.Contains("--smoke")) _smoke = new Smoke(_s);
+        if (args.Contains("--smoke")) _smoke = new Smoke(_s, this, _roofs, _hud);
     }
 
     /// <summary>"host", "host:port" or "[v6]:port"; port defaults to 7777.</summary>
@@ -114,7 +126,7 @@ public partial class Main : Node
         _s.Wish = wish;
         _s.Frame(delta);
         if (_smoke?.Step(delta) is { } code) { GetTree().Quit(code); return; }
-        if (!_s.Ready) return;
+        if (!_s.Ready) { _charge.Cancel(); return; }
 
         _world.Sync(_s.Client);
         var (lx, ly) = _s.LocalPosition;
@@ -127,14 +139,28 @@ public partial class Main : Node
         _modulate.Color = new Color(amb.R, amb.G, amb.B);
         _lantern.Energy = 1f - DayNight.Daylight(_s.Client.ClockTickOfDay);
 
-        var h = HoverTile();
+        // A release swallowed by the HUD or by losing window focus drops the charge rather than leaving it armed.
+        if (_charge.Active && _smoke is null && !Input.IsMouseButtonPressed(MouseButton.Left)) _charge.Cancel();
+        _charge.Advance(delta);
+
+        var h = Aim();
         _entities.Hover = h;
+        _entities.ChargeProgress = _charge.Active ? (float)_charge.Progress : null;
+        _entities.Area = _charge.Charged ? AreaTools.Preview(_s.Client, _s.Db, _charge.Action, _charge.CropId, h, PredictedTile()) : null;
         _entities.Ghost = _tool switch
         {
             Tool.PlaceStation => GhostFor(_stations[_stationPick], h),
             Tool.PlaceStockpile => (StockpileEdge, StockpileEdge, true),
             _ => (1, 1, true),
         };
+        _roofs.Blueprint = _tool == Tool.Build && _buildings.Length > 0 ? BlueprintAt(h) : null;
+    }
+
+    private (Footprint, bool) BlueprintAt((int X, int Y) h)
+    {
+        var def = _buildings[_buildingPick];
+        var size = _s!.Db.Buildings[def].Footprint;
+        return (new Footprint(h.X, h.Y, size[0], size[1]), ConstructionView.BlueprintProblem(_s.Client, _s.Db, def, h.X, h.Y) is null);
     }
 
     private (int, int, bool) GhostFor(string def, (int X, int Y) h)
@@ -149,11 +175,20 @@ public partial class Main : Node
         return ((int)Mathf.Floor(m.X / Atlas.TilePx), (int)Mathf.Floor(m.Y / Atlas.TilePx));
     }
 
+    /// <summary>The tile being aimed at: the one under the mouse (the smoke check has no mouse and picks its own).</summary>
+    private (int X, int Y) Aim() => _smoke?.Aim ?? HoverTile();
+
+    private (int X, int Y) PredictedTile() => _s!.Predictor is { } p
+        ? (p.X / WorldConstants.SubTile, p.Y / WorldConstants.SubTile)
+        : (_s.Client.TileX, _s.Client.TileY);
+
     public override void _UnhandledInput(InputEvent e)
     {
         if (_s is not { Ready: true }) return;
         if (e is InputEventKey { Pressed: true, Echo: false } k)
         {
+            // Changing tool or opening something drops a held charge; movement keys keep it.
+            if (k.Keycode is >= Key.Key1 and <= Key.Key7 or Key.Q or Key.E or Key.F or Key.H or Key.M or Key.L or Key.Escape) _charge.Cancel();
             switch (k.Keycode)
             {
                 case Key.Key1: _tool = Tool.Till; break;
@@ -164,19 +199,76 @@ public partial class Main : Node
                 case Key.Key6: _tool = Tool.PlaceStockpile; break;
                 case Key.Q: Cycle(-1); break;
                 case Key.E: Cycle(+1); break;
+                case Key.Key7: _tool = Tool.Build; break;
                 case Key.F: OpenNearest(); break;
+                case Key.H: _s.Send(new RespawnIntent(), "Return to bed"); break;
                 case Key.M: _hud.Open(_hud.OpenKind == PanelKind.Merchant ? PanelKind.None : PanelKind.Merchant, 0); break;
                 case Key.L: ToggleLedger(); break;
                 case Key.Escape: _hud.Close(); break;
             }
             UpdateToolText();
         }
-        else if (e is InputEventMouseButton { Pressed: true } mb)
+        else if (e is InputEventMouseButton mb)
         {
             var h = HoverTile();
-            if (mb.ButtonIndex == MouseButton.Left) UseTool(h);
-            else if (mb.ButtonIndex == MouseButton.Right) OpenAt(h);
+            if (mb.ButtonIndex == MouseButton.Left)
+            {
+                if (!mb.Pressed) ReleaseTool();
+                else if (Townsfolk.At(_s.Client, _s.Db, h.X, h.Y) is { } npc) Open(npc);
+                else PressTool(h);
+            }
+            else if (mb.ButtonIndex == MouseButton.Right && mb.Pressed)
+            {
+                if (_charge.Active) _charge.Cancel(); else OpenAt(h);
+            }
         }
+    }
+
+    /// <summary>The area action of the selected tool, if it is a hoe or watering can action.</summary>
+    private AreaAction? SelectedAreaAction() => _tool switch
+    {
+        Tool.Till => AreaAction.Till,
+        Tool.Water => AreaAction.Water,
+        Tool.Plant when _crops[_cropPick] != Sapling => AreaAction.Plant,
+        _ => null,
+    };
+
+    /// <summary>
+    /// Button down on a tile. A tool tier with an area starts a charge and sends nothing yet; everything else acts at once.
+    /// Returns the seq of whatever was sent.
+    /// </summary>
+    internal uint? PressTool((int X, int Y) h)
+    {
+        var s = _s!;
+        // Clicking a tree or rock chops/mines it, whatever farming tool is selected.
+        if (s.Client.ResourceNodes.FirstOrDefault(n => n.X == h.X && n.Y == h.Y) is { } node)
+            return s.Send(new GatherNodeIntent { NodeId = node.Id }, "Gather");
+        if (SelectedAreaAction() is { } action && AreaTools.Tier(s.Client, s.Db, action) is { } tier && AreaTools.Charges(tier))
+        {
+            _charge.Press(action, action == AreaAction.Plant ? _crops[_cropPick] : null, h, tier);
+            return null;
+        }
+        return UseTool(h);
+    }
+
+    /// <summary>Button up: ends a charge with its one intent (tap or area). Returns the seq of whatever was sent.</summary>
+    internal uint? ReleaseTool()
+    {
+        var s = _s!;
+        if (_charge.Release(s.Client, s.Db, Aim(), PredictedTile()) is not { } r) return null;
+        if (r.Intent is { } intent) return s.Send(intent, r.What);
+        s.LastMessage = r.Nothing ?? "";
+        return null;
+    }
+
+    internal bool ChargeReady => _charge.Charged;
+
+    internal void SelectTool(Tool tool, string? crop = null)
+    {
+        _charge.Cancel();
+        _tool = tool;
+        if (crop is not null) _cropPick = Math.Max(0, Array.IndexOf(_crops, crop));
+        UpdateToolText();
     }
 
     /// <summary>Town Ledger is a view gate: only openable once <c>town_ledger</c> is unlocked (the systems it edits run from day 1).</summary>
@@ -190,6 +282,7 @@ public partial class Main : Node
     {
         if (_tool == Tool.Plant && _crops.Length > 0) _cropPick = (_cropPick + dir + _crops.Length) % _crops.Length;
         else if (_tool == Tool.PlaceStation && _stations.Length > 0) _stationPick = (_stationPick + dir + _stations.Length) % _stations.Length;
+        else if (_tool == Tool.Build && _buildings.Length > 0) _buildingPick = (_buildingPick + dir + _buildings.Length) % _buildings.Length;
     }
 
     private void UpdateToolText() => _hud.ToolText = _tool switch
@@ -199,49 +292,50 @@ public partial class Main : Node
         Tool.Water => "Water",
         Tool.Harvest => "Harvest",
         Tool.PlaceStation => $"Place {_stations[_stationPick]} (Q/E)",
+        Tool.Build => $"Build {(_buildings.Length > 0 ? _s!.Db.Buildings[_buildings[_buildingPick]].Name : "-")} (Q/E)",
         _ => $"Place stockpile {StockpileEdge}x{StockpileEdge}",
     };
 
-    private void UseTool((int X, int Y) h)
+    private uint? UseTool((int X, int Y) h)
     {
         var s = _s!;
-        switch (_tool)
+        if (SelectedAreaAction() is { } action)
+            return s.Send(AreaTools.Single(action, action == AreaAction.Plant ? _crops[_cropPick] : null, h), action.ToString());
+        return _tool switch
         {
-            case Tool.Till: s.Send(new TillIntent { X = h.X, Y = h.Y }, "Till"); break;
-            case Tool.Plant: if (_crops.Length > 0) s.Send(new PlantIntent { X = h.X, Y = h.Y, CropId = _crops[_cropPick] }, "Plant"); break;
-            case Tool.Water: s.Send(new WaterIntent { X = h.X, Y = h.Y }, "Water"); break;
-            case Tool.Harvest: s.Send(new HarvestIntent { X = h.X, Y = h.Y }, "Harvest"); break;
-            case Tool.PlaceStation: s.Send(new PlaceStationIntent { Def = _stations[_stationPick], X = h.X, Y = h.Y }, "Place station"); break;
-            case Tool.PlaceStockpile: s.Send(new PlaceStockpileIntent { X = h.X, Y = h.Y, W = StockpileEdge, H = StockpileEdge }, "Place stockpile"); break;
-        }
+            Tool.Plant => s.Send(new PlantSaplingIntent { X = h.X, Y = h.Y }, "Plant sapling"),
+            Tool.Build => _buildings.Length > 0 ? s.Send(new PlaceSiteIntent { Def = _buildings[_buildingPick], X = h.X, Y = h.Y }, "Place blueprint") : null,
+            Tool.Harvest => s.Send(new HarvestIntent { X = h.X, Y = h.Y }, "Harvest"),
+            Tool.PlaceStation => s.Send(new PlaceStationIntent { Def = _stations[_stationPick], X = h.X, Y = h.Y }, "Place station"),
+            Tool.PlaceStockpile => s.Send(new PlaceStockpileIntent { X = h.X, Y = h.Y, W = StockpileEdge, H = StockpileEdge }, "Place stockpile"),
+            _ => null,
+        };
     }
 
     private void OpenAt((int X, int Y) t)
     {
-        var s = _s!;
-        foreach (var st in s.Client.Stations)
-        {
-            var size = s.Db.Workstations[st.Def].Size;
-            if (t.X >= st.X && t.Y >= st.Y && t.X < st.X + size[0] && t.Y < st.Y + size[1]) { _hud.Open(PanelKind.Station, st.Id); return; }
-        }
-        foreach (var z in s.Client.Stockpiles)
-            if (t.X >= z.X && t.Y >= z.Y && t.X < z.X + z.W && t.Y < z.Y + z.H) { _hud.Open(PanelKind.Stockpile, z.Id); return; }
+        if (Interaction.At(_s!.Client, _s.Db, t.X, t.Y) is { } target) Open(target);
     }
 
-    /// <summary>Opens the closest station/stockpile within a few tiles of the player.</summary>
+    /// <summary>Opens the closest thing in reach; pressing again moves on to the next one.</summary>
     private void OpenNearest()
     {
         var s = _s!;
-        (PanelKind K, ulong Id, double D)? best = null;
-        double Dist(int x, int y, int w, int h)
+        var current = _hud.OpenKind == PanelKind.None ? null : _lastTarget;
+        if (Interaction.Next(Interaction.Reachable(s.Client, s.Db), current) is { } next) Open(next); else _hud.Close();
+    }
+
+    private void Open(InteractTarget t)
+    {
+        _lastTarget = t;
+        _hud.Open(t.Kind switch
         {
-            var dx = Math.Max(Math.Max(x - s.Client.TileX, s.Client.TileX - (x + w - 1)), 0);
-            var dy = Math.Max(Math.Max(y - s.Client.TileY, s.Client.TileY - (y + h - 1)), 0);
-            return Math.Max(dx, dy);
-        }
-        foreach (var st in s.Client.Stations) { var sz = s.Db.Workstations[st.Def].Size; var d = Dist(st.X, st.Y, sz[0], sz[1]); if (d <= 3 && (best is null || d < best.Value.D)) best = (PanelKind.Station, st.Id, d); }
-        foreach (var z in s.Client.Stockpiles) { var d = Dist(z.X, z.Y, z.W, z.H); if (d <= 3 && (best is null || d < best.Value.D)) best = (PanelKind.Stockpile, z.Id, d); }
-        if (best is { } b) _hud.Open(b.K, b.Id); else _hud.Close();
+            TargetKind.Station => PanelKind.Station,
+            TargetKind.Stockpile => PanelKind.Stockpile,
+            TargetKind.Bed => PanelKind.Bed,
+            TargetKind.Npc => PanelKind.Npc,
+            _ => PanelKind.Site,
+        }, t.Id);
     }
 
     public override void _ExitTree() => _s?.Dispose();

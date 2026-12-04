@@ -4,8 +4,8 @@ namespace Farm.Protocol;
 
 public static class ProtocolInfo
 {
-    /// <summary>Bumped on any incompatible wire change. v2: Step 5 message set (union envelope, replication). v3: Step 6 client (entity/structure replication, station/transfer/placement intents, world clock). v4: Step 8 sleep intent, time status, Morning Town Ledger. v5: Step 9 economy (buy/contract/ledger intents, EconomySync).</summary>
-    public const int Version = 5;
+    /// <summary>Bumped on any incompatible wire change. v2: Step 5 message set (union envelope, replication). v3: Step 6 client (entity/structure replication, station/transfer/placement intents, world clock). v4: Step 8 sleep intent, time status, Morning Town Ledger. v5: Step 9 economy (buy/contract/ledger intents, EconomySync). v6: finished buildings in StructureSync, NPC favors in EconomySync, DeliverFavorIntent.</summary>
+    public const int Version = 6;
 
     /// <summary>Channel semantics (ADR-002): reliable ordered for handshake/commands/deltas, unreliable for entity snapshots.</summary>
     public const bool ReliableDefault = true;
@@ -129,6 +129,7 @@ public sealed class Reject : NetMessage
 [Union(43, typeof(SiteBuildIntent))]
 [Union(44, typeof(CancelSiteIntent))]
 [Union(45, typeof(RespawnIntent))]
+[Union(50, typeof(DeliverFavorIntent))]
 [Union(60, typeof(EvolveIntent))]
 [Union(61, typeof(FitPartIntent))]
 [MessagePackObject]
@@ -186,6 +187,11 @@ public abstract class Intent { }
 [MessagePackObject] public sealed class BuyTechIntent : Intent { [Key(0)] public string Tech { get; set; } = ""; }
 /// <summary>Delivers a contract's wanted items from the player's inventory (and, when set, shared stockpiles) for its gold reward.</summary>
 [MessagePackObject] public sealed class FulfillContractIntent : Intent { [Key(0)] public string ContractId { get; set; } = ""; [Key(1)] public bool UseStockpiles { get; set; } = true; }
+/// <summary>
+/// Hands every still-needed item of an open NPC favor to the giver (partial deliveries add up), from the player's inventory
+/// first and then, when set, unclaimed stockpile stock. The player must stand by the giver's landmark.
+/// </summary>
+[MessagePackObject] public sealed class DeliverFavorIntent : Intent { [Key(0)] public string FavorId { get; set; } = ""; [Key(1)] public bool UseStockpiles { get; set; } }
 /// <summary>Town Ledger: sets a worker's priority (0 off .. 4 highest) for one work type. Works from day 1; the Ledger only unhides the UI.</summary>
 [MessagePackObject] public sealed class SetWorkerPriorityIntent : Intent { [Key(0)] public ulong WorkerId { get; set; } [Key(1)] public string WorkType { get; set; } = ""; [Key(2)] public int Priority { get; set; } }
 /// <summary>Town Ledger: adds a standing bill (<c>do_n</c> / <c>until_stock</c> / <c>forever</c>) to a station.</summary>
@@ -417,6 +423,8 @@ public sealed class StructureSync : NetMessage
     // M2 Step 3 (high key numbers keep parallel schema work from colliding).
     [Key(10)] public List<SiteSnapshot> Sites { get; set; } = [];
     [Key(11)] public List<BedSnapshot> Beds { get; set; } = [];
+    /// <summary>Completed buildings in interest (roof-off rendering). High key: parallel M2 schema work.</summary>
+    [Key(20)] public List<BuildingSnapshot> Buildings { get; set; } = [];
 }
 
 [MessagePackObject]
@@ -446,6 +454,16 @@ public sealed class SiteSnapshot
     [Key(7)] public List<ItemCount> Missing { get; set; } = [];
     [Key(8)] public int ProgressPercent { get; set; }
     [Key(9)] public long CharterFee { get; set; }
+}
+
+/// <summary>A finished building; its footprint and interior come from the <c>buildings.json</c> def.</summary>
+[MessagePackObject]
+public sealed class BuildingSnapshot
+{
+    [Key(0)] public ulong Id { get; set; }
+    [Key(1)] public string Def { get; set; } = "";
+    [Key(2)] public int X { get; set; }
+    [Key(3)] public int Y { get; set; }
 }
 
 [MessagePackObject]
@@ -511,11 +529,26 @@ public sealed class ContractSnapshot
     [Key(1)] public int Status { get; set; }
 }
 
-/// <summary>Reliable town-wide economy state (treasury, tech unlocks, contract board). Sent on join and whenever it changes.</summary>
+/// <summary>An arrived NPC's favor chain; wants, rewards and backstory come from content.</summary>
+[MessagePackObject]
+public sealed class FavorSnapshot
+{
+    [Key(0)] public string Npc { get; set; } = "";
+    /// <summary>The favor open for delivery; empty when the chain is finished.</summary>
+    [Key(1)] public string OpenId { get; set; } = "";
+    /// <summary>Units already handed over to the open favor.</summary>
+    [Key(2)] public List<ItemCount> Delivered { get; set; } = [];
+    /// <summary>Ids of this NPC's completed favors (backstory and price modifiers derive from these).</summary>
+    [Key(3)] public List<string> Completed { get; set; } = [];
+}
+
+/// <summary>Reliable town-wide economy state (treasury, tech unlocks, contract board, favors). Sent on join and whenever it changes.</summary>
 [MessagePackObject]
 public sealed class EconomySync : NetMessage
 {
     [Key(0)] public long Treasury { get; set; }
     [Key(1)] public List<string> Tech { get; set; } = [];
     [Key(2)] public List<ContractSnapshot> Contracts { get; set; } = [];
+    /// <summary>One entry per NPC that has arrived, town-wide.</summary>
+    [Key(3)] public List<FavorSnapshot> Favors { get; set; } = [];
 }

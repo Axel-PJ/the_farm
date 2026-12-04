@@ -499,6 +499,7 @@ public sealed partial class GameServer : IDisposable
             case BuyItemIntent t: BuyItem(s, msg, t); return;
             case BuyTechIntent t: BuyTech(s, msg, t); return;
             case FulfillContractIntent t: FulfillContract(s, msg, t); return;
+            case DeliverFavorIntent t: DeliverFavor(s, msg, t); return;
             case SetWorkerPriorityIntent t: SetPriority(s, msg, t); return;
             case AddBillIntent t: AddBill(s, msg, t); return;
             case BillControlIntent t: ControlBill(s, msg, t); return;
@@ -768,6 +769,7 @@ public sealed partial class GameServer : IDisposable
             Stations = stations.Where(x => interest.Contains(x.C)).Select(x => x.S).ToList(),
             Stockpiles = stockpiles.Where(x => interest.Contains(x.C)).Select(x => x.S).ToList(),
             Nodes = NodeSnapshots(interest),
+            Buildings = BuildingSnapshots(interest),
         };
         var bytes = msg.Serialize(); // Tick is 0 here: it must not make every comparison differ
         if (s.LastStructures is not null && bytes.AsSpan().SequenceEqual(s.LastStructures)) return;

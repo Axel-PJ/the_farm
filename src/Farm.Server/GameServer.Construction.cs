@@ -116,4 +116,8 @@ public sealed partial class GameServer
         _bedCache ??= Beds.All(World).Select(b => (ChunkCoord.FromTile(b.X, b.Y), new BedSnapshot { Id = b.Id.Value, X = b.X, Y = b.Y })).ToList();
         return (_siteCache.Where(x => interest.Contains(x.C)).Select(x => x.S).ToList(), _bedCache.Where(x => interest.Contains(x.C)).Select(x => x.S).ToList());
     }
+
+    private List<BuildingSnapshot> BuildingSnapshots(HashSet<ChunkCoord> interest) =>
+        World.Entities.Where(e => Con.IsBuilding(e) && interest.Contains(ChunkCoord.FromTile(e.X, e.Y)))
+            .Select(e => new BuildingSnapshot { Id = e.Id.Value, Def = e.Def!, X = e.X, Y = e.Y }).ToList();
 }

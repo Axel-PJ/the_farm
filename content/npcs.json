@@ -1,0 +1,20 @@
+[
+  { "id": "traveling_merchant", "landmark": "landmark_market",
+    "intro_lines": [
+      "A dusty cart rattles up to the square. The Traveling Merchant climbs down, already haggling with the signpost.",
+      "\"Stall's yours if you want it. I've been looking for somewhere to stop for a while.\""
+    ],
+    "backstory_keys": ["merchant_road_map"] },
+  { "id": "retired_blacksmith", "landmark": "landmark_smithy",
+    "intro_lines": [
+      "The Retired Blacksmith carries a cold anvil in one hand and a stool in the other. \"Hung up the apron. Missed the noise.\"",
+      "\"Get me some stone and fuel and I'll show you what this forge can still do.\""
+    ],
+    "backstory_keys": ["blacksmith_old_forge"] },
+  { "id": "eccentric_botanist", "landmark": "landmark_botanical",
+    "intro_lines": [
+      "The Eccentric Botanist arrives with forty-one potted plants, three of them talking. Nobody asks which three.",
+      "\"Compost. Bring me compost. For science. Do not ask what happened to the last batch.\""
+    ],
+    "backstory_keys": [] }
+]
