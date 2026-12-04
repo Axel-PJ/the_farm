@@ -27,7 +27,7 @@ public sealed class FavorLog
     }
 }
 
-public enum FavorError { None, UnknownFavor, NpcAbsent, NotYetOpen, AlreadyDone, NothingToDeliver }
+public enum FavorError { None, UnknownFavor, NpcAbsent, NotYetOpen, AlreadyDone, NothingToDeliver, InventoryFull }
 
 /// <summary><see cref="Delivered"/> is what this call took (empty on failure); <see cref="Completed"/> is true when it finished the favor.</summary>
 public readonly record struct FavorResult(FavorError Error, IReadOnlyList<ItemStackDef> Delivered, bool Completed = false)
@@ -89,6 +89,9 @@ public static class Favors
         }
         // A favor with nothing missing (its wants shrank in a content update) is completed by any delivery attempt.
         if (plan.Count == 0 && missing.Count > 0) return FavorError.NothingToDeliver;
+        // Completing the favor pays its item rewards into the deliverer's inventory: refuse before anything moves if they won't fit.
+        if (favor.RewardItems.Count > 0 && CompletesWith(missing, plan) && !RewardFits(db, player, plan, favor.RewardItems))
+            return FavorError.InventoryFull;
 
         var progress = world.Favors.GetOrAdd(favorId);
         var delivered = new List<ItemStackDef>();
@@ -108,16 +111,72 @@ public static class Favors
         }
 
         var done = Missing(world, favor).Count == 0;
-        if (done) Complete(world, favor, progress);
+        if (done) Complete(world, db, favor, progress, player, deliverer);
         return new(FavorError.None, delivered, done);
     }
 
-    private static void Complete(World world, ContractDef favor, FavorProgress progress)
+    /// <summary>Whether this call's plan covers everything the favor still needs.</summary>
+    private static bool CompletesWith(List<ItemStackDef> missing, List<(string Item, int FromPlayer, int FromTown)> plan) =>
+        missing.All(m => plan.Where(p => p.Item == m.Item).Sum(p => p.FromPlayer + p.FromTown) >= m.N);
+
+    /// <summary>Whether the reward stacks fit into the player's inventory once the plan's items have left it.</summary>
+    private static bool RewardFits(ContentDatabase db, Inventory player, List<(string Item, int FromPlayer, int FromTown)> plan, List<ItemStackDef> rewards)
+    {
+        var after = new Inventory(player.MaxSlots) { Stacks = [.. player.Stacks] };
+        foreach (var (item, fromPlayer, _) in plan)
+            if (fromPlayer > 0) after.Remove(item, fromPlayer);
+        foreach (var r in rewards)
+        {
+            if (after.Room(db, r.Item) < r.N) return false;
+            after.Add(db, r.Item, r.N);
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// Pays a completed favor's rewards (M2 spec §4): gold into the treasury, item stacks to the completing deliverer, and the
+    /// unlock as a tech flag. Backstory and price modifiers are not stored; they are derived from <see cref="ContractLog.Completed"/>.
+    /// </summary>
+    private static void Complete(World world, ContentDatabase db, ContractDef favor, FavorProgress progress, Inventory player, string deliverer)
     {
         world.Favors.Open.Remove(favor.Id);
         world.Contracts.Completed.Add(favor.Id);
-        world.Treasury += favor.RewardGold; // further reward kinds (#86) are granted here
+        world.Treasury += favor.RewardGold;
+        var parts = new List<string> { $"{favor.RewardGold}g" };
+        foreach (var r in favor.RewardItems)
+        {
+            player.Add(db, r.Item, r.N);
+            parts.Add($"{r.N} x {r.Item} to {deliverer}");
+        }
+        if (favor.RewardUnlock is { } unlock)
+        {
+            world.Tech.Add(unlock);
+            parts.Add($"unlocked {unlock}");
+        }
         var credit = progress.Contributors.Count == 0 ? "" : $" Delivered by {string.Join(", ", progress.Contributors)}.";
-        world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, LedgerKinds.FavorDone, $"Favor {favor.Id} done for {favor.RewardGold}g.{credit}", favor.Id, favor.RewardGold));
+        world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, LedgerKinds.FavorDone, $"Favor {favor.Id} done for {string.Join(", ", parts)}.{credit}", favor.Id, favor.RewardGold));
+    }
+
+    /// <summary>Backstory keys revealed by an NPC's completed favors (<c>reward_backstory</c>), in chain order. Never stored.</summary>
+    public static IEnumerable<string> RevealedBackstory(World world, ContentDatabase db, string npc) =>
+        db.Contracts.Values
+            .Where(c => c.Giver == npc && c.RewardBackstory is not null && world.Contracts.Completed.Contains(c.Id))
+            .OrderBy(c => c.Order ?? 0).ThenBy(c => c.Id, StringComparer.Ordinal)
+            .Select(c => c.RewardBackstory!);
+
+    /// <summary>
+    /// Product of the completed favors' <c>reward_modifier</c> values for one scope (<c>seeds</c> or <c>tool_upgrades</c>), 1.0 when
+    /// none. Derived on every read, so a modifier is never stored and cannot drift from the completed set.
+    /// </summary>
+    public static double PriceMult(World world, ContentDatabase db, string scope) =>
+        db.Contracts.Values
+            .Where(c => c.RewardModifier is { } m && m.Scope == scope && world.Contracts.Completed.Contains(c.Id))
+            .Aggregate(1.0, (acc, c) => acc * c.RewardModifier!.Value);
+
+    /// <summary>Applies a favor price multiplier to a price, rounding half away from zero and never going below 1.</summary>
+    public static long Discount(long price, double mult)
+    {
+        if (price <= 0 || mult == 1.0) return price;
+        return Math.Max(1, (long)Math.Round(price * mult, MidpointRounding.AwayFromZero));
     }
 }

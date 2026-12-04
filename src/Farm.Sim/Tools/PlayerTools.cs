@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Farm.Sim.Content;
+using Farm.Sim.Economy;
 using Farm.Sim.Stations;
 
 namespace Farm.Sim.Tools;
@@ -60,10 +61,12 @@ public static class PlayerTools
         if (!world.Tech.Contains(SmithyTech)) return new(ToolError.SmithyNotBuilt);
         var tier = def.Tiers[next];
         var cost = tier.Upgrade ?? new ToolUpgradeDef();
+        // Favor discounts (M2 spec §3) apply to the gold price only; the bars are the same.
+        var gold = Favors.Discount(cost.Gold, Favors.PriceMult(world, db, "tool_upgrades"));
         if (!inventory.Has(cost.Items)) return new(ToolError.MissingItems);
-        if (world.Treasury < cost.Gold) return new(ToolError.InsufficientFunds);
+        if (world.Treasury < gold) return new(ToolError.InsufficientFunds);
         foreach (var s in cost.Items) inventory.Remove(s.Item, s.N);
-        world.Treasury -= cost.Gold;
+        world.Treasury -= gold;
         SetTier(player, toolId, tier.Id);
         world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, "tool", $"{def.Name} upgraded to {tier.Id}.", toolId, 1));
         return new(ToolError.None, tier.Id);

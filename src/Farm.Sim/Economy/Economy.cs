@@ -47,7 +47,9 @@ public static class Merchant
         if (n < 1) return EconomyError.BadQuantity;
         if (FindItem(db, item) is not { } sale) return EconomyError.NotForSale;
         if (sale.RequiresTech is { } req && !world.Tech.Contains(req)) return EconomyError.NotForSale;
-        var cost = checked(SeasonPricing.Price(db, item, sale.Price, world.Clock.Season) * n);
+        var unit = SeasonPricing.Price(db, item, sale.Price, world.Clock.Season);
+        if (db.Items.TryGetValue(item, out var def) && def.Tags.Contains("seed")) unit = Favors.Discount(unit, Favors.PriceMult(world, db, "seeds"));
+        var cost = checked(unit * n);
         if (world.Treasury < cost) return EconomyError.InsufficientFunds;
         if (into.Room(db, item) < n) return EconomyError.InventoryFull;
         into.Add(db, item, n);
