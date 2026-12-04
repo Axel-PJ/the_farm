@@ -90,7 +90,7 @@ public partial class Main : Node
         AddChild(_hud);
         _hud.BlueprintPicked += id => { _charge.Cancel(); _buildingPick = Math.Max(0, Array.IndexOf(_buildings, id)); _tool = Tool.Build; UpdateToolText(); };
         UpdateToolText();
-        if (args.Contains("--smoke")) _smoke = new Smoke(_s, this, _roofs, _hud);
+        if (args.Contains("--smoke")) _smoke = new Smoke(_s, this, _world, _roofs, _hud);
     }
 
     /// <summary>"host", "host:port" or "[v6]:port"; port defaults to 7777.</summary>
@@ -128,6 +128,7 @@ public partial class Main : Node
         if (_smoke?.Step(delta) is { } code) { GetTree().Quit(code); return; }
         if (!_s.Ready) { _charge.Cancel(); return; }
 
+        _world.SetSeason(SeasonView.SeasonOfDay(_s.Client.ClockDay, _s.Db.Config.DaysPerSeason));
         _world.Sync(_s.Client);
         var (lx, ly) = _s.LocalPosition;
         var pos = new Vector2((float)(lx * GameSession.PxPerUnit), (float)(ly * GameSession.PxPerUnit));
