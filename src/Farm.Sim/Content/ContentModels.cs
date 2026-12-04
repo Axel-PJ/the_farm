@@ -181,6 +181,13 @@ public sealed class ContractDef : ContentObject
     public List<ItemStackDef> Wants { get; set; } = [];
     public long RewardGold { get; set; }
     public int? ExpiresDay { get; set; }
+    /// <summary>
+    /// NPC id (<c>npcs.json</c>) when this contract is one of that NPC's favors (M2 spec §2). A favor never expires and is
+    /// never in a merchant contract pool. Null = ordinary contract.
+    /// </summary>
+    public string? Giver { get; set; }
+    /// <summary>Position of a favor in its giver's chain, 1..3. Only valid alongside <see cref="Giver"/>.</summary>
+    public int? Order { get; set; }
 }
 
 /// <summary>A merchant entry sells exactly one of: an item, a species (spawns a worker), or a tech unlock.</summary>
