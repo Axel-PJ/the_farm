@@ -1,0 +1,110 @@
+using Farm.Protocol;
+using Farm.Protocol.Client;
+using Godot;
+
+namespace Farm.Client;
+
+/// <summary>
+/// Ground-level structures, drawn under crops and entities: resource nodes, building walls, blueprint/ruin ghosts and beds.
+/// Placeholder shapes until sprites exist (like <see cref="EntityLayer"/>).
+/// </summary>
+public partial class StructureLayer : Node2D
+{
+    private static readonly Color Ink = new("211c2b");
+
+    public GameSession? Session { get; set; }
+
+    public override void _Process(double delta) => QueueRedraw();
+
+    public override void _Draw()
+    {
+        if (Session is not { Ready: true } s) return;
+        var c = s.Client;
+        const int T = Atlas.TilePx;
+
+        foreach (var n in c.ResourceNodes) DrawResourceNode(s, n);
+
+        foreach (var b in c.Buildings)
+            if (ConstructionView.Area(b, s.Db) is { } area) DrawWalls(s, b.Def, area, runDown: false);
+
+        foreach (var site in c.Sites)
+        {
+            var area = ConstructionView.Area(site);
+            if (ConstructionView.IsStandingShell(site, s.Db, c.Chunks)) { DrawWalls(s, site.Def, area, runDown: true); continue; }
+            var r = Pixels(area);
+            // Blueprint ghost (blue) for a live site; grey rubble for a landmark ruin whose charter is unpaid.
+            var col = site.Started ? new Color(0.45f, 0.7f, 1f) : new Color(0.6f, 0.58f, 0.55f);
+            DrawRect(r, new Color(col, 0.22f));
+            DrawRect(r, new Color(col, 0.9f), false, 1f);
+            for (var x = area.X + 1; x < area.X + area.W; x++) DrawLine(new Vector2(x * T, r.Position.Y), new Vector2(x * T, r.End.Y), new Color(col, 0.25f), 1f);
+            for (var y = area.Y + 1; y < area.Y + area.H; y++) DrawLine(new Vector2(r.Position.X, y * T), new Vector2(r.End.X, y * T), new Color(col, 0.25f), 1f);
+        }
+
+        foreach (var bed in c.Beds)
+        {
+            var o = new Vector2(bed.X * T, bed.Y * T);
+            DrawRect(new Rect2(o + new Vector2(2, 1), new Vector2(12, 14)), new Color(0.5f, 0.32f, 0.2f));
+            DrawRect(new Rect2(o + new Vector2(3, 2), new Vector2(10, 4)), Colors.White);
+            DrawRect(new Rect2(o + new Vector2(3, 6), new Vector2(10, 8)), new Color(0.75f, 0.3f, 0.35f));
+            DrawRect(new Rect2(o + new Vector2(2, 1), new Vector2(12, 14)), Ink, false, 1f);
+        }
+    }
+
+    public static Rect2 Pixels(Footprint a) => new(a.X * Atlas.TilePx, a.Y * Atlas.TilePx, a.W * Atlas.TilePx, a.H * Atlas.TilePx);
+
+    /// <summary>Wall tiles are the footprint minus the interior; a building without an interior is a solid block.</summary>
+    private void DrawWalls(GameSession s, string def, Footprint area, bool runDown)
+    {
+        const int T = Atlas.TilePx;
+        var interior = s.Db.Buildings.TryGetValue(def, out var d) && d.Interior.Length == 4
+            ? new Footprint(area.X + d.Interior[0], area.Y + d.Interior[1], d.Interior[2], d.Interior[3])
+            : default;
+        var wall = runDown ? new Color(0.46f, 0.40f, 0.34f) : new Color(0.66f, 0.48f, 0.30f);
+        for (var y = area.Y; y < area.Y + area.H; y++)
+            for (var x = area.X; x < area.X + area.W; x++)
+            {
+                if (interior.Contains(x, y)) continue;
+                var r = new Rect2(x * T, y * T, T, T);
+                DrawRect(r, wall);
+                DrawLine(r.Position + new Vector2(0, T / 2), r.Position + new Vector2(T, T / 2), wall.Darkened(0.25f), 1f);
+            }
+        DrawRect(Pixels(area), Ink, false, 1f);
+    }
+
+    private void DrawResourceNode(GameSession s, ResourceNodeSnapshot n)
+    {
+        const int T = Atlas.TilePx;
+        var o = new Vector2(n.X * T, n.Y * T);
+        var mid = o + new Vector2(T / 2, T / 2);
+        if (n.Def == "tree")
+        {
+            if (!n.Ready) // growing sapling
+            {
+                DrawLine(o + new Vector2(8, 14), o + new Vector2(8, 8), new Color(0.4f, 0.28f, 0.16f), 1f);
+                DrawCircle(o + new Vector2(8, 7), 3f, new Color(0.5f, 0.8f, 0.35f));
+                return;
+            }
+            DrawRect(new Rect2(o + new Vector2(6, 8), new Vector2(4, 7)), new Color(0.42f, 0.28f, 0.16f));
+            DrawCircle(o + new Vector2(8, 4), 8f, new Color(0.16f, 0.42f, 0.2f));
+            DrawArc(o + new Vector2(8, 4), 8f, 0, Mathf.Tau, 14, Ink, 1f);
+        }
+        else
+        {
+            var rock = new Color(0.58f, 0.58f, 0.6f);
+            if (!n.Ready) // depleted: low rubble until it regrows
+            {
+                DrawCircle(mid + new Vector2(-3, 4), 2f, rock.Darkened(0.35f));
+                DrawCircle(mid + new Vector2(3, 5), 1.5f, rock.Darkened(0.35f));
+                return;
+            }
+            DrawCircle(mid + new Vector2(0, 1), 6.5f, rock);
+            DrawArc(mid + new Vector2(0, 1), 6.5f, 0, Mathf.Tau, 10, Ink, 1f);
+            Color? vein = n.Def switch { "copper_ore" => new Color(0.9f, 0.52f, 0.25f), "iron_ore" => new Color(0.55f, 0.3f, 0.28f), _ => null };
+            if (vein is { } v)
+                foreach (var off in new Vector2[] { new(-3, -1), new(2, -2), new(1, 3) }) DrawRect(new Rect2(mid + off, new Vector2(2, 2)), v);
+        }
+        // Damage pips once a node has been hit.
+        if (s.Db.ResourceNodes.TryGetValue(n.Def, out var def) && n.Ready && n.Hp > 0 && n.Hp < def.Hp)
+            DrawRect(new Rect2(o + new Vector2(2, 14), new Vector2(12f * n.Hp / def.Hp, 2)), Colors.Orange);
+    }
+}

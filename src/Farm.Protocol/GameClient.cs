@@ -52,6 +52,8 @@ public sealed class GameClient : IDisposable
     public Dictionary<string, string> ToolTiers { get; } = [];
     public IReadOnlyList<SiteSnapshot> Sites { get; private set; } = [];
     public IReadOnlyList<BedSnapshot> Beds { get; private set; } = [];
+    /// <summary>Completed buildings in interest.</summary>
+    public IReadOnlyList<BuildingSnapshot> Buildings { get; private set; } = [];
     /// <summary>World clock from the latest snapshot (day 1+, tick of day 0..23,999); defaults to Day 1 06:00 until the first snapshot.</summary>
     public int ClockDay { get; private set; } = 1;
     public int ClockTickOfDay { get; private set; } = 6000;
@@ -155,6 +157,7 @@ public sealed class GameClient : IDisposable
                 ResourceNodes = ss.Nodes ?? [];
                 Sites = ss.Sites ?? [];
                 Beds = ss.Beds ?? [];
+                Buildings = ss.Buildings ?? [];
                 break;
             case TimeStatus ts:
                 TimeSkipping = ts.Skipping; SleepingPlayers = ts.Sleeping; OnlinePlayers = ts.Online; WorldDay = ts.Day; WorldTickOfDay = ts.TickOfDay; WorldSeason = Math.Clamp(ts.Season, 0, 3); WorldYear = Math.Max(1, ts.Year);
