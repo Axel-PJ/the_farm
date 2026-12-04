@@ -216,7 +216,8 @@ public sealed class Smoke(GameSession s, Main main, RoofLayer roofs, Hud hud)
             case Phase.ChargeWatering: // 3x3 over a 3x1 planting: only the three crops are submitted
                 if (Hold(out var watered) is { } waterFail) return Fail($"charged water: {waterFail}");
                 if (!watered || !WholeFurrow((_, crop) => crop is { Dry: false })) break;
-                GD.Print($"SMOKE OK (frames={_frames}, tilled {_tillTile}, bought seeds, unlocked town_ledger, farmhouse roof lifted and closed, bed respawn, blacksmith arrived, shop and favor card answered, area tools tapped/tilled/planted/watered at {Aim}, {c.Sites.Count} sites, {c.ResourceNodes.Count} nodes)");
+                if (!hud.MerchantText.StartsWith("Merchant: ")) return Fail($"merchant HUD indicator missing: '{hud.MerchantText}'");
+                GD.Print($"SMOKE OK (frames={_frames}, tilled {_tillTile}, bought seeds, unlocked town_ledger, farmhouse roof lifted and closed, bed respawn, blacksmith arrived, shop and favor card answered, area tools tapped/tilled/planted/watered at {Aim}, merchant HUD, {c.Sites.Count} sites, {c.ResourceNodes.Count} nodes)");
                 return 0;
         }
         return null;
