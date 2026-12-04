@@ -19,8 +19,13 @@ public sealed class MorningLedger
     public SortedDictionary<string, string> Blocked { get; init; } = new(StringComparer.Ordinal);
     /// <summary>One card text per season_turned entry in the reported slice, in ledger order.</summary>
     public List<string> SeasonTurned { get; init; } = [];
+    /// <summary>One line per NPC arrival (a landmark finished and its NPC settled in), in ledger order.</summary>
+    public List<string> NpcArrived { get; init; } = [];
 
-    public bool IsEmpty => Produced.Count == 0 && FuelBurned.Count == 0 && Lures.Count == 0 && Blocked.Count == 0 && SeasonTurned.Count == 0;
+    /// <summary>Ledger kind written by <c>Construction</c> when a landmark's NPC settles in (Message is the line shown).</summary>
+    public const string NpcArrivedKind = "npc_settled";
+
+    public bool IsEmpty => Produced.Count == 0 && FuelBurned.Count == 0 && Lures.Count == 0 && Blocked.Count == 0 && SeasonTurned.Count == 0 && NpcArrived.Count == 0;
 
     /// <summary>Rolls up the entries not yet reported (from <see cref="World.LedgerCursor"/>) without moving the cursor.</summary>
     public static MorningLedger Build(World world)
@@ -43,6 +48,8 @@ public sealed class MorningLedger
                     ledger.Blocked[e.Subject] = i >= 0 ? e.Message[(i + 2)..] : e.Message; break;
                 case LedgerKinds.SeasonTurned:
                     ledger.SeasonTurned.Add(e.Message); break;
+                case NpcArrivedKind:
+                    ledger.NpcArrived.Add(e.Message); break;
             }
         }
         return ledger;
@@ -71,7 +78,8 @@ public sealed class MorningLedger
         Section("Fuel burned", FuelBurned.Select(kv => $"{kv.Value.ToString("0.##", inv)} x {kv.Key}"));
         Section("Lure arrivals", Lures);
         Section("Blocked bills", Blocked.Select(kv => $"{kv.Key}: {kv.Value}"));
-        // Season Turned cards come after the four existing sections and only when present, so the output is unchanged otherwise.
+        // NPC arrivals and Season Turned cards come after the four existing sections and only when present, so the output is unchanged otherwise.
+        if (NpcArrived.Count > 0) Section("NPC arrived", NpcArrived);
         foreach (var card in SeasonTurned)
         {
             sb.Append("Season Turned:\n");
