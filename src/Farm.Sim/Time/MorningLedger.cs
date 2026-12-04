@@ -22,9 +22,6 @@ public sealed class MorningLedger
     /// <summary>One line per NPC arrival (a landmark finished and its NPC settled in), in ledger order.</summary>
     public List<string> NpcArrived { get; init; } = [];
 
-    /// <summary>Ledger kind written by <c>Construction</c> when a landmark's NPC settles in (Message is the line shown).</summary>
-    public const string NpcArrivedKind = "npc_settled";
-
     public bool IsEmpty => Produced.Count == 0 && FuelBurned.Count == 0 && Lures.Count == 0 && Blocked.Count == 0 && SeasonTurned.Count == 0 && NpcArrived.Count == 0;
 
     /// <summary>Rolls up the entries not yet reported (from <see cref="World.LedgerCursor"/>) without moving the cursor.</summary>
@@ -48,7 +45,7 @@ public sealed class MorningLedger
                     ledger.Blocked[e.Subject] = i >= 0 ? e.Message[(i + 2)..] : e.Message; break;
                 case LedgerKinds.SeasonTurned:
                     ledger.SeasonTurned.Add(e.Message); break;
-                case NpcArrivedKind:
+                case LedgerKinds.NpcSettled:
                     ledger.NpcArrived.Add(e.Message); break;
             }
         }

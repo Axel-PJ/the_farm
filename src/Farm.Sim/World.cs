@@ -34,6 +34,8 @@ public static class LedgerKinds
     public const string Evolved = "evolved";
     /// <summary>One per season turn: the pre-rendered Morning Ledger Season Turned card (Message is the card text).</summary>
     public const string SeasonTurned = "season_turned";
+    /// <summary>A landmark finished and its NPC settled in (Message is the Morning Ledger "NPC arrived" line).</summary>
+    public const string NpcSettled = "npc_settled";
 }
 
 /// <summary>

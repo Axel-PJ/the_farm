@@ -1,18 +1,25 @@
 using Farm.Sim;
+using Farm.Sim.Construction;
+using Farm.Sim.Content;
+using Farm.Sim.Economy;
+using Farm.Sim.Logistics;
+using Farm.Sim.Stations;
 using Farm.Sim.Time;
+using Con = Farm.Sim.Construction.Construction;
 
 namespace Farm.Sim.Tests;
 
 /// <summary>NPC arrivals: npc_settled Ledger entries (written when a landmark finishes) roll up into an "NPC arrived" section.</summary>
 public sealed class MorningLedgerNpcArrivedTests
 {
+    private static readonly ContentDatabase Db = Town_.Db;
     private const string Line = "retired_blacksmith has settled in at Smithy.";
 
     [Fact]
     public void Build_NpcSettledEntry_CollectsOneArrivalLine()
     {
         var w = new World();
-        w.Ledger.Add(new LedgerEntry(3, MorningLedger.NpcArrivedKind, Line, "retired_blacksmith"));
+        w.Ledger.Add(new LedgerEntry(3, LedgerKinds.NpcSettled, Line, "retired_blacksmith"));
 
         var ledger = MorningLedger.Build(w);
 
@@ -24,7 +31,7 @@ public sealed class MorningLedgerNpcArrivedTests
     public void Render_WithArrival_ShowsNpcArrivedSectionAfterBlockedBills()
     {
         var w = new World();
-        w.Ledger.Add(new LedgerEntry(3, MorningLedger.NpcArrivedKind, Line, "retired_blacksmith"));
+        w.Ledger.Add(new LedgerEntry(3, LedgerKinds.NpcSettled, Line, "retired_blacksmith"));
 
         var text = MorningLedger.Build(w).Render();
 
@@ -56,8 +63,8 @@ public sealed class MorningLedgerNpcArrivedTests
     {
         const string second = "eccentric_botanist has settled in at Greenhouse.";
         var w = new World();
-        w.Ledger.Add(new LedgerEntry(3, MorningLedger.NpcArrivedKind, Line, "retired_blacksmith"));
-        w.Ledger.Add(new LedgerEntry(5, MorningLedger.NpcArrivedKind, second, "eccentric_botanist"));
+        w.Ledger.Add(new LedgerEntry(3, LedgerKinds.NpcSettled, Line, "retired_blacksmith"));
+        w.Ledger.Add(new LedgerEntry(5, LedgerKinds.NpcSettled, second, "eccentric_botanist"));
 
         var ledger = MorningLedger.Build(w);
 
@@ -68,7 +75,7 @@ public sealed class MorningLedgerNpcArrivedTests
     public void Take_ReportsArrivalOnce_ThenTheNextRecapIsEmpty()
     {
         var w = new World();
-        w.Ledger.Add(new LedgerEntry(3, MorningLedger.NpcArrivedKind, Line, "retired_blacksmith"));
+        w.Ledger.Add(new LedgerEntry(3, LedgerKinds.NpcSettled, Line, "retired_blacksmith"));
 
         Assert.Equal([Line], MorningLedger.Take(w).NpcArrived);
         Assert.Empty(MorningLedger.Take(w).NpcArrived);
@@ -77,10 +84,21 @@ public sealed class MorningLedgerNpcArrivedTests
     [Fact]
     public void Build_LandmarkCompletionWritesTheKindTheRollUpReads()
     {
-        // Mirrors Construction's finish path: the entry it writes must be the one the Morning Ledger counts as an arrival.
-        var w = new World();
-        w.Ledger.Add(new LedgerEntry(w.Clock.TickCount, "npc_settled", "traveling_merchant has settled in at Market.", "traveling_merchant"));
+        // Drives a real landmark completion (same steps as ConstructionTests.Landmark_Completion_FlipsTheTechFlag_AndFiresNpcSettled),
+        // so the entry Construction writes is the one the roll-up counts as an arrival.
+        var w = new World { Treasury = 1000 };
+        var place = Con.Place(w, Db, "landmark_smithy", 40, 40);
+        Assert.True(place.Ok, place.Status.ToString());
+        var site = place.Entity!;
+        Assert.True(Con.Start(w, Db, site).Ok);
 
-        Assert.Equal(["traveling_merchant has settled in at Market."], MorningLedger.Build(w).NpcArrived);
+        var bag = new Inventory(60);
+        foreach (var (item, n) in Db.Buildings[site.Def!].Materials) bag.Add(Db, item, n);
+        Assert.True(Con.Deliver(Db, site, bag).Ok);
+        Assert.True(Con.AddWork(w, Db, site, 10_000).Completed);
+
+        var arrival = Assert.Single(MorningLedger.Build(w).NpcArrived);
+        Assert.Contains("retired_blacksmith", arrival, StringComparison.Ordinal);
+        Assert.Contains("Smithy", arrival, StringComparison.Ordinal);
     }
 }
