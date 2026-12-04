@@ -47,7 +47,10 @@ public static class Merchant
         if (n < 1) return EconomyError.BadQuantity;
         if (FindItem(db, item) is not { } sale) return EconomyError.NotForSale;
         if (sale.RequiresTech is { } req && !world.Tech.Contains(req)) return EconomyError.NotForSale;
-        var cost = checked(SeasonPricing.Price(db, item, sale.Price, world.Clock.Season) * n);
+        var unit = SeasonPricing.Price(db, item, sale.Price, world.Clock.Season);
+        var cost = checked(unit * n);
+        // Seed favor discount applies to the line total, so 10 seeds at 0.9 cost 27g (not 10 x round(3 x 0.9) = 30g).
+        if (db.Items.TryGetValue(item, out var def) && def.Tags.Contains("seed")) cost = Favors.Discount(cost, Favors.PriceMult(world, db, "seeds"));
         if (world.Treasury < cost) return EconomyError.InsufficientFunds;
         if (into.Room(db, item) < n) return EconomyError.InventoryFull;
         into.Add(db, item, n);
