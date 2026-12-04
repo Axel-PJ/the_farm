@@ -129,6 +129,8 @@ public sealed class Reject : NetMessage
 [Union(43, typeof(SiteBuildIntent))]
 [Union(44, typeof(CancelSiteIntent))]
 [Union(45, typeof(RespawnIntent))]
+[Union(60, typeof(EvolveIntent))]
+[Union(61, typeof(FitPartIntent))]
 [MessagePackObject]
 public abstract class Intent { }
 
@@ -192,6 +194,11 @@ public abstract class Intent { }
 [MessagePackObject] public sealed class BillControlIntent : Intent { [Key(0)] public ulong StationId { get; set; } [Key(1)] public ulong BillId { get; set; } [Key(2)] public bool Paused { get; set; } [Key(3)] public bool Remove { get; set; } }
 /// <summary>Town Ledger: sets a stockpile's haul priority (0..4).</summary>
 [MessagePackObject] public sealed class SetStockpilePriorityIntent : Intent { [Key(0)] public ulong StockpileId { get; set; } [Key(1)] public int Priority { get; set; } }
+
+/// <summary>Grove Shrine: evolves an eligible worker, spending the stage's treat item.</summary>
+[MessagePackObject] public sealed class EvolveIntent : Intent { [Key(0)] public ulong WorkerId { get; set; } }
+/// <summary>Grove Shrine: fits (or swaps) a Golem part from the player's inventory into slot 0 or 1.</summary>
+[MessagePackObject] public sealed class FitPartIntent : Intent { [Key(0)] public ulong WorkerId { get; set; } [Key(1)] public string Part { get; set; } = ""; [Key(2)] public int Slot { get; set; } }
 
 /// <summary>
 /// Per-tick movement input (not an acked command). <see cref="DirX"/>/<see cref="DirY"/> are in -1..1; the server
@@ -327,6 +334,8 @@ public sealed class WorkerSnapshot
     [Key(10)] public string EligibleStage { get; set; } = "";
     /// <summary>Branch the creature is growing toward (tints the sparkle: Oak leaf vs. Bonsai blossom); "" when the next stage does not branch.</summary>
     [Key(11)] public string LeadingBranch { get; set; } = "";
+    /// <summary>Constructs: the part item in each slot ("" = empty). Empty list for organics.</summary>
+    [Key(12)] public List<string> Parts { get; set; } = [];
 }
 
 /// <summary>
