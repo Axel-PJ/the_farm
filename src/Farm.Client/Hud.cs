@@ -29,7 +29,7 @@ public partial class Hud : CanvasLayer
         _info.Position = new Vector2(8, 6);
         _inv.Position = new Vector2(8, 70);
         _help.AnchorTop = 1; _help.AnchorBottom = 1; _help.Position = new Vector2(8, -86);
-        _help.Text = "WASD move | 1 Till 2 Plant 3 Water 4 Harvest 5 Station 6 Stockpile 7 Build | Q/E cycle | click: use tool, chop/mine nodes | F/right-click: open station, stockpile, bed, site or landmark NPC (or click the NPC) | H return to bed | M merchant & contracts | L Town Ledger (unlock at merchant) | Esc close";
+        _help.Text = "WASD move | 1 Till 2 Plant 3 Water 4 Harvest 5 Station 6 Stockpile 7 Build | Q/E cycle | click: use tool, chop/mine nodes | hold click: charge a copper/iron hoe or can (right-click cancels) | F/right-click: open station, stockpile, bed, site or landmark NPC (or click the NPC) | H return to bed | M merchant & contracts | L Town Ledger (unlock at merchant) | Esc close";
         foreach (var l in new[] { _info, _inv, _help }) { l.AddThemeColorOverride("font_shadow_color", Colors.Black); l.AddThemeConstantOverride("shadow_offset_x", 1); l.AddThemeConstantOverride("shadow_offset_y", 1); AddChild(l); }
         _help.AutowrapMode = TextServer.AutowrapMode.WordSmart; _help.CustomMinimumSize = new Vector2(900, 0);
 

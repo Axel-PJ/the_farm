@@ -1,4 +1,5 @@
 using Farm.Protocol;
+using Farm.Protocol.Client;
 using Farm.Sim;
 using Godot;
 
@@ -13,6 +14,10 @@ public partial class EntityLayer : Node2D
     public GameSession? Session { get; set; }
     public (int X, int Y)? Hover { get; set; }
     public (int W, int H, bool Valid)? Ghost { get; set; }
+    /// <summary>0..1 while an area tool is held, else null.</summary>
+    public float? ChargeProgress { get; set; }
+    /// <summary>The fully charged area; replaces the hover outline while set.</summary>
+    public IReadOnlyList<AreaTile>? Area { get; set; }
 
     private static readonly Dictionary<string, Color> StationColors = new()
     {
@@ -75,10 +80,21 @@ public partial class EntityLayer : Node2D
         DrawCircle(lp, 5.5f, new Color(0.25f, 0.55f, 0.95f));
         DrawArc(lp, 5.5f, 0, Mathf.Tau, 12, Colors.White, 1f);
 
-        if (Hover is { } h)
+        if (Area is { } area)
+        {
+            foreach (var a in area)
+            {
+                var r = new Rect2(a.X * T, a.Y * T, T, T).Grow(-0.5f);
+                var ok = a.State == AreaTileState.Ok;
+                if (ok) DrawRect(r, new Color(1, 1, 1, 0.25f));
+                DrawRect(r, ok ? new Color(1, 1, 1, 0.9f) : new Color(1, 0.3f, 0.3f, 0.55f), false, 1f);
+            }
+        }
+        else if (Hover is { } h)
         {
             var (gw, gh, valid) = Ghost ?? (1, 1, true);
             DrawRect(new Rect2(h.X * T, h.Y * T, gw * T, gh * T), valid ? new Color(1, 1, 1, 0.9f) : new Color(1, 0.3f, 0.3f, 0.9f), false, 1f);
+            if (ChargeProgress is { } charge) DrawRect(new Rect2(h.X * T, h.Y * T - 4, T * charge, 2), Colors.Yellow);
         }
     }
 }

@@ -1,7 +1,10 @@
+using System.Text.Json.Nodes;
 using Farm.Protocol;
 using Farm.Protocol.Client;
+using Farm.Sim;
 using Farm.Sim.Construction;
 using Farm.Sim.Stations;
+using Farm.Sim.Tools;
 using Godot;
 
 namespace Farm.Client;
@@ -12,14 +15,15 @@ namespace Farm.Client;
 /// acked and shows up in the replicated chunk; the merchant works; then the M2 buildings: farmhouse shell, bed and resource
 /// nodes replicate, walking into the farmhouse lifts its roof, the site and bed panels open, the bed rules answer, respawn
 /// lands on the bed and walking out puts the roof back. Finally finishing the Smithy brings its NPC (arrival card, shop panel,
-/// favor card whose delivery intent reaches the server). Prints <c>SMOKE OK</c> (exit 0) or <c>SMOKE FAIL: reason</c> (exit 1).
+/// favor card whose delivery intent reaches the server). Last, the area tools: with a Copper Hoe a tap tills one tile and a
+/// charged hold tills and plants a line; a charged Iron Watering Can waters it. Prints <c>SMOKE OK</c> (exit 0) or <c>SMOKE FAIL: reason</c> (exit 1).
 /// </summary>
-public sealed class Smoke(GameSession s, RoofLayer roofs, Hud hud)
+public sealed class Smoke(GameSession s, Main main, RoofLayer roofs, Hud hud)
 {
     private const int MinFrames = 150;
-    private const double TimeoutSeconds = 45;
+    private const double TimeoutSeconds = 60;
 
-    private enum Phase { WaitReady, Moving, Tilling, Settle, Buying, Unlocking, Entering, Panels, Sleeping, Delivering, Respawning, Leaving, Arriving, Shopping, Upgrading, Favor, GivingFavor }
+    private enum Phase { WaitReady, Moving, Tilling, Settle, Buying, Unlocking, Entering, Panels, Sleeping, Delivering, Respawning, Leaving, Arriving, Shopping, Upgrading, Favor, GivingFavor, Equipping, Tapping, ChargeTilling, ChargePlanting, ChargeWatering }
     private Phase _phase;
     private int _frames;
     private double _elapsed;
@@ -33,6 +37,11 @@ public sealed class Smoke(GameSession s, RoofLayer roofs, Hud hud)
     private int _wait;
     private ulong _smithy;
     private uint _upgradeSeq, _favorSeq;
+    private uint? _areaSeq;
+    private bool _holding;
+
+    /// <summary>Stands in for the mouse once the area-tool phases have picked a tile.</summary>
+    public (int X, int Y)? Aim { get; private set; }
 
     public (int X, int Y) Wish => _phase switch
     {
@@ -170,9 +179,109 @@ public sealed class Smoke(GameSession s, RoofLayer roofs, Hud hud)
                 if (!c.Acks.TryGetValue(_favorSeq, out var given)) break;
                 // The player is still across the square from the Smithy.
                 if (given.Status != CommandStatus.Rejected || given.Error != "Too far away.") return Fail($"favor delivery: {given.Status} {given.Error}");
-                GD.Print($"SMOKE OK (frames={_frames}, tilled {_tillTile}, bought seeds, unlocked town_ledger, farmhouse roof lifted and closed, bed respawn, blacksmith arrived, shop and favor card answered, {c.Sites.Count} sites, {c.ResourceNodes.Count} nodes)");
+                hud.Close();
+                if (EquipAreaTools() is { } noTools) return Fail(noTools);
+                _phase = Phase.Equipping;
+                break;
+            case Phase.Equipping:
+                if (c.ToolTiers.GetValueOrDefault("hoe") != "copper" || c.ToolTiers.GetValueOrDefault("watering_can") != "iron") break;
+                if (PickFurrow() is not { } furrow) break;
+                Aim = furrow;
+                main.SelectTool(Tool.Till);
+                if (main.PressTool(furrow) is not null) return Fail("copper hoe sent a command on press");
+                _areaSeq = main.ReleaseTool(); // released at once: a tap
+                _phase = Phase.Tapping;
+                break;
+            case Phase.Tapping:
+                if (AreaAck(out var tap) is { } tapFail) return Fail($"tap till: {tapFail}");
+                if (!tap || Furrow(1, (t, _) => t.Tilled) is false) break;
+                if (Furrow(0, (t, _) => t.Tilled) || Furrow(2, (t, _) => t.Tilled)) return Fail("a tap tilled more than one tile");
+                _areaSeq = null;
+                _phase = Phase.ChargeTilling;
+                break;
+            case Phase.ChargeTilling: // the tapped tile is already tilled, so the area command must leave it out
+                if (Hold(out var tilled) is { } tillFail) return Fail($"charged till: {tillFail}");
+                if (!tilled || !WholeFurrow((t, _) => t.Tilled)) break;
+                main.SelectTool(Tool.Plant, "wheat");
+                _areaSeq = null;
+                _phase = Phase.ChargePlanting;
+                break;
+            case Phase.ChargePlanting:
+                if (Hold(out var planted) is { } plantFail) return Fail($"charged plant: {plantFail}");
+                if (!planted || !WholeFurrow((_, crop) => crop is { CropId: "wheat", Dry: true })) break;
+                main.SelectTool(Tool.Water);
+                _areaSeq = null;
+                _phase = Phase.ChargeWatering;
+                break;
+            case Phase.ChargeWatering: // 3x3 over a 3x1 planting: only the three crops are submitted
+                if (Hold(out var watered) is { } waterFail) return Fail($"charged water: {waterFail}");
+                if (!watered || !WholeFurrow((_, crop) => crop is { Dry: false })) break;
+                GD.Print($"SMOKE OK (frames={_frames}, tilled {_tillTile}, bought seeds, unlocked town_ledger, farmhouse roof lifted and closed, bed respawn, blacksmith arrived, shop and favor card answered, area tools tapped/tilled/planted/watered at {Aim}, {c.Sites.Count} sites, {c.ResourceNodes.Count} nodes)");
                 return 0;
         }
+        return null;
+    }
+
+    /// <summary>Hands the smoke player upgraded tools on the integrated server (the bars would take days), then buys a seed so they replicate.</summary>
+    private string? EquipAreaTools()
+    {
+        if (s.SoloWorld is not { } world || !world.TryGetEntity(new EntityId(s.Client.PlayerEntityId), out var player)) return "no solo player entity";
+        player.Data ??= new JsonObject();
+        player.Data[PlayerTools.DataKey] = new JsonObject
+        {
+            ["hoe"] = new JsonObject { ["tier"] = "copper" },
+            ["watering_can"] = new JsonObject { ["tier"] = "iron" },
+        };
+        s.Send(new BuyItemIntent { Item = "wheat_seed", N = 1 }, "Buy");
+        return null;
+    }
+
+    /// <summary>An aim two tiles above or below the player whose vertical three-tile line can all be tilled.</summary>
+    private (int X, int Y)? PickFurrow()
+    {
+        var c = s.Client;
+        foreach (var dx in new[] { 0, 1, -1 })
+            foreach (var dy in new[] { 2, -2 })
+            {
+                var aim = (X: c.TileX + dx, Y: c.TileY + dy);
+                var area = AreaTools.Preview(c, s.Db, AreaAction.Till, null, aim, (c.TileX, c.TileY));
+                if (area.Count == 3 && area.All(t => t.X == aim.X && t.State == AreaTileState.Ok)) return aim;
+            }
+        return null;
+    }
+
+    /// <summary>Tests the replicated tile (and crop, if any) at position 0..2 of the line; 1 is the aimed tile.</summary>
+    private bool Furrow(int n, Func<Tile, CropEntry?, bool> test)
+    {
+        var (x, y) = (Aim!.Value.X, Aim.Value.Y - 1 + n);
+        if (!s.Client.Chunks.TryGetValue(ChunkCoord.FromTile(x, y), out var chunk)) return false;
+        var i = y % WorldConstants.ChunkSize * WorldConstants.ChunkSize + x % WorldConstants.ChunkSize;
+        return test(chunk.Cells[i], chunk.Crops.GetValueOrDefault(i));
+    }
+
+    private bool WholeFurrow(Func<Tile, CropEntry?, bool> test) => Furrow(0, test) && Furrow(1, test) && Furrow(2, test);
+
+    /// <summary>Presses, waits for a full charge, releases once; <paramref name="done"/> turns true when that one command is acked Ok.</summary>
+    private string? Hold(out bool done)
+    {
+        done = false;
+        if (_areaSeq is null)
+        {
+            if (!_holding) { _holding = true; return main.PressTool(Aim!.Value) is null ? null : "sent a command on press"; }
+            if (!main.ChargeReady) return null;
+            _holding = false;
+            _areaSeq = main.ReleaseTool();
+            return _areaSeq is null ? $"release sent nothing ({s.LastMessage})" : null;
+        }
+        return AreaAck(out done);
+    }
+
+    private string? AreaAck(out bool ok)
+    {
+        ok = false;
+        if (_areaSeq is not { } seq || !s.Client.Acks.TryGetValue(seq, out var ack)) return null;
+        if (ack.Status != CommandStatus.Ok) return $"{ack.Status} {ack.Error}";
+        ok = true;
         return null;
     }
 
