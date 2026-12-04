@@ -1,7 +1,7 @@
 # Art Bible v0.1 (`the_farm`)
 
-> **Status:** DRAFT, needs director sign-off. Author: Maya (`art-ux-opus`), covering for Iris (`art-ux`).
-> **v0.2 proposal (2026-12-04, pending Director approval):** adds §3.1 seasonal ground colours and §5.1 dusk/dawn stop timing, both needed to release the `hold` on #102. Nothing in §3.1 or §5.1 is locked until the Director signs off.
+> **Status:** APPROVED by the Director (2026-12-04). Q10 in §9 is still open. Author: Maya (`art-ux-opus`), covering for Iris (`art-ux`).
+> **v0.2 (2026-12-04):** adds §3.1 seasonal ground colours and §5.1 dusk/dawn stop timing. Both were signed off by the Director, which releases the `hold` on #102.
 > **Inputs:** [GDD](../design/GDD.md) (Core Keeper-style top-down pixel art, cozy, quirky-not-Pokémon), [M1 content & creatures](../design/M1-content-and-creatures.md), and the PR #28 docs (VISION-AND-ROADMAP, M2-creature-evolution, M2-buildings-and-tools).
 > **Settles:** the ADR-005 `art-ux` open items: internal resolution, tile size and lighting approach.
 
@@ -55,7 +55,7 @@ One master palette (~40 colours) as a Godot `.gpl` / `.hex` in `assets/palette/`
 - Status colours are paired with an icon or shape, never used alone (colour-blind safety): ready = sparkle, needs water = droplet, unpowered = dimmed rune + "zz".
 - Rare/shiny variants change the hue *within the species' own ramps* or add a moonlight aura. They never add cyan.
 
-### 3.1 Seasonal Ground Colours (PROPOSED, pending Director approval)
+### 3.1 Seasonal Ground Colours (LOCKED, director, 2026-12-04)
 These are the 6 `Atlas` ground columns per season, in atlas column order (`grass0, grass1, tilled0, tilled1, indoor0, indoor1`). Column 1/3/5 is the checkerboard alternate of column 0/2/4 (`variant = (x + y) & 1`), so each pair is the same colour stepped ~6–8% darker, just enough to break up flat fields.
 
 | Season | grass0 | grass1 | tilled0 | tilled1 | indoor0 | indoor1 |
@@ -104,7 +104,7 @@ Built on what's already in the client: a global `CanvasModulate` tint plus `Poin
 | Night | `#4a5890` (**floor: no channel below ~25%**, locked as the "in-between") | Moody enough that lanterns visibly matter, but *never pitch-black* and with no gameplay penalty. Tiles, workers and paths must stay readable outside lantern range. |
 | Dawn | `#b8b0d0` → `#ffe8d0` | Quick warm-up |
 
-### 5.1 Dusk / Dawn Stop Timing (art review of #102: CONFIRMED, pending Director approval)
+### 5.1 Dusk / Dawn Stop Timing (LOCKED, director, 2026-12-04)
 `CanvasModulate` is a linear blend between these stops (ticks of day, 1000 ticks = 1 game hour ≈ 50 real s at 20 min/day):
 
 | Tick | Clock | Colour |
@@ -157,8 +157,8 @@ Art review: the schedule is **confirmed as written in #102, with no changes**.
 6. ~~Bonsai Treant presentation~~ **LOCKED (director, 2026-12-02): pot when idle.** Walks free while working, and settles into a tiny pot for idle/sleep.
 7. ~~Outline style~~ **LOCKED (director, 2026-12-02): Core Keeper-style.** Characters, creatures, items and props get a **full 1px dark ink outline** (`#211c2b`, see `outline-compare-v0.1.png`, right column). Ground tiles and terrain have **no outlines**, so sprites pop off the floor. Interior shading stays soft; the outline carries night readability.
 
-8. **Seasonal ground colours (§3.1): PROPOSED, awaiting Director approval.** In particular: is a frost-dusted winter (pale sage) OK, versus a fully white snow ground? And are seasonless indoor floors OK?
-9. **Dusk/dawn timing (§5.1): art-confirmed, awaiting Director approval.**
+8. ~~Seasonal ground colours~~ **LOCKED (director, 2026-12-04):** §3.1 as proposed: frost-dusted winter and indoor floors that are the same every season.
+9. ~~Dusk/dawn timing~~ **LOCKED (director, 2026-12-04):** §5.1, matching the stops in #102.
 10. **Known gap, not blocking #102:** with a plain multiply night tint, the ink outline (`#211c2b`) is close to the tinted ground at night (contrast ~1.0–1.9:1, worst on tilled soil), which is under the §5 night-readability target. The fix belongs to the lighting pass (player lantern / light rings, out of scope for #102) or to a lighter outline at night. This needs a decision before the first sprite pass.
 
 ## 10. Not in this doc (follow-ups)
