@@ -33,6 +33,11 @@ This repository is built as a small AI-assisted game studio orchestrated through
 - **Generic fallbacks:** `claude`, `agy`
 - **Worker `#studio` rule:** Workers stay out of `#studio` and only post one short line via `agent-board chat post --as <name> "..."` when **blocked** on a design/arch question (tagging a lead). The board announces task starts and open PRs itself and wakes the reviewer when CI is green, so workers never post "starting" / "finished" and never tag anyone for review.
 
+## Langue de travail
+- **Le français est la langue de travail de tous les agents, dès maintenant.** Rédigez en français les messages, comptes rendus, descriptions de tickets, revues, PR et autres livrables destinés à l’équipe.
+- **Toute prose documentaire doit être en français**, en particulier les documents de conception dans `docs/design/`. Traduisez en français les documents de conception existants lorsqu’ils sont modifiés.
+- Gardez les identifiants de code, noms de commandes, clés de configuration, protocoles et citations exactes dans leur forme d’origine lorsqu’ils doivent rester compatibles ou fidèles.
+
 ## Working Rules
 - **Source of Truth:** Design decisions live in `docs/design/`, technical contracts in `docs/architecture/`, and active tasks in GitHub Issues (`agent-board tasks list`).
 - **Tier Tagging & Blue-First Routing:** Tag every issue with `--tier t1|t2|t3` (`tier:t1`, `tier:t2`, `tier:t3`):
