@@ -91,4 +91,38 @@ public static class Keepsakes
     /// <summary>What every open favor still misses (delivered goods already subtracted).</summary>
     private static int FavorDemand(Snapshot snap, string item) =>
         Favors.Open(snap.World, snap.Db).Sum(f => Favors.Missing(snap.World, f).Where(m => m.Item == item).Sum(m => m.N));
+
+    /// <summary>
+    /// Builds a <c>TakeKeepsake</c> job for <paramref name="w"/> and reserves one unit of it, or returns null when nothing is allowed.
+    /// Stockpiles in the species' environments are tried by Manhattan distance, then id; for each, the items are tried by id.
+    /// The first pair that <see cref="CanTake"/> allows and whose reservation succeeds wins. Schedule, nap, fuel, haul capacity,
+    /// priorities and <c>KeepsakeItem</c> are the engine's business, not checked here.
+    /// </summary>
+    internal static JobState? TryClaim(Snapshot snap, WorkerInfo w)
+    {
+        if (w.Species.Keepsake is not { } k) return null;
+
+        var items = k.Item is { } item
+            ? new List<string> { item }
+            : snap.Db.Items.Where(kv => kv.Value.Tags.Contains(k.Tag ?? "")).Select(kv => kv.Key).Order(StringComparer.Ordinal).ToList();
+
+        var zones = snap.Zones
+            .Where(z => w.Species.Environments.Contains(JobBoard.EnvAt(snap.World, z.Entity.X, z.Entity.Y)))
+            .OrderBy(z => Snapshot.Manhattan(z.Entity.X, z.Entity.Y, w.Entity.X, w.Entity.Y))
+            .ThenBy(z => z.Entity.Id.Value);
+
+        foreach (var zone in zones)
+            foreach (var itemId in items)
+            {
+                if (!CanTake(snap, zone, itemId, 0)) continue;
+                var job = new JobState
+                {
+                    Kind = JobKind.TakeKeepsake, Key = $"keepsake:{w.Entity.Id}", WorkType = "",
+                    Stops = [new Stop { Action = StopAction.TakeKeepsake, Entity = zone.Entity.Id, Item = itemId, N = 1 }],
+                };
+                var stock = zone.State.Items.Count(itemId);
+                if (snap.Res.TryClaim(job, [(Keys.Src(zone.Entity.Id, itemId), 1, stock - 1)])) return job;
+            }
+        return null;
+    }
 }
