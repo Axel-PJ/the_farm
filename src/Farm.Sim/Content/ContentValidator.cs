@@ -203,6 +203,7 @@ internal static partial class ContentValidator
             }
             else ValidateEffects(f, sp, st, null, e);
         }
+        ValidateKeepsake(db, s, e);
     }
 
     private static readonly HashSet<string> StatKeys = ["work_speed", "move_speed", "carry"];

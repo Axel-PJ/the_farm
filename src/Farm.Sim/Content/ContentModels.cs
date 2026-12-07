@@ -143,6 +143,21 @@ public sealed class StageDef : StageEffectsDef
     public bool IsEvolution => MinAgeSeasons is not null;
 }
 
+/// <summary>
+/// A species' favourite item (M2.5 keepsakes). Exactly one of <see cref="Item"/> (an item id) or <see cref="Tag"/> (an item tag) is set.
+/// Holding it grants one stat bonus.
+/// </summary>
+public sealed class KeepsakeDef : ContentObject
+{
+    /// <summary>Largest multiplier a keepsake may grant (content budget, +15% on one stat).</summary>
+    public const double MaxStatMult = 1.15;
+
+    public string? Item { get; set; }
+    public string? Tag { get; set; }
+    /// <summary>Multiplicateur, contrairement aux StatMods des stades et des pièces.</summary>
+    public Dictionary<string, double> StatMods { get; set; } = [];
+}
+
 public sealed class SpeciesDef : ContentObject
 {
     public string Id { get; set; } = "";
@@ -154,6 +169,8 @@ public sealed class SpeciesDef : ContentObject
     public StatsDef Stats { get; set; } = new();
     public UpkeepDef Upkeep { get; set; } = new();
     public List<StageDef> Stages { get; set; } = [];
+    /// <summary>Optional favourite item the creature helps itself to (M2.5). Null = no keepsake.</summary>
+    public KeepsakeDef? Keepsake { get; set; }
 }
 
 public sealed class HabitatDef : ContentObject

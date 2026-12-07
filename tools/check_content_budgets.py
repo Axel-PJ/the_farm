@@ -14,6 +14,7 @@ MAX_CAP = 1.5
 MAX_CAPS_PER_SPECIES = {"organic": 4, "construct": 6}
 RECIPE_RATIO = (1.0, 2.2)  # output value / input value
 WORK_UNITS = (15, 130)
+KEEPSAKE_MULT = (1.0, 1.15)  # keepsake stat_mods: one stat, strictly above 1, at most +15%
 
 
 def load(d: Path, name: str):
@@ -39,6 +40,13 @@ def check(d: Path) -> tuple[list[str], list[str]]:
             errors.append(f"species {sid}: capability above {MAX_CAP}")
         if sum(1 for v in caps.values() if v >= 1.1) == len(caps) and len(caps) > 2:
             warns.append(f"species {sid}: strong at everything, needs a clear weakness")
+        if "keepsake" in sp:
+            mods = sp["keepsake"].get("stat_mods", {})
+            if len(mods) != 1:
+                errors.append(f"species {sid}: keepsake must boost exactly one stat (has {len(mods)})")
+            for stat, mult in mods.items():
+                if not KEEPSAKE_MULT[0] < mult <= KEEPSAKE_MULT[1]:
+                    errors.append(f"species {sid}: keepsake {stat}={mult} outside ]{KEEPSAKE_MULT[0]} ; {KEEPSAKE_MULT[1]}]")
     for r in load(d, "recipes"):
         rid = r["id"]
         if not WORK_UNITS[0] <= r["work_units"] <= WORK_UNITS[1]:
