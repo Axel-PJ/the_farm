@@ -96,6 +96,8 @@ public sealed class WorkerState
 
     /// <summary>Part item ids fitted in the 2 part slots ("" = empty slot). Constructs only.</summary>
     public string[] Parts { get; set; } = ["", ""];
+    /// <summary>Keepsake item the creature holds (M2.5), or null. Kept through evolution; gives no bonus once the species' keepsake no longer matches.</summary>
+    public string? KeepsakeItem { get; set; }
 }
 
 /// <summary>Spawning, reading and hand-interacting with workers.</summary>

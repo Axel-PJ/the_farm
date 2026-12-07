@@ -43,7 +43,7 @@ public sealed class SaveMigrator
     }
 
     /// <summary>Migrator for the shipped format: current version plus every historical step.</summary>
-    public static SaveMigrator Default { get; } = new(SaveFormat.CurrentVersion, [new ChunkFormatV1ToV2(), new ContractsV2ToV3(), new M2DefaultsV3ToV4(), new FavorsV4ToV5()]);
+    public static SaveMigrator Default { get; } = new(SaveFormat.CurrentVersion, [new ChunkFormatV1ToV2(), new ContractsV2ToV3(), new M2DefaultsV3ToV4(), new FavorsV4ToV5(), new KeepsakesV5ToV6()]);
 
     public int CurrentVersion { get; }
 
@@ -68,7 +68,7 @@ public sealed class SaveMigrator
 public static class SaveFormat
 {
     /// <summary>Bump together with a new <see cref="ISaveMigration"/> whenever any persisted shape changes.</summary>
-    public const int CurrentVersion = 5; // v2: chunks carry crops (M1 Step 3); v3: contract progress in world.json.gz (M1 Step 9); v4: M2 extension slot (ADR-006); v5: partial favor deliveries in m2.favors (#85)
+    public const int CurrentVersion = 6; // v2: chunks carry crops (M1 Step 3); v3: contract progress in world.json.gz (M1 Step 9); v4: M2 extension slot (ADR-006); v5: partial favor deliveries in m2.favors (#85); v6: worker keepsake_item (M2.5)
     public const string WorldFile = "world.json.gz";
     public const string EntitiesFile = "entities.json.gz";
     public const string ChunksDir = "chunks";
