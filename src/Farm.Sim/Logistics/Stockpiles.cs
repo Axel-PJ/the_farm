@@ -84,6 +84,23 @@ public static class Stockpiles
     public static int Room(ContentDatabase db, StockpileState s, string item) =>
         Accepts(db, s, item) ? s.Items.Room(db, item) : 0;
 
+    /// <summary>Drops <paramref name="n"/> of <paramref name="item"/> into the nearest stockpiles that accept it, nearest-first (ties by zone id). Returns the amount actually stored.</summary>
+    public static int StoreNearest(World world, ContentDatabase db, int x, int y, string item, int n)
+    {
+        if (!db.Items.ContainsKey(item)) return 0;
+        var left = n;
+        foreach (var z in All(world).OrderBy(z => Snapshot.Manhattan(z.X, z.Y, x, y)).ThenBy(z => z.Id.Value))
+        {
+            if (left <= 0) break;
+            var st = GetState(z);
+            var put = Math.Min(left, Room(db, st, item));
+            if (put <= 0) continue;
+            left -= st.Items.Add(db, item, put);
+            SetState(z, st);
+        }
+        return n - left;
+    }
+
     public static bool Overlaps(int ax, int ay, int aw, int ah, int bx, int by, int bw, int bh) =>
         ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah;
 }

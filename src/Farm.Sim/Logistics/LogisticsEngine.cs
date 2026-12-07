@@ -412,16 +412,7 @@ public sealed class LogisticsEngine
         if (s.Carry is not { } carry) return;
         s.Carry = null;
         if (carry.Item == StationInteraction.WaterItem) return;
-        var left = carry.N;
-        foreach (var z in Stockpiles.All(world).OrderBy(z => Snapshot.Manhattan(z.X, z.Y, e.X, e.Y)).ThenBy(z => z.Id.Value))
-        {
-            if (left <= 0) break;
-            var st = Stockpiles.GetState(z);
-            var put = Math.Min(left, Stockpiles.Room(_db, st, carry.Item));
-            if (put <= 0) continue;
-            left -= st.Items.Add(_db, carry.Item, put);
-            Stockpiles.SetState(z, st);
-        }
+        var left = carry.N - Stockpiles.StoreNearest(world, _db, e.X, e.Y, carry.Item, carry.N);
         if (left > 0) world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, LedgerKinds.ItemLost, $"{left} {carry.Item} had nowhere to go.", carry.Item, left));
     }
 
