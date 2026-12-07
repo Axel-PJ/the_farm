@@ -10,6 +10,17 @@ public sealed class Reservations
 
     public int Get(string key) => _held.GetValueOrDefault(key);
 
+    /// <summary>
+    /// A table rebuilt from the jobs persisted on the world's workers. For commands outside the engine: it is correct even
+    /// right after a load, before the engine's first tick has rebuilt its own table.
+    /// </summary>
+    public static Reservations FromWorld(World world)
+    {
+        var table = new Reservations();
+        table.Rebuild(Workers.All(world).Select(e => Workers.GetState(e).Job).OfType<JobState>());
+        return table;
+    }
+
     /// <summary>Claims every entry atomically against its capacity; false (and nothing changed) if any would exceed it.</summary>
     public bool TryClaim(JobState job, IReadOnlyList<(string Key, int N, int Cap)> wants)
     {

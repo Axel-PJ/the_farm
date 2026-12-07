@@ -198,6 +198,45 @@ public sealed class ContractDef : ContentObject
     public List<ItemStackDef> Wants { get; set; } = [];
     public long RewardGold { get; set; }
     public int? ExpiresDay { get; set; }
+    /// <summary>
+    /// NPC id (<c>npcs.json</c>) when this contract is one of that NPC's favors (M2 spec §2). A favor never expires and is
+    /// never in a merchant contract pool. Null = ordinary contract.
+    /// </summary>
+    public string? Giver { get; set; }
+    /// <summary>Position of a favor in its giver's chain, 1..3. Only valid alongside <see cref="Giver"/>.</summary>
+    public int? Order { get; set; }
+    /// <summary>Extra item stacks paid on completion (on top of <see cref="RewardGold"/>).</summary>
+    public List<ItemStackDef> RewardItems { get; set; } = [];
+    /// <summary>Decor or blueprint id unlocked on completion (fixed Landmark dressing id).</summary>
+    public string? RewardUnlock { get; set; }
+    /// <summary>Key into the giver's <see cref="NpcDef.BackstoryKeys"/>, revealed on completion.</summary>
+    public string? RewardBackstory { get; set; }
+    /// <summary>Permanent price modifier granted on completion.</summary>
+    public RewardModifierDef? RewardModifier { get; set; }
+}
+
+/// <summary>A permanent price modifier granted as a favor reward, e.g. <c>{ "kind": "price_mult", "scope": "seeds", "value": 0.9 }</c>.</summary>
+public sealed class RewardModifierDef : ContentObject
+{
+    public string Kind { get; set; } = "";
+    /// <summary>What the multiplier applies to: <c>seeds</c> or <c>tool_upgrades</c>.</summary>
+    public string Scope { get; set; } = "";
+    public double Value { get; set; }
+}
+
+/// <summary>
+/// A character NPC (<c>npcs.json</c>, M2 spec §4). The NPC settles in at its <see cref="Landmark"/> when that landmark is built
+/// and offers its favor chain as contracts whose <c>giver</c> is this id.
+/// </summary>
+public sealed class NpcDef : ContentObject
+{
+    public string Id { get; set; } = "";
+    /// <summary>Landmark building id (<c>buildings.json</c>) the NPC moves into.</summary>
+    public string Landmark { get; set; } = "";
+    /// <summary>2–3 arrival vignette lines.</summary>
+    public List<string> IntroLines { get; set; } = [];
+    /// <summary>Backstory line keys that favor rewards may reveal.</summary>
+    public List<string> BackstoryKeys { get; set; } = [];
 }
 
 /// <summary>A merchant entry sells exactly one of: an item, a species (spawns a worker), or a tech unlock.</summary>

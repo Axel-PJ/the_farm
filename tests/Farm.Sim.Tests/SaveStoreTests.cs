@@ -313,7 +313,7 @@ public sealed class SaveStoreTests : IDisposable
     [Fact]
     public void NewerSave_IsRejected()
     {
-        var store = new SaveStore(SaveDir, new SaveMigrator(5));
+        var store = new SaveStore(SaveDir, new SaveMigrator(SaveFormat.CurrentVersion + 1));
         store.Save(new World(), "h");
         var ex = Assert.Throws<SaveException>(() => new SaveStore(SaveDir).Load());
         Assert.Contains("newer", ex.Message);

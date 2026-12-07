@@ -1,11 +1,12 @@
 using System.Text;
 using Farm.Protocol;
+using Farm.Protocol.Client;
 using Farm.Sim;
 using Godot;
 
 namespace Farm.Client;
 
-public enum PanelKind { None, Station, Stockpile, Merchant, Ledger }
+public enum PanelKind { None, Station, Stockpile, Merchant, Ledger, Site, Bed, Npc, Shrine }
 
 /// <summary>HUD: clock/coins/tool, inventory, help, and the station / stockpile interaction panel (crafting, transfer).</summary>
 public partial class Hud : CanvasLayer
@@ -27,9 +28,9 @@ public partial class Hud : CanvasLayer
     public override void _Ready()
     {
         _info.Position = new Vector2(8, 6);
-        _inv.Position = new Vector2(8, 70);
+        _inv.Position = new Vector2(8, 110);
         _help.AnchorTop = 1; _help.AnchorBottom = 1; _help.Position = new Vector2(8, -86);
-        _help.Text = "WASD move | 1 Till 2 Plant 3 Water 4 Harvest 5 Station 6 Stockpile | Q/E cycle seed/station | click: use tool | F/right-click: open station or stockpile | M merchant & contracts | L Town Ledger (unlock at merchant) | Esc close";
+        _help.Text = "WASD move | 1 Till 2 Plant 3 Water 4 Harvest 5 Station 6 Stockpile 7 Build | Q/E cycle | click: use tool, chop/mine nodes | hold click: charge a copper/iron hoe or can (right-click cancels) | F/right-click: open station, stockpile, bed, site or landmark NPC (or click the NPC) | H return to bed | M merchant & contracts | G/right-click: Grove Shrine | L Town Ledger (unlock at merchant) | Esc close";
         foreach (var l in new[] { _info, _inv, _help }) { l.AddThemeColorOverride("font_shadow_color", Colors.Black); l.AddThemeConstantOverride("shadow_offset_x", 1); l.AddThemeConstantOverride("shadow_offset_y", 1); AddChild(l); }
         _help.AutowrapMode = TextServer.AutowrapMode.WordSmart; _help.CustomMinimumSize = new Vector2(900, 0);
 
@@ -39,11 +40,12 @@ public partial class Hud : CanvasLayer
         _panel.AddChild(box);
         _panel.Visible = false;
         AddChild(_panel);
+        BuildCard();
     }
 
     public void Open(PanelKind kind, ulong id)
     {
-        _kind = kind; _targetId = id; _buttonSig = "";
+        _kind = kind; _targetId = id; _buttonSig = ""; _npcTab = NpcTab.Shop;
         _panel.Visible = kind != PanelKind.None;
     }
 
@@ -53,12 +55,14 @@ public partial class Hud : CanvasLayer
     {
         var c = _s.Client;
         if (!_s.Ready) { _info.Text = c.State == ClientState.Rejected ? $"Rejected: {c.Rejection?.Message}" : $"Connecting... ({c.State})"; return; }
+        UpdateMerchantIndicator();
         var hour = c.ClockTickOfDay / WorldClock.TicksPerHour; var min = c.ClockTickOfDay % WorldClock.TicksPerHour * 60 / WorldClock.TicksPerHour;
         var band = WorldClock.BandAt(c.ClockTickOfDay) == TimeBand.Day ? "day" : "night";
-        _info.Text = $"Day {c.ClockDay}  {hour:00}:{min:00} ({band})   Coins: {c.Treasury}   Tile {c.TileX},{c.TileY}\nTool: {ToolText}\n{_s.LastMessage}";
+        _info.Text = $"Day {c.ClockDay}  {hour:00}:{min:00} ({band})   Coins: {c.Treasury}   Tile {c.TileX},{c.TileY}\n{MerchantText}\nTool: {ToolText}\n{_s.LastMessage}";
         var sb = new StringBuilder("Inventory\n");
         foreach (var (item, n) in c.Inventory.OrderBy(k => k.Key)) if (n > 0) sb.Append($"  {_s.Db.Items.GetValueOrDefault(item)?.Name ?? item} x{n}\n");
         _inv.Text = sb.ToString();
+        UpdateCards();
         UpdatePanel();
     }
 
@@ -92,10 +96,26 @@ public partial class Hud : CanvasLayer
             sig = $"S{st.Def}";
         }
         else if (_kind == PanelKind.Merchant) sig = BuildMerchant(sb, wanted);
+        else if (_kind == PanelKind.Shrine)
+        {
+            if (!ShrineMenu.InRange(c.TileX, c.TileY)) { Close(); return; }
+            sig = BuildShrine(sb, wanted);
+        }
+        else if (_kind == PanelKind.Npc)
+        {
+            var b = c.Buildings.FirstOrDefault(x => x.Id == _targetId);
+            if (b is null || !_s.Db.Buildings.TryGetValue(b.Def, out var landmark) || landmark.Npc is null) { Close(); return; }
+            sig = BuildNpc(landmark, sb, wanted);
+        }
         else if (_kind == PanelKind.Ledger)
         {
             if (!c.HasTech(Farm.Sim.Economy.Tech.TownLedger)) { Close(); return; } // view gate
             sig = BuildLedger(sb, wanted);
+        }
+        else if (_kind is PanelKind.Site or PanelKind.Bed)
+        {
+            if ((_kind == PanelKind.Site ? BuildSitePanel(sb, wanted) : BuildBedPanel(sb, wanted)) is not { } built) { Close(); return; }
+            sig = built;
         }
         else
         {
@@ -120,6 +140,7 @@ public partial class Hud : CanvasLayer
             b.Pressed += () => _s.Send(make(), what);
             _buttons.AddChild(b);
         }
+        if (_kind == PanelKind.Npc) AddNpcButtons();
         var close = new Button { Text = "Close (Esc)" };
         close.Pressed += Close;
         _buttons.AddChild(close);

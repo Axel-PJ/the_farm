@@ -357,9 +357,8 @@ public sealed class SeasonCalendarTests : IDisposable
     }
 
     [Fact]
-    public void M1V3GoldenSave_MigratesCleanlyToV4()
+    public void M1V3GoldenSave_MigratesCleanlyToCurrent()
     {
-        Assert.Equal(4, SaveFormat.CurrentVersion);
         var path = CopyGolden();
         Assert.Equal(3, SchemaVersionOf(path)); // the fixture really is a v3 save
 
@@ -374,10 +373,10 @@ public sealed class SeasonCalendarTests : IDisposable
         Assert.Equal(new CropState("sunberry", 5_000, 0), Assert.IsType<CropState>(Get(w, 11, 10)));
         Assert.Single(w.Entities);
 
-        // Saving again writes v4 with the (empty) M2 slot, and that round-trips.
+        // Saving again writes the current version with the M2 slot, and that round-trips.
         var store = new SaveStore(Path.Combine(_dir, "resaved"));
         store.Save(w, loaded.ContentHash);
-        Assert.Equal(4, SchemaVersionOf(store.Path));
+        Assert.Equal(SaveFormat.CurrentVersion, SchemaVersionOf(store.Path));
         Assert.NotNull(WorldJson(store.Path)["m2"]);
         var again = store.Load().World;
         Assert.Equal((w.Clock.Day, w.Treasury), (again.Clock.Day, again.Treasury));

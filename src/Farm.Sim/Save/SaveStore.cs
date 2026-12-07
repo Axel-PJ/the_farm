@@ -90,7 +90,10 @@ public sealed partial class SaveStore(string path, SaveMigrator? migrator = null
             LedgerCursor = world.LedgerCursor,
             NextEntityId = world.Ids.Next,
             Chunks = chunkNames,
-            M2 = new JsonObject(),
+            M2 = new M2Dto
+            {
+                Favors = world.Favors.Open.ToDictionary(kv => kv.Key, kv => new FavorDto(new(kv.Value.Delivered), [.. kv.Value.Contributors])),
+            },
         };
         WriteFile(System.IO.Path.Combine(staging, SaveFormat.WorldFile), Gzip(JsonSerializer.SerializeToUtf8Bytes(meta, Json)));
         Check($"staged:{SaveFormat.WorldFile}");
@@ -179,6 +182,12 @@ public sealed partial class SaveStore(string path, SaveMigrator? migrator = null
         world.Treasury = meta.Treasury;
         foreach (var t in meta.Tech) world.Tech.Add(t);
         foreach (var c in meta.Contracts) world.Contracts.Completed.Add(c);
+        foreach (var (id, f) in meta.M2.Favors)
+        {
+            var progress = world.Favors.GetOrAdd(id);
+            foreach (var (item, n) in f.Delivered) progress.Delivered[item] = n;
+            progress.Contributors.UnionWith(f.Contributors);
+        }
         world.Ledger.AddRange(meta.Ledger);
         world.LedgerCursor = Math.Clamp(meta.LedgerCursor, 0, world.Ledger.Count);
 
@@ -280,9 +289,17 @@ public sealed partial class SaveStore(string path, SaveMigrator? migrator = null
         public int LedgerCursor { get; set; }
         public ulong NextEntityId { get; set; } = 1;
         public List<string> Chunks { get; set; } = [];
-        /// <summary>M2 extension slot (schema v4): later M2 steps persist their world-level state here; empty for M1 saves.</summary>
-        public JsonObject M2 { get; set; } = new();
+        /// <summary>M2 extension slot (schema v4): later M2 steps persist their world-level state here.</summary>
+        public M2Dto M2 { get; set; } = new();
     }
+
+    private sealed class M2Dto
+    {
+        /// <summary>Partial progress per favor id (schema v5).</summary>
+        public Dictionary<string, FavorDto> Favors { get; set; } = [];
+    }
+
+    private sealed record FavorDto(Dictionary<string, int> Delivered, List<string> Contributors);
 
     private sealed record EntityDto(EntityId Id, string Kind, string? Def, int X, int Y, JsonObject? Data);
 

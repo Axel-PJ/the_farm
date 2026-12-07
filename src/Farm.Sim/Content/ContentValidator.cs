@@ -18,6 +18,8 @@ internal static partial class ContentValidator
     private static readonly HashSet<string> Schedules = ["day", "night", "24_7"];
     private static readonly HashSet<string> SpeciesKinds = ["organic", "construct"];
     private static readonly HashSet<string> PowerKinds = ["food", "fuel"];
+    private static readonly HashSet<string> ModifierKinds = ["price_mult"];
+    private static readonly HashSet<string> ModifierScopes = ["seeds", "tool_upgrades"];
 
     public static void Validate(ContentDatabase db, List<ContentIssue> errors)
     {
@@ -30,6 +32,8 @@ internal static partial class ContentValidator
         foreach (var l in db.LureRules.Values) ValidateLure(db, l, errors);
         foreach (var c in db.Contracts.Values) ValidateContract(db, c, errors);
         foreach (var b in db.Buildings.Values) ValidateBuilding(db, b, errors);
+        foreach (var n in db.Npcs.Values) ValidateNpc(db, n, errors);
+        ValidateFavorChains(db, errors);
         ValidateMerchant(db, errors);
         ValidateTools(db, errors);
         ValidateParts(db, errors);
@@ -123,6 +127,7 @@ internal static partial class ContentValidator
         if (b.CharterFee > 0 && !b.IsLandmark) e.Add(new(f, p, "charter_fee only applies to landmarks."));
         if (b.Npc is not null && !b.IsLandmark) e.Add(new(f, p, "npc only applies to landmarks."));
         if (b.IsLandmark && b.Npc is null) e.Add(new(f, p, "landmarks must name the npc they settle."));
+        if (b.Npc is not null) Ref(f, $"{p}.npc", "npc", b.Npc, db.Npcs, e);
         foreach (var t in b.GrantsTech) CheckId(f, t, e, $"{p}.grants_tech");
         if (b.Unlock is not null) CheckId(f, b.Unlock, e, $"{p}.unlock");
         foreach (var s in b.Spawns)
@@ -253,6 +258,60 @@ internal static partial class ContentValidator
         Stacks(db, f, $"{p}.wants", c.Wants, e);
         if (c.RewardGold < 1) e.Add(new(f, p, "reward_gold must be >= 1."));
         if (c.ExpiresDay is < 1) e.Add(new(f, p, "expires_day must be >= 1."));
+
+        if (c.Giver is null)
+        {
+            if (c.Order is not null) e.Add(new(f, $"{p}.order", "order requires giver."));
+        }
+        else
+        {
+            Ref(f, $"{p}.giver", "npc", c.Giver, db.Npcs, e);
+            if (c.ExpiresDay is not null) e.Add(new(f, $"{p}.expires_day", "favors never expire: giver contracts must not set expires_day."));
+            if (c.Order is not (>= 1 and <= 3)) e.Add(new(f, $"{p}.order", "order must be 1..3 when giver is set."));
+            if (db.Merchant.ContractPools.Values.Any(ids => ids.Contains(c.Id)))
+                e.Add(new(f, p, "favors are never in a merchant contract pool."));
+        }
+
+        Stacks(db, f, $"{p}.reward_items", c.RewardItems, e);
+        if (c.RewardUnlock is not null) CheckId(f, c.RewardUnlock, e, $"{p}.reward_unlock");
+        if (c.RewardBackstory is not null)
+        {
+            CheckId(f, c.RewardBackstory, e, $"{p}.reward_backstory");
+            if (c.Giver is null) e.Add(new(f, $"{p}.reward_backstory", "reward_backstory requires giver."));
+            else if (db.Npcs.TryGetValue(c.Giver, out var npc) && !npc.BackstoryKeys.Contains(c.RewardBackstory))
+                e.Add(new(f, $"{p}.reward_backstory", $"'{c.RewardBackstory}' is not in {c.Giver}'s backstory_keys."));
+        }
+        if (c.RewardModifier is { } mod)
+        {
+            Enum(f, $"{p}.reward_modifier.kind", mod.Kind, ModifierKinds, e);
+            Enum(f, $"{p}.reward_modifier.scope", mod.Scope, ModifierScopes, e);
+            if (mod.Value is <= 0 or > 1) e.Add(new(f, $"{p}.reward_modifier.value", "value must be within (0, 1]."));
+        }
+    }
+
+    /// <summary>Each NPC's favors must have distinct orders (the chain is sequential; see M2 spec §2).</summary>
+    private static void ValidateFavorChains(ContentDatabase db, List<ContentIssue> e)
+    {
+        var f = ContentLoader.ContractsFile;
+        foreach (var giver in db.Contracts.Values.Where(c => c.Giver is not null).GroupBy(c => c.Giver!))
+            foreach (var dup in giver.GroupBy(c => c.Order).Where(g => g.Count() > 1))
+                e.Add(new(f, giver.Key, $"favors share order {dup.Key?.ToString() ?? "null"}."));
+    }
+
+    private static void ValidateNpc(ContentDatabase db, NpcDef n, List<ContentIssue> e)
+    {
+        var f = ContentLoader.NpcsFile; var p = n.Id;
+        CheckId(f, n.Id, e);
+        if (Ref(f, $"{p}.landmark", "building", n.Landmark, db.Buildings, e))
+        {
+            var b = db.Buildings[n.Landmark];
+            if (!b.IsLandmark) e.Add(new(f, $"{p}.landmark", "must name a landmark building."));
+            else if (b.Npc != n.Id) e.Add(new(f, $"{p}.landmark", $"landmark '{n.Landmark}' does not settle '{n.Id}'."));
+        }
+        if (n.IntroLines.Count is < 2 or > 3) e.Add(new(f, $"{p}.intro_lines", "needs 2-3 intro lines."));
+        if (n.IntroLines.Any(string.IsNullOrWhiteSpace)) e.Add(new(f, $"{p}.intro_lines", "lines must be non-empty."));
+        foreach (var k in n.BackstoryKeys) CheckId(f, k, e, $"{p}.backstory_keys");
+        if (n.BackstoryKeys.Distinct().Count() != n.BackstoryKeys.Count) e.Add(new(f, $"{p}.backstory_keys", "keys must be unique."));
     }
 
     private static void ValidateMerchant(ContentDatabase db, List<ContentIssue> e)

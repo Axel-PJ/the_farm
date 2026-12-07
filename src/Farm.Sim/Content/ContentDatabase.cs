@@ -29,6 +29,7 @@ public sealed class ContentDatabase
     public IReadOnlyDictionary<string, ToolDef> Tools { get; init; } = new Dictionary<string, ToolDef>();
     public IReadOnlyDictionary<string, ResourceNodeDef> ResourceNodes { get; init; } = new Dictionary<string, ResourceNodeDef>();
     public IReadOnlyDictionary<string, BuildingDef> Buildings { get; init; } = new Dictionary<string, BuildingDef>();
+    public IReadOnlyDictionary<string, NpcDef> Npcs { get; init; } = new Dictionary<string, NpcDef>();
     /// <summary>Golem parts (<c>parts.json</c>). Empty when the file is absent.</summary>
     public IReadOnlyDictionary<string, PartDef> Parts { get; init; } = new Dictionary<string, PartDef>();
     public required MerchantDef Merchant { get; init; }
