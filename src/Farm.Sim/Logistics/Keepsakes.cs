@@ -125,4 +125,20 @@ public static class Keepsakes
             }
         return null;
     }
+
+    /// <summary>
+    /// The only path that removes a creature (ADR-007 §6): its keepsake goes back to the nearest stockpile with room; if there is
+    /// none (or the item is unknown) it is logged as lost. The creature is then removed. Never throws. Reservations are not
+    /// released here and <c>state.Carry</c> is left alone; the caller's <c>EndJob</c> does that.
+    /// </summary>
+    public static void Despawn(World world, ContentDatabase db, Entity worker, WorkerState state)
+    {
+        if (state.KeepsakeItem is { } item)
+        {
+            if (Stockpiles.StoreNearest(world, db, worker.X, worker.Y, item, 1) == 0)
+                world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, LedgerKinds.ItemLost, $"1 {item} had nowhere to go.", item, 1));
+        }
+        state.KeepsakeItem = null;
+        world.RemoveEntity(worker.Id);
+    }
 }

@@ -616,7 +616,7 @@ public sealed class LogisticsEngine
             if (rule.RequiresStocked.Any(r => Town.Count(world, r.Item) < r.N))
             {
                 Habitats.SetState(hab, hs);
-                world.RemoveEntity(e.Id);
+                Keepsakes.Despawn(world, _db, e, s);
                 return false;
             }
             foreach (var r in rule.RequiresStocked) Town.Take(world, r.Item, r.N);
