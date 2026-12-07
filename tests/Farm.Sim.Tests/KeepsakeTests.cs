@@ -249,9 +249,11 @@ public sealed class KeepsakeTests : IDisposable
         var ms = Workstations.GetState(mill);
         Assert.Equal(40, ms.Output.Add(r.Db, "wood", 40));
         Workstations.SetState(mill, ms);
-        var treant = r.Worker("treant");
+        r.Run(Scan - 1);
+        var treant = r.Worker("treant"); // first assignment falls on a keepsake scan tick
 
-        r.RunUntil(() => Rig.State(treant).Job is not null);
+        r.Run(1);
+        Assert.Equal(JobKind.Haul, Rig.State(treant).Job?.Kind);
         while (Workstations.GetState(mill).Output.Total > 0)
         {
             Assert.NotEqual(JobKind.TakeKeepsake, Rig.State(treant).Job?.Kind);
@@ -361,6 +363,27 @@ public sealed class KeepsakeTests : IDisposable
 
         Assert.Null(Rig.State(treant).KeepsakeItem);
         Assert.Equal(3, r.Stocked("copper_ore"));
+        Assert.Equal(0, r.Engine.Reservations.Count);
+        Assert.Empty(r.Entries);
+    }
+
+    [Fact]
+    public void An_item_unknown_to_the_content_makes_the_take_fail_without_loss()
+    {
+        var r = new Rig("treant", "copper_bar");
+        var zone = r.Pile("copper_bar", 3, 40, 5);
+        var treant = r.Worker("treant");
+        r.RunUntilOnItsWay(treant);
+
+        // As after a reload with content that dropped the item: both the stock and the trip name an unknown id.
+        var st = Stockpiles.GetState(zone);
+        st.Items.Stacks = [new ItemStack("ghost_bar", 3)];
+        Stockpiles.SetState(zone, st);
+        Rig.Edit(treant, s => s.Job!.Stops[0].Item = "ghost_bar");
+        r.RunUntil(() => Rig.State(treant).Job is null);
+
+        Assert.Null(Rig.State(treant).KeepsakeItem);
+        Assert.Equal(3, r.Stocked("ghost_bar"));
         Assert.Equal(0, r.Engine.Reservations.Count);
         Assert.Empty(r.Entries);
     }

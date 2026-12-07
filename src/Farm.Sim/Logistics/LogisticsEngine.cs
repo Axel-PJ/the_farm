@@ -624,11 +624,12 @@ public sealed class LogisticsEngine
         var snap = new Snapshot(world, _db, Reservations);
         var item = stop.Item!;
         if (snap.Stockpile(stop.Entity) is not { } zone || !Keepsakes.CanTake(snap, zone, item, ownClaim: 1)) return false;
+        if (!_db.Items.TryGetValue(item, out var def)) return false; // content changed mid-trip: fail before touching stock
         if (!zone.State.Items.Remove(item, 1)) return false;
         Stockpiles.SetState(zone.Entity, zone.State);
         s.KeepsakeItem = item;
 
-        var name = _db.Items[item].Name.ToLowerInvariant();
+        var name = def.Name.ToLowerInvariant();
         var article = "aeiou".Contains(name[0]) ? "an" : "a";
         world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, LedgerKinds.Keepsake,
             $"{s.Name} helped itself to {article} {name}. It looks very pleased.", item, 1));
