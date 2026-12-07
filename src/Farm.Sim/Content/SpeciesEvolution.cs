@@ -49,7 +49,7 @@ public static class SpeciesEvolution
         if (target < 1) return sp;
         var fx = new SpeciesDef
         {
-            Id = sp.Id, Name = sp.Name, Kind = sp.Kind, Schedule = sp.Schedule, Upkeep = sp.Upkeep, Stages = sp.Stages,
+            Id = sp.Id, Name = sp.Name, Kind = sp.Kind, Schedule = sp.Schedule, Upkeep = sp.Upkeep, Stages = sp.Stages, Keepsake = sp.Keepsake,
             Capabilities = new Dictionary<string, double>(sp.Capabilities),
             Environments = [.. sp.Environments],
             Stats = new StatsDef { WorkSpeed = sp.Stats.WorkSpeed, MoveSpeed = sp.Stats.MoveSpeed, Carry = sp.Stats.Carry },
