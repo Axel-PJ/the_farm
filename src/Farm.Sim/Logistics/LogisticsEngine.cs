@@ -18,6 +18,8 @@ public sealed class LogisticsEngine
     public const int AssignIntervalTicks = 5;
     /// <summary>How long a failed offer (unreachable, vanished target...) is ignored.</summary>
     public const int FailCooldownTicks = 200;
+    /// <summary>Ticks between keepsake scans (M2.5); a multiple of <see cref="AssignIntervalTicks"/>.</summary>
+    public const int KeepsakeScanTicks = 100;
     private const int BillRefreshTicks = 20;
     private const int SelfCareRetryTicks = 20;
 
@@ -288,12 +290,23 @@ public sealed class LogisticsEngine
         foreach (var w in snap.Crew)
         {
             if (w.State.Job is not null || w.State.Activity == Activities.Arriving) continue;
-            var job = JobBoard.Pick(snap, w, Reservations, _failUntil, Tick);
+            var job = JobBoard.Pick(snap, w, Reservations, _failUntil, Tick) ?? PickKeepsake(snap, w);
             if (job is null) continue;
             var s = Workers.GetState(w.Entity);
             Begin(s, job);
             Workers.SetState(w.Entity, s);
         }
+    }
+
+    /// <summary>Lowest priority of all (M2.5): only for an idle, on-shift, powered creature that has no keepsake yet.</summary>
+    private JobState? PickKeepsake(Snapshot snap, WorkerInfo w)
+    {
+        var s = w.State;
+        if (Tick % KeepsakeScanTicks != 0 || w.Species.Keepsake is null || s.KeepsakeItem is not null) return null;
+        if (s.Activity != Activities.Idle || s.Napping || !JobBoard.OnShift(w.Species, snap.Band)) return null;
+        if (w.Species.Upkeep.Power is not null && !(s.Fuel > 0)) return null;
+        if (_failUntil.GetValueOrDefault($"keepsake:{w.Entity.Id}") > Tick) return null;
+        return Keepsakes.TryClaim(snap, w);
     }
 
     // =====================================================================================================
@@ -548,6 +561,8 @@ public sealed class LogisticsEngine
                 return Outcome.Advance; // the job ends next; StepWorker then marks the worker Resting
             case StopAction.Claim:
                 return ClaimHabitat(world, e, s, stop) ? Outcome.Advance : Outcome.Fail;
+            case StopAction.TakeKeepsake:
+                return TakeKeepsake(world, s, stop) ? Outcome.Advance : Outcome.Fail;
         }
         return Outcome.Fail;
     }
@@ -600,6 +615,24 @@ public sealed class LogisticsEngine
 
         s.Carry = left > 0 ? new ItemStack(carry.Item, left) : null;
         return left > 0 ? Outcome.Fail : Outcome.Advance;
+    }
+
+    /// <summary>Takes the one reserved unit if the take rule still holds; nothing is modified when it returns false.</summary>
+    private bool TakeKeepsake(World world, WorkerState s, Stop stop)
+    {
+        if (s.KeepsakeItem is not null) return false;
+        var snap = new Snapshot(world, _db, Reservations);
+        var item = stop.Item!;
+        if (snap.Stockpile(stop.Entity) is not { } zone || !Keepsakes.CanTake(snap, zone, item, ownClaim: 1)) return false;
+        if (!zone.State.Items.Remove(item, 1)) return false;
+        Stockpiles.SetState(zone.Entity, zone.State);
+        s.KeepsakeItem = item;
+
+        var name = _db.Items[item].Name.ToLowerInvariant();
+        var article = "aeiou".Contains(name[0]) ? "an" : "a";
+        world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, LedgerKinds.Keepsake,
+            $"{s.Name} helped itself to {article} {name}. It looks very pleased.", item, 1));
+        return true;
     }
 
     private bool ClaimHabitat(World world, Entity e, WorkerState s, Stop stop)
