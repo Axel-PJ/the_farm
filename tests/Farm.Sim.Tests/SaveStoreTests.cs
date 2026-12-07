@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text.Json.Nodes;
 using Farm.Sim;
+using Farm.Sim.Logistics;
 using Farm.Sim.Save;
 
 namespace Farm.Sim.Tests;
@@ -369,6 +370,32 @@ public sealed class SaveStoreTests : IDisposable
         Assert.Equal(new ChunkCoord(3, 4), coord);
         Assert.Equal(new Tile(9, 1), back.Get(15, 15));
         Assert.Equal(ChunkCodec.FileSize, ChunkCodec.Encode(coord, back).Length);
+    }
+
+    // ---- M2.5 keepsakes: schema v6 (keepsake_item on workers) ----
+
+    [Fact]
+    public void V5Save_LoadsWithNoKeepsakeHeld()
+    {
+        // A v5 worker has no keepsake_item field at all; the v5->v6 step leaves it absent, which reads as null.
+        new SaveStore(SaveDir, new SaveMigrator(5)).Save(SampleWorld(), "h");
+        Assert.Equal(5, ReadWorldJson()["schema_version"]!.GetValue<int>());
+
+        var worker = new SaveStore(SaveDir).Load().World.Entities.Single(e => e.Kind == "worker");
+        Assert.False(worker.Data!.ContainsKey("keepsake_item"));
+        Assert.Null(Workers.GetState(worker).KeepsakeItem);
+    }
+
+    [Fact]
+    public void HeldKeepsake_SurvivesSaveRoundTrip()
+    {
+        var w = new World();
+        var worker = w.Spawn("worker", "treant", 3, 4);
+        Workers.SetState(worker, new WorkerState { Species = "treant", StageId = "sapling", KeepsakeItem = "copper_bar" });
+        new SaveStore(SaveDir).Save(w, "h");
+
+        var loaded = new SaveStore(SaveDir).Load().World.Entities.Single(e => e.Kind == "worker");
+        Assert.Equal("copper_bar", Workers.GetState(loaded).KeepsakeItem);
     }
 
     private JsonObject ReadWorldJson()
