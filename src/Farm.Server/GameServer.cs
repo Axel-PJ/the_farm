@@ -719,7 +719,7 @@ public sealed partial class GameServer : IDisposable
                 var wc = ChunkCoord.FromTile(w.X, w.Y);
                 if (Math.Max(Math.Abs(wc.X - center.X), Math.Abs(wc.Y - center.Y)) > _opt.InterestRadius) continue;
                 var ws = Workers.GetState(w);
-                snap.Workers.Add(new WorkerSnapshot { Id = w.Id.Value, Species = w.Def ?? "", Name = ws.Name, X = w.X, Y = w.Y, Activity = ws.Activity, CarryItem = ws.Carry?.Item ?? "", CarryN = ws.Carry?.N ?? 0, Priorities = PriorityCounts(ws), Stage = ws.StageId, EligibleStage = ws.EligibleStage, LeadingBranch = ws.LeadingBranch, Parts = PartSnapshot(w.Def ?? "", ws) });
+                snap.Workers.Add(new WorkerSnapshot { Id = w.Id.Value, Species = w.Def ?? "", Name = ws.Name, X = w.X, Y = w.Y, Activity = ws.Activity, CarryItem = ws.Carry?.Item ?? "", CarryN = ws.Carry?.N ?? 0, Priorities = PriorityCounts(ws), Stage = ws.StageId, EligibleStage = ws.EligibleStage, LeadingBranch = ws.LeadingBranch, Parts = PartSnapshot(w.Def ?? "", ws), KeepsakeItem = ws.KeepsakeItem ?? "" });
             }
             _transport.Send(s.Peer, snap.Serialize(), reliable: false);
             SendStructures(s, interest);
