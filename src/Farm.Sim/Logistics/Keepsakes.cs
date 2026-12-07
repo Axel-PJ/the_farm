@@ -7,7 +7,7 @@ public static class Keepsakes
 {
     /// <summary>
     /// The carry a keepsake grants: <c>carry * mult</c>, rounded down. The epsilon guards against float error
-    /// (e.g. 10 * 1.1 = 10.999... must still give 11).
+    /// (e.g. 50 * 1.14 = 56.99999999999999 in double must still give 57).
     /// </summary>
     public static int RoundedCarry(int carry, double mult) => (int)Math.Floor(carry * mult + 1e-9);
 

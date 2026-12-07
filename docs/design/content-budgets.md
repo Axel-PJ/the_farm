@@ -13,12 +13,12 @@ Dérivé du `content/` actuel (3 espèces, 37 objets, 16 recettes, 8 postes de t
 - **Capacités :** 2 à 4 types de travail par espèce. Une capacité principale à 1.1-1.5, les autres à 0.75-1.1. Jamais au-dessus de 1.5 avant le stade 3, jamais les quatre fortes.
 - **Règle de compromis :** les organiques sont plus rapides et meilleures, mais elles dorment et ont besoin de soins ; les golems sont plus lents, travaillent la nuit et consomment du carburant. Une nouvelle espèce doit être clairement meilleure dans un domaine et clairement moins bonne dans un autre.
 - **Évolution :** les stades exigent `min_age_seasons`, `fed_ratio` et `habitat_ratio` (environ 0.8), un `treat_item`, et au plus deux branches conditionnelles (`environment` : outdoor / indoor / cave). Un `stat_mod` d'évolution s'ajoute à une stat, il ne la double jamais.
-- **Rareté :** commune = espèce du biome de départ, accessible avec un appât de base ; peu commune = exige un appât saisonnier ou transformé ; rare = un biome au-delà du premier, ou un traitement en plusieurs étapes.
+- **Rareté :** commune = espèce du biome de départ, accessible avec un appât de base ; peu commune = exige un appât saisonnier ou transformé ; rare = un biome au-delà du premier, ou une friandise en plusieurs étapes.
 
 ## Keepsakes (objets fétiches)
 - Une espèce peut avoir **un seul** `keepsake` : un objet (`item`) ou une étiquette (`tag`), et **une seule** stat boostée (`work_speed`, `move_speed` ou `carry`).
 - Le multiplicateur est strictement supérieur à 1 et au plus **1.15** (+15 % au maximum). Une valeur de 1.0 ou moins n'apporte rien, une valeur au-delà de 1.15 est trop forte.
-- Pour `carry`, le résultat arrondi (`floor(carry × mult)`) doit dépasser la capacité de base au stade 0, à chaque stade d'évolution et à chaque branche : sinon l'arrondi annule le bonus.
+- Pour `carry`, le résultat arrondi (`floor(carry × mult)`) doit dépasser la capacité du stade lui-même (stade 0, chaque stade d'évolution et chaque branche) : sinon l'arrondi annule le bonus à ce stade.
 - Exemple : un golem `carry` 10 avec 1.1 gagne 1 unité (accepté) ; un treant `carry` 4 avec 1.1 n'en gagne aucune (refusé).
 
 ## Objets et recettes (valeurs en or)

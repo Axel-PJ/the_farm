@@ -89,9 +89,41 @@ public class KeepsakeContentTests
     [Fact]
     public void RoundedCarry_FloorsWithEpsilon()
     {
-        Assert.Equal(11, Keepsakes.RoundedCarry(10, 1.1)); // 11.000000000000002 must not drop to 10
+        Assert.Equal(57, Keepsakes.RoundedCarry(50, 1.14)); // 50 * 1.14 = 56.99999999999999 in double; the epsilon keeps 57
+        Assert.Equal(11, Keepsakes.RoundedCarry(10, 1.1));
         Assert.Equal(4, Keepsakes.RoundedCarry(4, 1.1));
         Assert.Equal(6, Keepsakes.RoundedCarry(6, 1.15));
+    }
+
+    /// <summary>The real content with an evolution stage <paramref name="stageJson"/> added to cobble_golem (carry 10), in memory.</summary>
+    private static ContentDatabase GolemWithStage(string stageJson)
+    {
+        var src = RealSources();
+        var species = JsonNode.Parse(src[ContentLoader.SpeciesFile])!.AsArray();
+        var sp = species.Single(n => n!["id"]!.GetValue<string>() == "cobble_golem")!.AsObject();
+        sp["keepsake"] = JsonNode.Parse("""{"item":"copper_bar","stat_mods":{"carry":1.15}}""");
+        sp["stages"]!.AsArray().Add(JsonNode.Parse(stageJson));
+        src[ContentLoader.SpeciesFile] = species.ToJsonString();
+        return ContentLoader.Load(src);
+    }
+
+    [Fact]
+    public void CarryCheck_UsesTheStagesOwnCarry_LinearStage()
+    {
+        // 8 * 1.15 = 9.2 -> 9 > 8: accepted. 6 * 1.15 = 6.9 -> 6 <= 6: refused.
+        Assert.NotNull(GolemWithStage("""{"id":"evolved","min_age_seasons":1,"treat_item":"rich_mulch","stat_mods":{"carry":8}}""").Species["cobble_golem"].Keepsake);
+        var ex = Assert.Throws<ContentValidationException>(() => GolemWithStage("""{"id":"evolved","min_age_seasons":1,"treat_item":"rich_mulch","stat_mods":{"carry":6}}"""));
+        Assert.Contains(ex.Issues, i => i.Path.EndsWith("stat_mods.carry") && i.Message.Contains("stage 'evolved'"));
+    }
+
+    [Fact]
+    public void CarryCheck_UsesTheStagesOwnCarry_Branch()
+    {
+        var accepted = """{"id":"evolved","min_age_seasons":1,"treat_item":"rich_mulch","branches":[{"id":"b_outdoor","when":{"environment":"outdoor"},"stat_mods":{"carry":8}}]}""";
+        var refused = """{"id":"evolved","min_age_seasons":1,"treat_item":"rich_mulch","branches":[{"id":"b_outdoor","when":{"environment":"outdoor"},"stat_mods":{"carry":6}}]}""";
+        Assert.NotNull(GolemWithStage(accepted).Species["cobble_golem"].Keepsake);
+        var ex = Assert.Throws<ContentValidationException>(() => GolemWithStage(refused));
+        Assert.Contains(ex.Issues, i => i.Path.EndsWith("stat_mods.carry") && i.Message.Contains("stage 'b_outdoor'"));
     }
 
     [Fact]

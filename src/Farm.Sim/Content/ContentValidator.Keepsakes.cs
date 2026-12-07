@@ -31,15 +31,14 @@ internal static partial class ContentValidator
                 e.Add(new(f, $"{p}.stat_mods.{stat}", $"multiplier must be > 1 and <= {KeepsakeDef.MaxStatMult:0.##}."));
         }
 
-        // Carry is an integer: the bonus must survive rounding. Each stage and branch is checked against the stage-0 base.
+        // Carry is an integer: the bonus must survive rounding. Each stage and branch is checked against its own carry (ADR-007 §2).
         if (k.StatMods.TryGetValue("carry", out var carryMult) && carryMult > 1 && carryMult <= KeepsakeDef.MaxStatMult)
         {
-            var baseCarry = s.Stats.Carry;
             foreach (var id in StageIds(s))
             {
                 var stageCarry = SpeciesEvolution.Effective(s, id).Stats.Carry;
-                if (Keepsakes.RoundedCarry(stageCarry, carryMult) <= baseCarry)
-                    e.Add(new(f, $"{p}.stat_mods.carry", $"rounded carry at stage '{id}' ({stageCarry} x {carryMult:0.##}) must exceed the base carry {baseCarry}."));
+                if (Keepsakes.RoundedCarry(stageCarry, carryMult) <= stageCarry)
+                    e.Add(new(f, $"{p}.stat_mods.carry", $"rounded carry at stage '{id}' ({stageCarry} x {carryMult:0.##}) must exceed that stage's carry {stageCarry}."));
             }
         }
     }
