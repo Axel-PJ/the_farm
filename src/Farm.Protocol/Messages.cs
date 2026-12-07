@@ -342,6 +342,8 @@ public sealed class WorkerSnapshot
     [Key(11)] public string LeadingBranch { get; set; } = "";
     /// <summary>Constructs: the part item in each slot ("" = empty). Empty list for organics.</summary>
     [Key(12)] public List<string> Parts { get; set; } = [];
+    /// <summary>Keepsake item the creature holds ("" = none). Shown on the sprite and in the field guide (M2.5).</summary>
+    [Key(13)] public string KeepsakeItem { get; set; } = "";
 }
 
 /// <summary>
