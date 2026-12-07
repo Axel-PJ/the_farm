@@ -79,6 +79,7 @@ public partial class EntityLayer : Node2D
             if (w.CarryN > 0) DrawString(font, pos + new Vector2(-6, 12), $"{w.CarryItem} x{w.CarryN}", HorizontalAlignment.Left, -1, 6, Colors.White);
             var icon = EvolutionIcons.For(w.EligibleStage, w.LeadingBranch);
             if (icon != EvolutionIcon.None) DrawEvolutionIcon(pos, icon);
+            if (KeepsakeView.Tint(s.Db, w.KeepsakeItem) is { } keepsake) DrawKeepsakeIcon(pos, keepsake);
             if (_bursts.TryGetValue(w.Id, out var left)) DrawBurst(pos, left);
         }
         foreach (var pl in s.Client.Players)
@@ -178,6 +179,14 @@ public partial class EntityLayer : Node2D
                 for (var i = 0; i < 5; i++) DrawCircle(c + Vector2.Up.Rotated(i * Mathf.Tau / 5) * 2.8f, 1.7f, tint);
                 break;
         }
+    }
+
+    /// <summary>The held keepsake, against the right side of the body: clear of the name, load and evolution icon.</summary>
+    private void DrawKeepsakeIcon(Vector2 workerPos, DayNight.Rgb tint)
+    {
+        var c = workerPos + new Vector2(8, 1);
+        DrawCircle(c, 2.5f, new Color(tint.R, tint.G, tint.B));
+        DrawArc(c, 2.5f, 0, Mathf.Tau, 12, Colors.Black, 0.5f);
     }
 
     private void DrawStar(Vector2 c, float radius, Color color)

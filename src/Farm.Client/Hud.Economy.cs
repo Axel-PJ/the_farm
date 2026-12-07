@@ -62,6 +62,8 @@ public partial class Hud
         foreach (var w in c.Workers)
         {
             sb.AppendLine($"{w.Name} ({w.Species}) {w.Activity}");
+            if (KeepsakeView.GuideLine(_s.Db, w.Species) is { } keepsake)
+                sb.AppendLine($"  {keepsake}{(string.IsNullOrEmpty(w.KeepsakeItem) ? "" : " [held]")}");
             var wid = w.Id;
             foreach (var p in w.Priorities)
             {

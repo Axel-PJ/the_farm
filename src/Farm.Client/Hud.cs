@@ -34,7 +34,9 @@ public partial class Hud : CanvasLayer
         foreach (var l in new[] { _info, _inv, _help }) { l.AddThemeColorOverride("font_shadow_color", Colors.Black); l.AddThemeConstantOverride("shadow_offset_x", 1); l.AddThemeConstantOverride("shadow_offset_y", 1); AddChild(l); }
         _help.AutowrapMode = TextServer.AutowrapMode.WordSmart; _help.CustomMinimumSize = new Vector2(900, 0);
 
-        _panel.AnchorLeft = 1; _panel.AnchorRight = 1; _panel.Position = new Vector2(-330, 8); _panel.CustomMinimumSize = new Vector2(320, 0);
+        // 320 px against the right edge; a longer line widens the panel to the left, never off-screen.
+        _panel.AnchorLeft = 1; _panel.AnchorRight = 1; _panel.OffsetLeft = -330; _panel.OffsetRight = -10; _panel.OffsetTop = 8; _panel.OffsetBottom = 8;
+        _panel.GrowHorizontal = Control.GrowDirection.Begin;
         var box = new VBoxContainer();
         box.AddChild(_panelText); box.AddChild(_buttons);
         _panel.AddChild(box);
