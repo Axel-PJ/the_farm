@@ -6,66 +6,52 @@ on:
   push:
     branches: [main]
 
-env:
-  DOTNET_NOLOGO: 1
-  DOTNET_CLI_TELEMETRY_OPTOUT: 1
-  GODOT_VERSION: 4.7.2-stable   # keep in sync with src/Farm.Client/Farm.Client.csproj and ADR-001
-
 permissions:
   contents: read
 
+concurrency:
+  group: ci-linux-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: 1
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  GODOT_VERSION: 4.7.2-stable
+
 jobs:
-  build-test:
-    name: Build + test (Linux)
-    runs-on: ubuntu-latest
+  linux:
+    name: Tests Linux
+    if: github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == github.repository_owner)
+    runs-on: the-farm-local
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-dotnet@v4
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
           global-json-file: global.json
-      - run: dotnet restore
-      - run: dotnet build --no-restore -c Release
-      - run: dotnet test --no-build -c Release
-
-  dedicated-smoke:
-    name: Dedicated server smoke build (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            rid: linux-x64
-          - os: windows-latest
-            rid: win-x64
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          global-json-file: global.json
-      - name: Publish Farm.Dedicated
-        run: dotnet publish src/Farm.Dedicated -c Release -r ${{ matrix.rid }} --self-contained false -o publish
-      - name: Smoke run
-        run: dotnet publish/Farm.Dedicated.dll --smoke
-
-  godot-interop:
-    name: Godot client <-> dedicated server ENet interop (Linux)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          global-json-file: global.json
-      - name: Download Godot .NET
+      - name: Compiler et tester
+        run: |
+          dotnet restore
+          dotnet build --no-restore -c Release
+          dotnet test --no-build -c Release
+      - name: Vérifier le serveur dédié Linux
+        run: |
+          dotnet publish src/Farm.Dedicated -c Release -r linux-x64 --self-contained false -o "$RUNNER_TEMP/publish"
+          dotnet "$RUNNER_TEMP/publish/Farm.Dedicated.dll" --smoke
+      - name: Télécharger Godot .NET
         run: |
           curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_mono_linux_x86_64.zip"
           curl -fsSL -o SHA512-SUMS.txt "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/SHA512-SUMS.txt"
-          # Verify integrity against the release's published checksums before unzipping.
           expected=$(grep " Godot_v${GODOT_VERSION}_mono_linux_x86_64.zip\$" SHA512-SUMS.txt | cut -d' ' -f1)
           test -n "$expected"
           echo "$expected  godot.zip" | sha512sum -c -
           unzip -q godot.zip -d "$RUNNER_TEMP/godot"
           echo "GODOT=$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}_mono_linux_x86_64/Godot_v${GODOT_VERSION}_mono_linux.x86_64" >> "$GITHUB_ENV"
-      - run: tools/godot-interop.sh
-      - name: Godot client smoke (headless, solo through integrated server)
-        run: tools/godot-client-smoke.sh
+      - name: Vérifier le client Godot et ENet
+        run: |
+          tools/godot-interop.sh
+          tools/godot-client-smoke.sh
