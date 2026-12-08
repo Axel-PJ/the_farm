@@ -81,4 +81,14 @@ public sealed class EntityInterpolatorTests
         i.Add(1, 5, 16, 0);
         Assert.Equal(16, i.Sample(1, 100)!.Value.X, 6);
     }
+
+    [Fact]
+    public void Trim_KeepsAtMostMaxSamples_WhenGlideAddsTwoPerAdd()
+    {
+        // Each step after the first produces a hold sample plus the new one (81 total); the buffer must keep the last 32.
+        var i = Make(maxGlide: 10);
+        for (var k = 0; k <= 40; k++) i.Add(1, k * 20, k * 16, 0);
+        // Oldest kept sample is (490, 384): the 49 earliest samples were trimmed.
+        Assert.Equal(384, i.Sample(1, 0)!.Value.X, 6);
+    }
 }

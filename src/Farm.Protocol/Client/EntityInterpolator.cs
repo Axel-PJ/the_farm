@@ -59,7 +59,7 @@ public sealed class EntityInterpolator<TKey> where TKey : notnull
 
     private static void Trim(List<(double Tick, double X, double Y)> b)
     {
-        if (b.Count > MaxSamples) b.RemoveAt(0);
+        while (b.Count > MaxSamples) b.RemoveAt(0);
     }
 
     public void Remove(TKey key) => _tracks.Remove(key);
