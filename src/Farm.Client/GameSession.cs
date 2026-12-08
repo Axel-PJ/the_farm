@@ -23,6 +23,7 @@ public sealed class GameSession : IDisposable
     private readonly SaveStore? _store;
     private readonly ContentDatabase _db;
     private double _moveAccum;
+    private int _prevX, _prevY; // predicted position before the last tick, for drawing between ticks
     private double _saveAccum;
     private readonly Dictionary<uint, string> _sent = [];
 
@@ -42,8 +43,9 @@ public sealed class GameSession : IDisposable
     public GameClient Client { get; }
     public MovementPredictor? Predictor { get; private set; }
     public ServerClock? Clock { get; private set; }
-    public EntityInterpolator<int> Players { get; } = new();
-    public EntityInterpolator<ulong> Workers { get; } = new();
+    public EntityInterpolator<int> Players { get; } = new() { SnapDistance = 3 * WorldConstants.SubTile };
+    /// <summary>Workers step tile by tile: the longer delay lets each step glide into the next (they show ~0.5 s late).</summary>
+    public EntityInterpolator<ulong> Workers { get; } = new() { DelayTicks = 12, MaxGlideTicks = 10, SnapDistance = 3 * WorldConstants.SubTile };
     public string LastMessage { get; set; } = "";
     public SleepTracker Sleep { get; } = new();
     public bool IsSolo => _solo is not null;
@@ -107,8 +109,17 @@ public sealed class GameSession : IDisposable
 
     public bool Ready => Client.State == ClientState.Connected && Predictor is not null;
 
-    /// <summary>Latest sampled sub-tile position of the local player for rendering (predicted + smoothing offset).</summary>
-    public (double X, double Y) LocalPosition => Predictor is { } p ? (p.RenderX, p.RenderY) : (Client.X, Client.Y);
+    /// <summary>Sub-tile position of the local player for rendering: predicted + correction offset, blended between the last two ticks.</summary>
+    public (double X, double Y) LocalPosition
+    {
+        get
+        {
+            if (Predictor is not { } p) return (Client.X, Client.Y);
+            var alpha = _moveAccum * Client.TickRateHz; // fraction of the current tick: _moveAccum / step
+            return (RenderSmoothing.BetweenTicks(p.RenderX, _prevX, p.X, alpha),
+                RenderSmoothing.BetweenTicks(p.RenderY, _prevY, p.Y, alpha));
+        }
+    }
 
     public uint Send(Intent intent, string what)
     {
@@ -129,6 +140,7 @@ public sealed class GameSession : IDisposable
                 !Client.Chunks.TryGetValue(ChunkCoord.FromTile(tx, ty), out var chunk)
                 || _db.IsWalkable(chunk.Cells[ty % WorldConstants.ChunkSize * WorldConstants.ChunkSize + tx % WorldConstants.ChunkSize].Kind));
             Predictor.Reset(Client.X, Client.Y);
+            (_prevX, _prevY) = (Predictor.X, Predictor.Y);
             Clock = new ServerClock(Client.TickRateHz);
         }
         if (Predictor is not null)
@@ -139,6 +151,7 @@ public sealed class GameSession : IDisposable
             {
                 _moveAccum -= step;
                 var seq = Client.SendMove(Wish.X, Wish.Y);
+                (_prevX, _prevY) = (Predictor.X, Predictor.Y);
                 Predictor.Apply(seq, Wish.X, Wish.Y);
             }
             Predictor.Decay(dt);
@@ -159,7 +172,7 @@ public sealed class GameSession : IDisposable
         var alive = new HashSet<int>();
         foreach (var p in s.Players)
         {
-            if (p.Slot == Client.Slot) { Predictor?.Reconcile(p.X, p.Y, p.LastMoveSeq); continue; }
+            if (p.Slot == Client.Slot) { Reconcile(p.X, p.Y, p.LastMoveSeq); continue; }
             alive.Add(p.Slot);
             Players.Add(p.Slot, s.Tick, p.X, p.Y);
         }
@@ -171,6 +184,16 @@ public sealed class GameSession : IDisposable
             Workers.Add(w.Id, s.Tick, w.X * WorldConstants.SubTile + WorldConstants.SubTile / 2.0, w.Y * WorldConstants.SubTile + WorldConstants.SubTile / 2.0);
         }
         Workers.Retain(aliveW);
+    }
+
+    private void Reconcile(int x, int y, uint lastMoveSeq)
+    {
+        if (Predictor is not { } p) return;
+        var (beforeX, beforeY) = (p.X, p.Y);
+        p.Reconcile(x, y, lastMoveSeq);
+        // Move the previous tick along with the correction, which the predictor's offset already smooths.
+        _prevX += p.X - beforeX;
+        _prevY += p.Y - beforeY;
     }
 
     public void Save()
