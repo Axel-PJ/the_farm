@@ -17,6 +17,9 @@ public partial class RoofLayer : Node2D
     private (Footprint Area, bool Valid)? _blueprint;
 
     public GameSession? Session { get; set; }
+    public SpriteStore? Sprites { get; set; }
+
+    public RoofLayer() => TextureFilter = TextureFilterEnum.Nearest;
     /// <summary>Blueprint under the cursor while the build tool is selected.</summary>
     public (Footprint Area, bool Valid)? Blueprint
     {
@@ -89,10 +92,21 @@ public partial class RoofLayer : Node2D
 
     private void DrawRoof(RoofedStructure roof, float openness)
     {
+        const int T = Atlas.TilePx;
         var a = RoofFade.Alpha(openness);
+        var lift = RoofFade.Lift(openness);
+        var key = $"building/{roof.Def}";
+        if (Sprites is not null && Sprites.Has(key, "roof"))
+        {
+            var mod = roof.RunDown ? new Color(0.68f, 0.65f, 0.62f, a) : new Color(1f, 1f, 1f, a);
+            for (var y = roof.Area.Y; y < roof.Area.Y + roof.Area.H; y++)
+                for (var x = roof.Area.X; x < roof.Area.X + roof.Area.W; x++)
+                    Sprites.TryDraw(this, key, new Rect2(x * T, y * T - lift, T, T), "roof", mod);
+            return;
+        }
         var r = StructureLayer.Pixels(roof.Area);
-        r.Position -= new Vector2(0, RoofFade.Lift(openness));
-        r.Size -= new Vector2(0, Atlas.TilePx / 2); // leave the front wall visible (3/4 view)
+        r.Position -= new Vector2(0, lift);
+        r.Size -= new Vector2(0, T / 2); // leave the front wall visible (3/4 view)
         var baseCol = roof.Def switch
         {
             "greenhouse" or "landmark_botanical" => new Color(0.6f, 0.85f, 0.8f),
@@ -109,5 +123,6 @@ public partial class RoofLayer : Node2D
             DrawRect(new Rect2(r.Position + new Vector2(r.Size.X - 10, r.Size.Y - 18), new Vector2(8, 18)), new Color(0.25f, 0.45f, 0.22f, a)); // ivy
         }
         DrawRect(r, new Color(Ink, Math.Max(a, 0.35f)), false, 1f);
+        if (a > 0.05f) Sprites?.DrawMarker(this, r.Position);
     }
 }

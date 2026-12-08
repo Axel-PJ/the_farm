@@ -18,8 +18,11 @@ public partial class StructureLayer : Node2D
     private bool _ready, _shaking;
 
     public GameSession? Session { get; set; }
+    public SpriteStore? Sprites { get; set; }
     /// <summary>Horizontal offset in pixels of a resource node, by id.</summary>
     public Func<ulong, int>? NodeShakePx { get; set; }
+
+    public StructureLayer() => TextureFilter = TextureFilterEnum.Nearest;
 
     /// <summary>True redraws every frame; going back to false redraws once more, to put the nodes back in place.</summary>
     public bool Shaking
@@ -91,10 +94,15 @@ public partial class StructureLayer : Node2D
         foreach (var bed in c.Beds)
         {
             var o = new Vector2(bed.X * T, bed.Y * T);
-            DrawRect(new Rect2(o + new Vector2(2, 1), new Vector2(12, 14)), new Color(0.5f, 0.32f, 0.2f));
-            DrawRect(new Rect2(o + new Vector2(3, 2), new Vector2(10, 4)), Colors.White);
-            DrawRect(new Rect2(o + new Vector2(3, 6), new Vector2(10, 8)), new Color(0.75f, 0.3f, 0.35f));
-            DrawRect(new Rect2(o + new Vector2(2, 1), new Vector2(12, 14)), Ink, false, 1f);
+            var fp = new Rect2(o, new Vector2(T, T));
+            if (Sprites is null || !Sprites.TryDraw(this, "object/bed", fp))
+            {
+                DrawRect(new Rect2(o + new Vector2(2, 1), new Vector2(12, 14)), new Color(0.5f, 0.32f, 0.2f));
+                DrawRect(new Rect2(o + new Vector2(3, 2), new Vector2(10, 4)), Colors.White);
+                DrawRect(new Rect2(o + new Vector2(3, 6), new Vector2(10, 8)), new Color(0.75f, 0.3f, 0.35f));
+                DrawRect(new Rect2(o + new Vector2(2, 1), new Vector2(12, 14)), Ink, false, 1f);
+                Sprites?.DrawMarker(this, o);
+            }
         }
     }
 
@@ -107,6 +115,18 @@ public partial class StructureLayer : Node2D
         var interior = s.Db.Buildings.TryGetValue(def, out var d) && d.Interior.Length == 4
             ? new Footprint(area.X + d.Interior[0], area.Y + d.Interior[1], d.Interior[2], d.Interior[3])
             : default;
+        var key = $"building/{def}";
+        if (Sprites is not null && Sprites.Has(key, "wall"))
+        {
+            var mod = runDown ? new Color(0.68f, 0.65f, 0.62f, 1f) : Colors.White;
+            for (var y = area.Y; y < area.Y + area.H; y++)
+                for (var x = area.X; x < area.X + area.W; x++)
+                {
+                    if (interior.Contains(x, y)) continue;
+                    Sprites.TryDraw(this, key, new Rect2(x * T, y * T, T, T), "wall", mod);
+                }
+            return;
+        }
         var wall = runDown ? new Color(0.46f, 0.40f, 0.34f) : new Color(0.66f, 0.48f, 0.30f);
         for (var y = area.Y; y < area.Y + area.H; y++)
             for (var x = area.X; x < area.X + area.W; x++)
@@ -117,6 +137,7 @@ public partial class StructureLayer : Node2D
                 DrawLine(r.Position + new Vector2(0, T / 2), r.Position + new Vector2(T, T / 2), wall.Darkened(0.25f), 1f);
             }
         DrawRect(Pixels(area), Ink, false, 1f);
+        Sprites?.DrawMarker(this, Pixels(area).Position);
     }
 
     private void DrawResourceNode(GameSession s, ResourceNodeSnapshot n)
@@ -124,35 +145,45 @@ public partial class StructureLayer : Node2D
         const int T = Atlas.TilePx;
         var o = new Vector2(n.X * T + (NodeShakePx?.Invoke(n.Id) ?? 0), n.Y * T);
         var mid = o + new Vector2(T / 2, T / 2);
-        if (n.Def == "tree")
+        if (!n.Ready)
         {
-            if (!n.Ready) // growing sapling
+            if (n.Def == "tree") // growing sapling
             {
                 DrawLine(o + new Vector2(8, 14), o + new Vector2(8, 8), new Color(0.4f, 0.28f, 0.16f), 1f);
                 DrawCircle(o + new Vector2(8, 7), 3f, new Color(0.5f, 0.8f, 0.35f));
-                return;
             }
-            DrawRect(new Rect2(o + new Vector2(6, 8), new Vector2(4, 7)), new Color(0.42f, 0.28f, 0.16f));
-            DrawCircle(o + new Vector2(8, 4), 8f, new Color(0.16f, 0.42f, 0.2f));
-            DrawArc(o + new Vector2(8, 4), 8f, 0, Mathf.Tau, 14, Ink, 1f);
-        }
-        else
-        {
-            var rock = new Color(0.58f, 0.58f, 0.6f);
-            if (!n.Ready) // depleted: low rubble until it regrows
+            else // depleted: low rubble until it regrows
             {
+                var rock = new Color(0.58f, 0.58f, 0.6f);
                 DrawCircle(mid + new Vector2(-3, 4), 2f, rock.Darkened(0.35f));
                 DrawCircle(mid + new Vector2(3, 5), 1.5f, rock.Darkened(0.35f));
-                return;
             }
-            DrawCircle(mid + new Vector2(0, 1), 6.5f, rock);
-            DrawArc(mid + new Vector2(0, 1), 6.5f, 0, Mathf.Tau, 10, Ink, 1f);
-            Color? vein = n.Def switch { "copper_ore" => new Color(0.9f, 0.52f, 0.25f), "iron_ore" => new Color(0.55f, 0.3f, 0.28f), _ => null };
-            if (vein is { } v)
-                foreach (var off in new Vector2[] { new(-3, -1), new(2, -2), new(1, 3) }) DrawRect(new Rect2(mid + off, new Vector2(2, 2)), v);
+            return;
+        }
+
+        var fp = new Rect2(o, new Vector2(T, T));
+        Sprites?.DrawShadow(this, new Vector2(o.X + T / 2f, o.Y + T - 1f));
+        if (Sprites is null || !Sprites.TryDraw(this, $"node/{n.Def}", fp))
+        {
+            if (n.Def == "tree")
+            {
+                DrawRect(new Rect2(o + new Vector2(6, 8), new Vector2(4, 7)), new Color(0.42f, 0.28f, 0.16f));
+                DrawCircle(o + new Vector2(8, 4), 8f, new Color(0.16f, 0.42f, 0.2f));
+                DrawArc(o + new Vector2(8, 4), 8f, 0, Mathf.Tau, 14, Ink, 1f);
+            }
+            else
+            {
+                var rock = new Color(0.58f, 0.58f, 0.6f);
+                DrawCircle(mid + new Vector2(0, 1), 6.5f, rock);
+                DrawArc(mid + new Vector2(0, 1), 6.5f, 0, Mathf.Tau, 10, Ink, 1f);
+                Color? vein = n.Def switch { "copper_ore" => new Color(0.9f, 0.52f, 0.25f), "iron_ore" => new Color(0.55f, 0.3f, 0.28f), _ => null };
+                if (vein is { } v)
+                    foreach (var off in new Vector2[] { new(-3, -1), new(2, -2), new(1, 3) }) DrawRect(new Rect2(mid + off, new Vector2(2, 2)), v);
+            }
+            Sprites?.DrawMarker(this, o);
         }
         // Damage pips once a node has been hit.
-        if (s.Db.ResourceNodes.TryGetValue(n.Def, out var def) && n.Ready && n.Hp > 0 && n.Hp < def.Hp)
+        if (s.Db.ResourceNodes.TryGetValue(n.Def, out var def) && n.Hp > 0 && n.Hp < def.Hp)
             DrawRect(new Rect2(o + new Vector2(2, 14), new Vector2(12f * n.Hp / def.Hp, 2)), Colors.Orange);
     }
 }
