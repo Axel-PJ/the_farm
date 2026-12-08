@@ -1,0 +1,323 @@
+using Farm.Sim;
+using Farm.Sim.Logistics;
+using Farm.Sim.Save;
+using Farm.Sim.Stations;
+
+namespace Farm.Sim.Tests;
+
+public sealed class RouteJobTests : IDisposable
+{
+    private readonly string _dir = TestPaths.NewTempDir();
+
+    public void Dispose()
+    {
+        try { Directory.Delete(_dir, true); } catch { /* best effort */ }
+    }
+
+    private static void AddStock(Entity zone, string item, int n)
+    {
+        var st = Stockpiles.GetState(zone);
+        st.Items.Add(Town_.Db, item, n);
+        Stockpiles.SetState(zone, st);
+    }
+
+    private static int StockCount(World w, EntityId zoneId, string item) =>
+        w.TryGetEntity(zoneId, out var z) && Stockpiles.IsStockpile(z) ? Stockpiles.GetState(z).Items.Count(item) : 0;
+
+    private static int TotalItemInWorld(World w, string item)
+    {
+        var total = 0;
+        foreach (var z in Stockpiles.All(w)) total += Stockpiles.GetState(z).Items.Count(item);
+        foreach (var st in Workstations.All(w))
+        {
+            var s = Workstations.GetState(st);
+            total += s.Input.Count(item) + s.Output.Count(item);
+        }
+        foreach (var worker in Workers.All(w))
+        {
+            var c = Workers.GetState(worker).Carry;
+            if (c is not null && c.Item == item) total += c.N;
+        }
+        return total;
+    }
+
+    [Fact]
+    public void MaintainThreshold_TwoGolemsSamePass_NeverExceedsLimit()
+    {
+        var t = new Town_();
+        var a = t.Stock(2, 2);
+        var b = t.Stock(14, 2);
+        AddStock(a, "wood", 40);
+
+        var (route, err) = Routes.Create(t.World, Town_.Db, a.Id, b.Id, "wood", 12);
+        Assert.Equal(RouteError.None, err);
+
+        var g1 = t.Worker("cobble_golem", 2, 6);
+        var g2 = t.Worker("cobble_golem", 3, 6);
+        Workers.SetPinnedRoute(g1, route!.Id);
+        Workers.SetPinnedRoute(g2, route.Id);
+
+        // First assignment pass: g1 claims 10, g2 claims 2.
+        t.Run(LogisticsEngine.AssignIntervalTicks);
+        var j1 = t.State(g1).Job;
+        var j2 = t.State(g2).Job;
+        Assert.NotNull(j1);
+        Assert.NotNull(j2);
+        Assert.Equal(10, j1!.Stops[0].N);
+        Assert.Equal(2, j2!.Stops[0].N);
+
+        // Step tick by tick, checking count(B) + inTransit <= 12 at every tick.
+        for (var i = 0; i < 400; i++)
+        {
+            t.Run(1);
+            var atB = StockCount(t.World, b.Id, "wood");
+            var inTransit = t.Engine.Reservations.Get($"in:{b.Id}:wood");
+            Assert.True(atB + inTransit <= 12, $"tick {t.World.Clock.TickCount}: atB={atB} + inTransit={inTransit} > 12");
+        }
+
+        Assert.Equal(12, StockCount(t.World, b.Id, "wood"));
+        Assert.Equal(28, StockCount(t.World, a.Id, "wood"));
+        Assert.Null(t.State(g1).Job);
+        Assert.Null(t.State(g2).Job);
+    }
+
+    [Fact]
+    public void MaintainThreshold_CountsNonRouteHaulInTransit()
+    {
+        var t = new Town_();
+        // Low priority C has 7 wood -> rebalance will haul 7 wood to high-priority B.
+        // Route A -> B maintains 12 wood: pinned golem should only take 5 more (7 + 5 = 12).
+        var a = t.Stock(2, 2, priority: 3);
+        var b = t.Stock(18, 2, priority: 3);
+        var c = t.Stock(2, 10, priority: 1);
+        AddStock(a, "wood", 40);
+        AddStock(c, "wood", 7);
+
+        var (route, _) = Routes.Create(t.World, Town_.Db, a.Id, b.Id, "wood", 12);
+
+        // Unpinned golem picks rebalance C -> B (7 wood), then pinned golem picks route A -> B.
+        var unpinned = t.Worker("cobble_golem", 2, 14);
+        var pinned = t.Worker("cobble_golem", 2, 6);
+        Workers.SetPinnedRoute(pinned, route!.Id);
+
+        // Place C closer to B than A? Wait: unpinned is near C, B has priority 3 > C's priority 1.
+        // A also has priority 3, so make A reject? No, A is closer to C than B! Put B closer to C than A.
+        var t2 = new Town_();
+        var a2 = t2.Stock(2, 2, priority: 3);
+        var b2 = t2.Stock(22, 2, priority: 3);
+        var c2 = t2.Stock(22, 10, priority: 1);
+        AddStock(a2, "wood", 40);
+        AddStock(c2, "wood", 7);
+        var (r2, _) = Routes.Create(t2.World, Town_.Db, a2.Id, b2.Id, "wood", 12);
+
+        var u2 = t2.Worker("cobble_golem", 22, 14);
+        var p2 = t2.Worker("cobble_golem", 2, 6);
+        Workers.SetPinnedRoute(p2, r2!.Id);
+
+        t2.Run(LogisticsEngine.AssignIntervalTicks);
+        Assert.NotNull(t2.State(u2).Job);
+        Assert.Equal(EntityId.None, t2.State(u2).Job!.Route);
+        Assert.Equal(b2.Id, t2.State(u2).Job!.Stops[1].Entity);
+        Assert.Equal(7, t2.State(u2).Job!.Stops[0].N);
+
+        Assert.NotNull(t2.State(p2).Job);
+        Assert.Equal(r2.Id, t2.State(p2).Job!.Route);
+        Assert.Equal(5, t2.State(p2).Job!.Stops[0].N);
+
+        t2.Run(400);
+        Assert.Equal(12, StockCount(t2.World, b2.Id, "wood"));
+    }
+
+    [Fact]
+    public void RouteToWorkstation_DeliversCopperOreToSmelter()
+    {
+        var t = new Town_();
+        var a = t.Stock(2, 2);
+        var smelter = t.Station("smelter", 12, 2);
+        AddStock(a, "copper_ore", 15);
+
+        var (route, err) = Routes.Create(t.World, Town_.Db, a.Id, smelter.Id, "copper_ore", 8);
+        Assert.Equal(RouteError.None, err);
+
+        var g = t.Worker("cobble_golem", 2, 6);
+        Workers.SetPinnedRoute(g, route!.Id);
+
+        var ticks = t.RunUntil(() => Workstations.GetState(smelter).Input.Count("copper_ore") == 8, 400);
+        Assert.True(ticks >= 0, "Smelter did not receive 8 copper_ore");
+        t.Run(50);
+        Assert.Equal(8, Workstations.GetState(smelter).Input.Count("copper_ore"));
+        Assert.Equal(7, StockCount(t.World, a.Id, "copper_ore"));
+    }
+
+    [Fact]
+    public void UnpinnedRoute_DoesNotChangeJobBoardBehavior()
+    {
+        static string RunWithoutRouteEntity(bool withRoute)
+        {
+            var t = new Town_();
+            var a = t.Stock(2, 2, priority: 3);
+            var b = t.Stock(14, 2, priority: 1);
+            AddStock(b, "wood", 15);
+            t.Worker("cobble_golem", 8, 6);
+
+            EntityId routeId = default;
+            if (withRoute)
+            {
+                var (r, _) = Routes.Create(t.World, Town_.Db, a.Id, b.Id, "wood", 10);
+                routeId = r!.Id;
+            }
+
+            t.Run(250);
+            if (routeId.IsValid) t.World.RemoveEntity(routeId);
+            return t.Fingerprint();
+        }
+
+        Assert.Equal(RunWithoutRouteEntity(false), RunWithoutRouteEntity(true));
+    }
+
+    [Fact]
+    public void ProtectedTarget_PreventsRebalancePingPong()
+    {
+        var t = new Town_();
+        // A has higher priority than B, but a pinned route A -> B maintains 10 wood in B.
+        var a = t.Stock(2, 2, priority: 4);
+        var b = t.Stock(12, 2, priority: 1);
+        AddStock(a, "wood", 20);
+
+        var (route, _) = Routes.Create(t.World, Town_.Db, a.Id, b.Id, "wood", 10);
+        var pinned = t.Worker("cobble_golem", 2, 6);
+        var free = t.Worker("cobble_golem", 12, 6);
+        Workers.SetPinnedRoute(pinned, route!.Id);
+
+        t.Run(400);
+        Assert.Equal(10, StockCount(t.World, b.Id, "wood"));
+        Assert.Equal(10, StockCount(t.World, a.Id, "wood"));
+        Assert.Null(t.State(free).Job);
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public void RemovingEndpoint_DeletesRouteFreesWorkerAndPreservesItems(bool removeSource, bool afterPickup)
+    {
+        var t = new Town_();
+        var a = t.Stock(2, 2);
+        var b = t.Stock(24, 2);
+        var c = t.Stock(12, 10); // fallback stockpile
+        AddStock(a, "wood", 20);
+
+        var (route, _) = Routes.Create(t.World, Town_.Db, a.Id, b.Id, "wood", 10);
+        var g = t.Worker("cobble_golem", 12, 6);
+        Workers.SetPinnedRoute(g, route!.Id);
+
+        if (afterPickup)
+        {
+            var ticks = t.RunUntil(() => t.State(g).Carry is { Item: "wood", N: 10 }, 300);
+            Assert.True(ticks >= 0, "Worker never picked up wood");
+        }
+        else
+        {
+            var ticks = t.RunUntil(() => t.State(g).Job is not null && t.State(g).Carry is null, 50);
+            Assert.True(ticks >= 0, "Worker never started route job");
+        }
+
+        var removedEntity = removeSource ? a : b;
+        var removedStock = StockCount(t.World, removedEntity.Id, "wood");
+        var expectedRemaining = TotalItemInWorld(t.World, "wood") - removedStock;
+
+        t.World.RemoveEntity(removedEntity.Id);
+        t.Run(20);
+
+        Assert.Empty(Routes.All(t.World));
+        Assert.Equal(EntityId.None, t.State(g).PinnedRoute);
+        Assert.Null(t.State(g).Job);
+        Assert.Null(t.State(g).Carry);
+        Assert.Equal(expectedRemaining, TotalItemInWorld(t.World, "wood"));
+        Assert.DoesNotContain(t.World.Ledger, l => l.Kind == LedgerKinds.ItemLost);
+    }
+
+    [Fact]
+    public void InterruptedRouteWithNoStockpile_KeepsCarryUntilRoomExists()
+    {
+        var t = new Town_();
+        var a = t.Stock(2, 2);
+        var b = t.Stock(20, 2);
+        AddStock(a, "wood", 10);
+
+        var (route, _) = Routes.Create(t.World, Town_.Db, a.Id, b.Id, "wood", 10);
+        var g = t.Worker("cobble_golem", 2, 6);
+        Workers.SetPinnedRoute(g, route!.Id);
+
+        var picked = t.RunUntil(() => t.State(g).Carry is { Item: "wood", N: 10 }, 200);
+        Assert.True(picked >= 0);
+
+        // Remove both stockpiles: no room anywhere.
+        t.World.RemoveEntity(a.Id);
+        t.World.RemoveEntity(b.Id);
+        t.Run(50);
+
+        Assert.Null(t.State(g).Job);
+        Assert.Equal(new ItemStack("wood", 10), t.State(g).Carry);
+        Assert.DoesNotContain(t.World.Ledger, l => l.Kind == LedgerKinds.ItemLost);
+
+        // Now create a stockpile: worker stores carried wood on next self-care retry.
+        var c = t.Stock(6, 6);
+        var stored = t.RunUntil(() => t.State(g).Carry is null, 100);
+        Assert.True(stored >= 0, "Carried wood was not stored once a stockpile appeared");
+        Assert.Equal(10, StockCount(t.World, c.Id, "wood"));
+    }
+
+    [Fact]
+    public void SaveLoadMidTrip_ResumesJobAndHoldsThreshold()
+    {
+        var t = new Town_();
+        var a = t.Stock(2, 2);
+        var b = t.Stock(22, 2);
+        AddStock(a, "wood", 40);
+
+        var (route, _) = Routes.Create(t.World, Town_.Db, a.Id, b.Id, "wood", 12);
+        var g1 = t.Worker("cobble_golem", 2, 6);
+        var g2 = t.Worker("cobble_golem", 3, 6);
+        Workers.SetPinnedRoute(g1, route!.Id);
+        Workers.SetPinnedRoute(g2, route.Id);
+
+        var picked = t.RunUntil(() => t.State(g1).Carry is { Item: "wood", N: 10 }, 200);
+        Assert.True(picked >= 0);
+
+        var saveDir = Path.Combine(_dir, "save");
+        new SaveStore(saveDir).Save(t.World, "hash");
+
+        var loadedWorld = new SaveStore(saveDir).Load().World;
+        var t2 = new Town_(loadedWorld);
+        for (var i = 0; i < 400; i++)
+        {
+            t2.Run(1);
+            var atB = StockCount(t2.World, b.Id, "wood");
+            var inTransit = t2.Engine.Reservations.Get($"in:{b.Id}:wood");
+            Assert.True(atB + inTransit <= 12);
+        }
+
+        Assert.Equal(12, StockCount(t2.World, b.Id, "wood"));
+        Assert.Equal(28, StockCount(t2.World, a.Id, "wood"));
+    }
+
+    [Fact]
+    public void HasRunnableWork_BecomesFalseWhenThresholdReached()
+    {
+        var t = new Town_();
+        var a = t.Stock(2, 2);
+        var b = t.Stock(12, 2);
+        AddStock(a, "wood", 30);
+
+        var (route, _) = Routes.Create(t.World, Town_.Db, a.Id, b.Id, "wood", 10);
+        var g = t.Worker("cobble_golem", 2, 6);
+        Workers.SetPinnedRoute(g, route!.Id);
+
+        Assert.True(t.Engine.HasRunnableWork(t.World));
+        var done = t.RunUntil(() => !t.Engine.HasRunnableWork(t.World), 400);
+        Assert.True(done >= 0, "HasRunnableWork never became false");
+        Assert.Equal(10, StockCount(t.World, b.Id, "wood"));
+    }
+}

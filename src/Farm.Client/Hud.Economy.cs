@@ -10,6 +10,10 @@ public partial class Hud
 {
 
     private static readonly string[] Modes = ["do_n", "until_stock", "forever"];
+    private ulong _routeSrc;
+    private ulong _routeDst;
+    private string _routeItem = "";
+    private int _routeMaintain;
 
     private string ItemName(string id) => _s.Db.Items.GetValueOrDefault(id)?.Name ?? id;
 
@@ -100,6 +104,118 @@ public partial class Hud
             var zid = z.Id; var next = (z.Priority + 1) % 5;
             wanted.Add(($"Stockpile #{z.Id} priority [{z.Priority}]", () => new SetStockpilePriorityIntent { StockpileId = zid, Priority = next }, "Stockpile priority"));
         }
-        return "L" + string.Join("|", wanted.Select(x => x.Text));
+        var routeSig = BuildRoutesSection(sb, wanted);
+        return "L" + string.Join("|", wanted.Select(x => x.Text)) + routeSig;
+    }
+
+    private string BuildRoutesSection(StringBuilder sb, List<(string Text, Func<Intent> Make, string What)> wanted)
+    {
+        var c = _s.Client;
+        sb.AppendLine("— Routes —");
+        if (c.Routes.Count == 0) sb.AppendLine("(no routes)");
+        foreach (var r in c.Routes)
+        {
+            sb.AppendLine(RouteView.Line(_s.Db, r, c.Stations, c.Stockpiles, c.Workers));
+            var rid = r.Id;
+            wanted.Add(($"Delete route #{rid}", () => new DeleteRouteIntent { RouteId = rid }, $"Delete route #{rid}"));
+        }
+        foreach (var w in c.Workers)
+        {
+            if (!w.Priorities.Any(p => p.Item == "haul")) continue;
+            var wid = w.Id;
+            var nextPin = RouteView.NextPin(c.Routes, w.PinnedRoute);
+            var tag = w.PinnedRoute != 0 ? $"#{w.PinnedRoute}" : "none";
+            wanted.Add(($"{w.Name}: route [{tag}]", () => new PinRouteIntent { WorkerId = wid, RouteId = nextPin }, $"{w.Name} route"));
+        }
+
+        var (endpoints, choices) = NormalizeRouteDraft();
+        return $"|R:{string.Join(",", c.Routes.Select(r => r.Id))}|D:{_routeSrc}:{_routeDst}:{_routeItem}:{_routeMaintain}|E:{string.Join(",", endpoints)}|C:{string.Join(",", choices)}";
+    }
+
+    private (List<ulong> Endpoints, IReadOnlyList<string> Choices) NormalizeRouteDraft()
+    {
+        var c = _s.Client;
+        var endpoints = c.Stockpiles.Select(z => z.Id).Concat(c.Stations.Select(st => st.Id)).ToList();
+        if (endpoints.Count == 0)
+        {
+            _routeSrc = 0; _routeDst = 0; _routeItem = ""; _routeMaintain = 0;
+            return (endpoints, []);
+        }
+        if (!endpoints.Contains(_routeSrc))
+        {
+            _routeSrc = endpoints[0]; _routeItem = ""; _routeMaintain = 0;
+        }
+        if (!endpoints.Contains(_routeDst))
+        {
+            _routeDst = endpoints.FirstOrDefault(id => id != _routeSrc);
+            if (_routeDst == 0) _routeDst = endpoints[0];
+            _routeItem = ""; _routeMaintain = 0;
+        }
+        var choices = RouteView.ItemChoices(_s.Db, _routeSrc, _routeDst, c.Stations, c.Stockpiles);
+        if (choices.Count == 0)
+        {
+            _routeItem = ""; _routeMaintain = 0;
+        }
+        else if (!choices.Contains(_routeItem))
+        {
+            _routeItem = choices[0]; _routeMaintain = 0;
+        }
+        if (string.IsNullOrEmpty(_routeItem)) _routeMaintain = 0;
+        return (endpoints, choices);
+    }
+
+    private void AddRouteDraftButtons()
+    {
+        var c = _s.Client;
+        var (endpoints, choices) = NormalizeRouteDraft();
+        if (endpoints.Count == 0) return;
+
+        var srcBtn = new Godot.Button { Text = $"Route source: {RouteView.Endpoint(_s.Db, _routeSrc, c.Stations, c.Stockpiles)}" };
+        srcBtn.Pressed += () =>
+        {
+            var i = endpoints.IndexOf(_routeSrc);
+            _routeSrc = endpoints[(i + 1) % endpoints.Count];
+            var nextChoices = RouteView.ItemChoices(_s.Db, _routeSrc, _routeDst, c.Stations, c.Stockpiles);
+            _routeItem = nextChoices.Count > 0 ? nextChoices[0] : "";
+            _routeMaintain = 0;
+        };
+        _buttons.AddChild(srcBtn);
+
+        var dstBtn = new Godot.Button { Text = $"Route target: {RouteView.Endpoint(_s.Db, _routeDst, c.Stations, c.Stockpiles)}" };
+        dstBtn.Pressed += () =>
+        {
+            var i = endpoints.IndexOf(_routeDst);
+            _routeDst = endpoints[(i + 1) % endpoints.Count];
+            var nextChoices = RouteView.ItemChoices(_s.Db, _routeSrc, _routeDst, c.Stations, c.Stockpiles);
+            _routeItem = nextChoices.Count > 0 ? nextChoices[0] : "";
+            _routeMaintain = 0;
+        };
+        _buttons.AddChild(dstBtn);
+
+        if (choices.Count > 0)
+        {
+            var itemLabel = string.IsNullOrEmpty(_routeItem) ? "any item" : ItemName(_routeItem);
+            var itemBtn = new Godot.Button { Text = $"Route item: {itemLabel}" };
+            itemBtn.Pressed += () =>
+            {
+                var i = -1;
+                for (var k = 0; k < choices.Count; k++) if (choices[k] == _routeItem) { i = k; break; }
+                _routeItem = choices[(i + 1) % choices.Count];
+                if (string.IsNullOrEmpty(_routeItem)) _routeMaintain = 0;
+            };
+            _buttons.AddChild(itemBtn);
+        }
+
+        if (!string.IsNullOrEmpty(_routeItem))
+        {
+            var maintBtn = new Godot.Button { Text = $"Route maintain: {(_routeMaintain == 0 ? "none" : _routeMaintain.ToString())}" };
+            maintBtn.Pressed += () => _routeMaintain = RouteView.NextMaintain(_routeMaintain);
+            _buttons.AddChild(maintBtn);
+        }
+
+        var src = _routeSrc; var dst = _routeDst; var item = _routeItem; var maintain = _routeMaintain;
+        var createBtn = new Godot.Button { Text = "Create route" };
+        createBtn.Pressed += () => _s.Send(new CreateRouteIntent { SourceId = src, TargetId = dst, Item = item, Maintain = maintain }, "Create route");
+        _buttons.AddChild(createBtn);
     }
 }

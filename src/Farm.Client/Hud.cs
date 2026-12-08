@@ -279,6 +279,7 @@ public partial class Hud : CanvasLayer
             _buttons.AddChild(b);
         }
         if (_kind == PanelKind.Npc) AddNpcButtons();
+        if (_kind == PanelKind.Ledger) AddRouteDraftButtons();
         var close = new Button { Text = "Close (Esc)" };
         close.Pressed += Close;
         _buttons.AddChild(close);

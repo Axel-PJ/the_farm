@@ -503,6 +503,9 @@ public sealed partial class GameServer : IDisposable
             case AddBillIntent t: AddBill(s, msg, t); return;
             case BillControlIntent t: ControlBill(s, msg, t); return;
             case SetStockpilePriorityIntent t: SetStockpilePriority(s, msg, t); return;
+            case CreateRouteIntent t: CreateRoute(s, msg, t); return;
+            case DeleteRouteIntent t: DeleteRoute(s, msg, t); return;
+            case PinRouteIntent t: PinRoute(s, msg, t); return;
             case PlaceSiteIntent t: PlaceSite(s, msg, t); return;
             case StartSiteIntent t: StartSite(s, msg, t); return;
             case SiteDeliverIntent t: DeliverToSite(s, msg, t); return;
@@ -720,7 +723,7 @@ public sealed partial class GameServer : IDisposable
                 var wc = ChunkCoord.FromTile(w.X, w.Y);
                 if (Math.Max(Math.Abs(wc.X - center.X), Math.Abs(wc.Y - center.Y)) > _opt.InterestRadius) continue;
                 var ws = Workers.GetState(w);
-                snap.Workers.Add(new WorkerSnapshot { Id = w.Id.Value, Species = w.Def ?? "", Name = ws.Name, X = w.X, Y = w.Y, Activity = ws.Activity, CarryItem = ws.Carry?.Item ?? "", CarryN = ws.Carry?.N ?? 0, Priorities = PriorityCounts(ws), Stage = ws.StageId, EligibleStage = ws.EligibleStage, LeadingBranch = ws.LeadingBranch, Parts = PartSnapshot(w.Def ?? "", ws), KeepsakeItem = ws.KeepsakeItem ?? "" });
+                snap.Workers.Add(new WorkerSnapshot { Id = w.Id.Value, Species = w.Def ?? "", Name = ws.Name, X = w.X, Y = w.Y, Activity = ws.Activity, CarryItem = ws.Carry?.Item ?? "", CarryN = ws.Carry?.N ?? 0, Priorities = PriorityCounts(ws), Stage = ws.StageId, EligibleStage = ws.EligibleStage, LeadingBranch = ws.LeadingBranch, Parts = PartSnapshot(w.Def ?? "", ws), KeepsakeItem = ws.KeepsakeItem ?? "", PinnedRoute = ws.PinnedRoute.Value });
             }
             _transport.Send(s.Peer, snap.Serialize(), reliable: false);
             SendStructures(s, interest);
@@ -772,6 +775,7 @@ public sealed partial class GameServer : IDisposable
             Nodes = NodeSnapshots(interest),
             Buildings = BuildingSnapshots(interest),
             Lights = LightSnapshots(interest),
+            Routes = RouteSnapshots(),
         };
         var bytes = msg.Serialize(); // Tick is 0 here: it must not make every comparison differ
         if (s.LastStructures is not null && bytes.AsSpan().SequenceEqual(s.LastStructures)) return;

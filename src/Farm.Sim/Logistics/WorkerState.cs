@@ -36,6 +36,7 @@ public sealed class JobState
     public double Progress { get; set; }
     public EntityId Station { get; set; }
     public EntityId Bill { get; set; }
+    public EntityId Route { get; set; }
     public string WorkType { get; set; } = "";
     /// <summary>Stable offer identity, used to back off from offers that failed (e.g. unreachable).</summary>
     public string Key { get; set; } = "";
@@ -70,6 +71,7 @@ public sealed class WorkerState
     public NeedState Need { get; set; } = new();
     public double? Fuel { get; set; }
     public EntityId PinnedStation { get; set; }
+    public EntityId PinnedRoute { get; set; }
     public EntityId Home { get; set; }
     public Dictionary<string, int> Priorities { get; set; } = [];
     public string Activity { get; set; } = Activities.Idle;
@@ -188,6 +190,13 @@ public static class Workers
     {
         var s = GetState(worker);
         s.PinnedStation = station;
+        SetState(worker, s);
+    }
+
+    public static void SetPinnedRoute(Entity worker, EntityId route)
+    {
+        var s = GetState(worker);
+        s.PinnedRoute = route;
         SetState(worker, s);
     }
 
