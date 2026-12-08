@@ -8,7 +8,7 @@ namespace Farm.Sim.Save;
 /// Binary chunk file (<c>chunks/x_y.bin</c>). Layout, little-endian:
 /// "FCHK" | u8 format | i32 cx | i32 cy | 256 x (u16 kind, u8 flags) | [format 2: u16 cropCount, then per crop
 /// u16 tileIndex (ly*16+lx), u8 idLen, idLen UTF-8 bytes, i32 progress, i32 moisture].
-/// Format 1 = tiles only (schema v1); format 2 adds crops (schema v2); format 3 (M2 Step 2,
+/// Format 1 = tiles only (schema v1); format 2 adds crops (schema v2, see <see cref="ChunkFormatV1ToV2"/>); format 3 (M2 Step 2,
 /// ADR-006) keeps the same layout but defines the flag bits: 1 = indoor, 2 = tilled, 4 = fertilized; format 4 (M3a,
 /// ADR-008) keeps the same layout and additionally defines bit 8 = cave. Format 4 is always written; formats 2, 3 and 4 are
 /// decoded (a v2 file simply never has the fertilized or cave bit).
