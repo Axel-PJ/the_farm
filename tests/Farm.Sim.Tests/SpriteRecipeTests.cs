@@ -136,16 +136,16 @@ public sealed class SpriteRecipeTests
     {
         const string json = """
         {"id":"x","width":3,"height":3,"outline":false,"palette":{"y":"#ffe08a","i":"#211c2b"},
-         "parts":{"p":["y","y"],"q":["i","."]},"animations":{"idle":[{"ms":160,"layers":[{"part":"p","x":1,"y":0},{"part":"q","x":0,"y":0}]}]}}
+         "parts":{"p":["y","y"],"q":["i","."]},"animations":{"idle":[{"ms":160,"layers":[{"part":"p","x":1,"y":0},{"part":"q","x":1,"y":0}]}]}}
         """;
         var result = SpriteRecipe.Parse(json);
         Assert.Single(result);
         var (_, image) = result[0];
         // bottom layer p (1,0): y,y at (1,0),(1,1)
-        // top layer q (0,0): i at (0,0), . at (0,1)
+        // top layer q (1,0): i at (1,0), . at (1,1)
         uint[] expected =
         [
-            0x211C2BFF, 0xFFE08AFF, 0u,
+            0u, 0x211C2BFF, 0u,
             0u, 0xFFE08AFF, 0u,
             0u, 0u, 0u,
         ];
