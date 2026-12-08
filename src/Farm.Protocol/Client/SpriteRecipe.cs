@@ -52,6 +52,9 @@ public static class SpriteRecipe
             palette[p.Name[0]] = ParseHexColor(p.Value.GetString()!);
         }
 
+        if (outline && !palette.ContainsKey('i'))
+            throw new FormatException("outline requires palette key 'i'.");
+
         var partsEl = GetProp(root, "parts");
         if (partsEl.ValueKind != JsonValueKind.Object)
             throw new FormatException("parts must be an object.");
@@ -77,6 +80,15 @@ public static class SpriteRecipe
                 if (r.Length != rowLen)
                     throw new FormatException("part rows must have the same length.");
             }
+            foreach (var row in rows)
+            {
+                foreach (var ch in row)
+                {
+                    if (ch == '.') continue;
+                    if (!palette.ContainsKey(ch))
+                        throw new FormatException($"unknown palette key '{ch}'.");
+                }
+            }
             parts[p.Name] = rows;
         }
 
@@ -92,13 +104,13 @@ public static class SpriteRecipe
             if (anim.Value.GetArrayLength() == 0)
                 throw new FormatException("animation must have at least one image.");
             count++;
-            result.Add((anim.Name, RenderImage(anim.Value[0], parts, palette, width, height, outline)));
+            var first = RenderImage(anim.Value[0], parts, palette, width, height, outline);
+            for (var i = 1; i < anim.Value.GetArrayLength(); i++)
+                RenderImage(anim.Value[i], parts, palette, width, height, outline);
+            result.Add((anim.Name, first));
         }
         if (count == 0)
             throw new FormatException("animations must not be empty.");
-
-        if (outline && !palette.ContainsKey('i'))
-            throw new FormatException("outline requires palette key 'i'.");
 
         return result;
     }
@@ -136,7 +148,7 @@ public static class SpriteRecipe
 
             var partWidth = partRows[0].Length;
             var partHeight = partRows.Count;
-            if (x < margin || y < margin || x + partWidth > width - margin || y + partHeight > height - margin)
+            if (x < margin || y < margin || x > width - margin - partWidth || y > height - margin - partHeight)
                 throw new FormatException("part out of bounds.");
 
             for (var r = 0; r < partHeight; r++)
