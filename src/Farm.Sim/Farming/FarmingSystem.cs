@@ -41,7 +41,7 @@ public sealed class FarmingSystem(ContentDatabase content) : ISimSystem
         var tile = world.GetTile(x, y);
         if (!tile.Tilled) return new(FarmError.NotTilled);
         if (world.TryGetCrop(x, y, out _)) return new(FarmError.Occupied);
-        if (def.Environments.Count > 0 && !def.Environments.Contains(tile.Indoor ? "indoor" : "outdoor")) return new(FarmError.WrongEnvironment);
+        if (def.Environments.Count > 0 && !def.Environments.Contains(tile.Environment)) return new(FarmError.WrongEnvironment);
         if (!tile.Indoor && !InSeason(def, world.Clock.Season)) return new(FarmError.OutOfSeason);
         world.SetCrop(x, y, new CropState(cropId, 0, 0));
         return new(FarmError.None, SeedItem: def.Seed);

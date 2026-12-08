@@ -57,15 +57,14 @@ public static class Workstations
             var od = db.Workstations[other.Def!];
             if (x < other.X + od.Size[0] && other.X < x + w && y < other.Y + od.Size[1] && other.Y < y + h) return null;
         }
-        // Environment vs. tile indoor flag. TODO(M1 Step 3/world-gen): terrain kinds (water, rock, ...) and "cave"
-        // environment aren't modelled yet, so only the indoor flag is enforced here.
-        var anchorIndoor = world.GetTile(x, y).Indoor;
+        // Environment = cave, else indoor, else outdoor (Tile.Environment). A station never straddles two environments,
+        // even a multi-environment one, and must be allowed in the footprint's environment.
+        var env = world.GetTile(x, y).Environment;
         for (var ty = y; ty < y + h; ty++)
             for (var tx = x; tx < x + w; tx++)
             {
-                var indoor = world.GetTile(tx, ty).Indoor;
-                if (indoor != anchorIndoor) return null; // a station never straddles a wall, even a multi-environment one
-                if (!def.AllowsEnvironment(indoor ? "indoor" : "outdoor")) return null; // multi-environment stations fit either
+                if (world.GetTile(tx, ty).Environment != env) return null;
+                if (!def.AllowsEnvironment(env)) return null; // multi-environment stations fit any of their environments
             }
         if (Construction.Construction.BlocksFootprint(world, x, y, w, h)) return null; // not on top of a construction site
         var e = world.Spawn(EntityKind, defId, x, y);

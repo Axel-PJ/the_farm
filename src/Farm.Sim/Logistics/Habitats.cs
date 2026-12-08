@@ -45,9 +45,7 @@ public static class Habitats
         for (var ty = y; ty < y + h; ty++)
             for (var tx = x; tx < x + w; tx++)
             {
-                var indoor = world.GetTile(tx, ty).Indoor;
-                if (def.Environment == "indoor" && !indoor) return null;
-                if (def.Environment == "outdoor" && indoor) return null;
+                if (world.GetTile(tx, ty).Environment != def.Environment) return null;
             }
         var e = world.Spawn(EntityKind, defId, x, y);
         SetState(e, new HabitatState());

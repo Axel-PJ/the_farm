@@ -115,7 +115,7 @@ public static class AreaTools
             case AreaAction.Till: return !tile.Tilled && !tile.Indoor && !tile.Cave && db.IsBuildable(tile.Kind) && !c.ResourceNodes.Any(n => n.X == x && n.Y == y);
             default:
                 if (cropId is null || !db.Crops.TryGetValue(cropId, out var crop) || !tile.Tilled || planted) return false;
-                if (crop.Environments.Count > 0 && !crop.Environments.Contains(tile.Indoor ? "indoor" : "outdoor")) return false;
+                if (crop.Environments.Count > 0 && !crop.Environments.Contains(tile.Environment)) return false;
                 return tile.Indoor || FarmingSystem.InSeason(crop, (Season)c.WorldSeason);
         }
     }
