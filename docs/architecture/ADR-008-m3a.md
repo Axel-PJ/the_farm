@@ -20,7 +20,7 @@ La prédiction locale (`MovementPredictor`) et l'interpolation (`EntityInterpola
 - **Génération déterministe** à partir d'une graine `world_seed` sauvegardée. Carte unique, 256×256, 4 régions, aucun chargement.
 - Les types de terrain (eau, rivière, roche, paroi) utilisent le champ `Kind` existant de `Tile`, avec une table `terrain.json` (praticable, pêchable, constructible).
 - Les grottes sont des zones de la même carte, marquées par un nouveau bit de tuile `Cave` (format de chunk v4). `environment` d'une tuile = `cave`, sinon `indoor`, sinon `outdoor`.
-- **Fermes existantes :** la zone déjà jouée devient le Centre. La migration ne génère le terrain que dans les chunks **jamais modifiés** et hors des emprises de structures. Rien de construit ou de planté n'est déplacé.
+- **Fermes existantes :** abandonnées (décision du Studio Director). L'Île 1 est toujours générée en entier à la création d'une partie.
 - Le pathfinding traite l'eau et les parois comme bloquantes ; le déplacement du joueur aussi (première collision de tuile : à ajouter côté serveur **et** prédiction).
 
 ## 3. Lumière des grottes
@@ -44,7 +44,7 @@ La prédiction locale (`MovementPredictor`) et l'interpolation (`EntityInterpola
 - Les chances (double minerai) utilisent le même tirage déterministe que les errances, avec un compteur par joueur. Aucun `System.Random` dans la sim.
 
 ## 7. Sauvegarde
-**v7** : `world_seed`, routes, `errand`, maîtrises, compteur de tirage. Format de chunk v4. Test de chargement d'une sauvegarde v6 de référence.
+**v7** : `world_seed`, routes, `errand`, maîtrises, compteur de tirage. Format de chunk v4. **Aucune migration depuis v6 ou antérieur** : le serveur refuse ces sauvegardes avec un message clair, sans les modifier ni les effacer.
 
 ## 8. Ordre de construction
 1. **Atlas de sprites + test de couverture + autotiling** (dépend des sprites d'Iris, chemin critique).
