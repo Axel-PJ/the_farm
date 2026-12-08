@@ -44,11 +44,12 @@ public sealed partial class GameServer
         return true;
     }
 
+    private bool IsHive(Entity e) =>
+        Workstations.IsStation(e) && e.Def is not null
+        && _db.FarmObjects.TryGetValue(e.Def, out var fd) && fd.Kind == "hive";
+
     private int CountFarmObjects() =>
-        World.Entities.Count(e =>
-            FarmObjects.IsFarmObject(e)
-            || (Workstations.IsStation(e) && e.Def is not null
-                && _db.FarmObjects.TryGetValue(e.Def, out var fd) && fd.Kind == "hive"));
+        World.Entities.Count(e => FarmObjects.IsFarmObject(e) || IsHive(e));
 
     private void PlaceFarmObject(Session s, CommandMsg msg, PlaceFarmObjectIntent t)
     {

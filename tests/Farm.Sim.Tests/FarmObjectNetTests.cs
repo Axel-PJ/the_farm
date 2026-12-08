@@ -22,7 +22,7 @@ public sealed class FarmObjectNetTests
         public readonly GameClient Client;
         private readonly List<GameClient> _clients = [];
 
-        public Rig(List<ItemStack>? startingItems = null, Action<World>? prep = null, int maxFarmObjects = 512)
+        public Rig(List<ItemStack>? startingItems = null, Action<World>? prep = null, int maxFarmObjects = 512, int maxStations = 64)
         {
             World.Clock.Restore(1, WorldClock.DayBandStartTick, 0);
             prep?.Invoke(World);
@@ -36,6 +36,7 @@ public sealed class FarmObjectNetTests
                 StartingItems = startingItems ?? [],
                 StartingTreasury = 500,
                 MaxFarmObjects = maxFarmObjects,
+                MaxStations = maxStations,
             });
             Client = ConnectClient("client-secret-number-0219-player1", "P1");
         }
@@ -292,5 +293,63 @@ public sealed class FarmObjectNetTests
         var nonNormal = rig.Client.QualityInventory.GetValueOrDefault(("honey_cake", CookingQualities.FineTag))
                       + rig.Client.QualityInventory.GetValueOrDefault(("honey_cake", CookingQualities.MasterworkTag));
         Assert.True(nonNormal > 0, "Expected at least one fine or masterwork honey_cake over 6 cooks at cooking level 10.");
+    }
+
+    [Fact]
+    public void CookingMasteryUnlocks_GateStationStartAndBills()
+    {
+        Entity hearth1 = null!;
+        Entity hearth2 = null!;
+        var rig = new Rig(
+            startingItems: [new("flour", 2), new("honey", 2), new("sunberry_jam", 2), new("beeswax", 2)],
+            prep: w =>
+            {
+                hearth1 = Workstations.Place(w, Db, "hearth", 129, 128)!;
+                hearth2 = Workstations.Place(w, Db, "hearth", 126, 128)!;
+            });
+
+        // Load inputs into both hearths (loading is never mastery-gated)
+        Assert.Equal(CommandStatus.Ok, rig.Do(new StationLoadIntent { StationId = hearth1.Id.Value, Item = "flour", N = 1 }).Status);
+        Assert.Equal(CommandStatus.Ok, rig.Do(new StationLoadIntent { StationId = hearth1.Id.Value, Item = "honey", N = 1 }).Status);
+        Assert.Equal(CommandStatus.Ok, rig.Do(new StationLoadIntent { StationId = hearth2.Id.Value, Item = "sunberry_jam", N = 1 }).Status);
+        Assert.Equal(CommandStatus.Ok, rig.Do(new StationLoadIntent { StationId = hearth2.Id.Value, Item = "beeswax", N = 1 }).Status);
+
+        // Lv 1: cake_from_flour_honey is locked; loaded inputs stay in the hearth
+        Assert.Equal(CommandStatus.Rejected, rig.Do(new StationStartIntent { StationId = hearth1.Id.Value, Recipe = "cake_from_flour_honey" }).Status);
+        var st1 = Workstations.GetState(hearth1);
+        Assert.Equal(1, st1.Input.Count("flour"));
+        Assert.Equal(1, st1.Input.Count("honey"));
+        Assert.Null(st1.Run);
+        Assert.Equal(CommandStatus.Rejected, rig.Do(new AddBillIntent { StationId = hearth1.Id.Value, Recipe = "cake_from_flour_honey", Mode = BillModes.DoN, Target = 1 }).Status);
+
+        // Lv 2 (100 XP): cake_from_flour_honey is unlocked; seal_jam_with_wax is still locked
+        PlayerMasteries.AddXp(Db, rig.Player(), MasteryIds.Cooking, 100);
+        Assert.Equal(CommandStatus.Ok, rig.Do(new StationStartIntent { StationId = hearth1.Id.Value, Recipe = "cake_from_flour_honey" }).Status);
+        Assert.Equal(CommandStatus.Ok, rig.Do(new AddBillIntent { StationId = hearth1.Id.Value, Recipe = "cake_from_flour_honey", Mode = BillModes.DoN, Target = 1 }).Status);
+
+        Assert.Equal(CommandStatus.Rejected, rig.Do(new StationStartIntent { StationId = hearth2.Id.Value, Recipe = "seal_jam_with_wax" }).Status);
+        var st2 = Workstations.GetState(hearth2);
+        Assert.Equal(1, st2.Input.Count("sunberry_jam"));
+        Assert.Equal(1, st2.Input.Count("beeswax"));
+        Assert.Null(st2.Run);
+        Assert.Equal(CommandStatus.Rejected, rig.Do(new AddBillIntent { StationId = hearth2.Id.Value, Recipe = "seal_jam_with_wax", Mode = BillModes.DoN, Target = 1 }).Status);
+
+        // Lv 4 (450 XP total): seal_jam_with_wax is unlocked
+        PlayerMasteries.AddXp(Db, rig.Player(), MasteryIds.Cooking, 350);
+        Assert.Equal(CommandStatus.Ok, rig.Do(new StationStartIntent { StationId = hearth2.Id.Value, Recipe = "seal_jam_with_wax" }).Status);
+        Assert.Equal(CommandStatus.Ok, rig.Do(new AddBillIntent { StationId = hearth2.Id.Value, Recipe = "seal_jam_with_wax", Mode = BillModes.DoN, Target = 1 }).Status);
+    }
+
+    [Fact]
+    public void Beehive_DoesNotConsumeMaxStationsCap()
+    {
+        var rig = new Rig(
+            startingItems: [new("wood", 10), new("clover_herb", 3)],
+            maxStations: 1);
+
+        PlayerMasteries.AddXp(Db, rig.Player(), MasteryIds.Farming, 1000);
+        Assert.Equal(CommandStatus.Ok, rig.Do(new PlaceFarmObjectIntent { Def = "beehive", X = 128, Y = 129 }).Status);
+        Assert.Equal(CommandStatus.Ok, rig.Do(new PlaceStationIntent { Def = "mill", X = 129, Y = 128 }).Status);
+        Assert.Equal(CommandStatus.Rejected, rig.Do(new PlaceStationIntent { Def = "press", X = 126, Y = 128 }).Status);
     }
 }

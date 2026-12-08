@@ -519,7 +519,10 @@ public sealed partial class GameServer : IDisposable
             case GatherNodeIntent t: Gather(s, msg, t); return;
             case PlantSaplingIntent t: PlantSapling(s, msg, t); return;
             case StationLoadIntent t: Station(s, msg, t.StationId, (st, inv) => _stations.LoadInput(st, inv, t.Item ?? "", t.N)); return;
-            case StationStartIntent t: Station(s, msg, t.StationId, (st, _) => _stations.StartRecipe(st, t.Recipe ?? "", p.Id), persist: false); return;
+            case StationStartIntent t:
+                if (!CheckMasteryUnlock(p, t.Recipe ?? "", out var recipeLock)) { Fail(recipeLock); return; }
+                Station(s, msg, t.StationId, (st, _) => _stations.StartRecipe(st, t.Recipe ?? "", p.Id), persist: false);
+                return;
             case StationCollectIntent t: Station(s, msg, t.StationId, (st, inv) => _stations.CollectOutput(st, inv)); return;
             case StationRefuelIntent t: Station(s, msg, t.StationId, (st, inv) => _stations.Refuel(st, inv)); return;
             case FetchWaterIntent t: Station(s, msg, t.StationId, (st, inv) => _stations.FetchWater(st, inv)); return;
@@ -610,7 +613,7 @@ public sealed partial class GameServer : IDisposable
         if (!_db.Workstations.TryGetValue(t.Def ?? "", out var def) || !World.InBounds(t.X, t.Y)) { Ack(s, msg.ClientSeq, CommandStatus.Invalid, "Unknown station type or bad position."); return; }
         if (_db.FarmObjects.TryGetValue(t.Def ?? "", out var farmObj) && farmObj.Kind == "hive") { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Must be placed as a farm object."); return; }
         if (DistanceTo(s, t.X, t.Y, def.Size[0], def.Size[1]) > _opt.InteractRange) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Too far away."); return; }
-        if (Workstations.All(World).Count() >= _opt.MaxStations) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Station limit reached."); return; }
+        if (Workstations.All(World).Count(e => !IsHive(e)) >= _opt.MaxStations) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Station limit reached."); return; }
         if (Stockpiles.All(World).Any(z => { var zs = Stockpiles.GetState(z); return Stockpiles.Overlaps(t.X, t.Y, def.Size[0], def.Size[1], z.X, z.Y, zs.W, zs.H); }))
         { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Blocked by a stockpile."); return; }
         if (Workstations.Place(World, _db, t.Def!, t.X, t.Y) is null) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Cannot place here."); return; }
