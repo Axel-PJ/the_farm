@@ -23,8 +23,10 @@ public sealed class MorningLedger
     public List<string> NpcArrived { get; init; } = [];
     /// <summary>One line per completed favor, crediting who delivered, in ledger order.</summary>
     public List<string> FavorsDone { get; init; } = [];
+    /// <summary>One line per keepsake taken (Subject = item id, Amount = 1), in ledger order.</summary>
+    public List<string> Keepsakes { get; init; } = [];
 
-    public bool IsEmpty => Produced.Count == 0 && FuelBurned.Count == 0 && Lures.Count == 0 && Blocked.Count == 0 && SeasonTurned.Count == 0 && NpcArrived.Count == 0 && FavorsDone.Count == 0;
+    public bool IsEmpty => Produced.Count == 0 && FuelBurned.Count == 0 && Lures.Count == 0 && Blocked.Count == 0 && SeasonTurned.Count == 0 && NpcArrived.Count == 0 && FavorsDone.Count == 0 && Keepsakes.Count == 0;
 
     /// <summary>Rolls up the entries not yet reported (from <see cref="World.LedgerCursor"/>) without moving the cursor.</summary>
     public static MorningLedger Build(World world)
@@ -51,6 +53,8 @@ public sealed class MorningLedger
                     ledger.NpcArrived.Add(e.Message); break;
                 case LedgerKinds.FavorDone:
                     ledger.FavorsDone.Add(e.Message); break;
+                case LedgerKinds.Keepsake:
+                    ledger.Keepsakes.Add(e.Message); break;
             }
         }
         return ledger;
@@ -79,9 +83,10 @@ public sealed class MorningLedger
         Section("Fuel burned", FuelBurned.Select(kv => $"{kv.Value.ToString("0.##", inv)} x {kv.Key}"));
         Section("Lure arrivals", Lures);
         Section("Blocked bills", Blocked.Select(kv => $"{kv.Key}: {kv.Value}"));
-        // NPC arrivals, favors done and Season Turned cards come after the four existing sections and only when present, so the output is unchanged otherwise.
+        // NPC arrivals, favors done, keepsakes and Season Turned cards come after the four existing sections and only when present, so the output is unchanged otherwise.
         if (NpcArrived.Count > 0) Section("NPC arrived", NpcArrived);
         if (FavorsDone.Count > 0) Section("Favors done", FavorsDone);
+        if (Keepsakes.Count > 0) Section("Keepsakes", Keepsakes);
         foreach (var card in SeasonTurned)
         {
             sb.Append("Season Turned:\n");
