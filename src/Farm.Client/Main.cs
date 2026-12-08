@@ -26,6 +26,8 @@ public partial class Main : Node
     private WorldView _world = null!;
     private EntityLayer _entities = null!;
     private Camera2D _camera = null!;
+    /// <summary>Damped camera position in pixels; null until the first ready frame.</summary>
+    private (double X, double Y)? _cameraAt;
     private CanvasModulate _modulate = null!;
     private PointLight2D _lantern = null!;
     private Hud _hud = null!;
@@ -98,6 +100,7 @@ public partial class Main : Node
         AddChild(_camera);
         _hud = new Hud(_s);
         AddChild(_hud);
+        AddChild(new DebugOverlay());
         _hud.BlueprintPicked += id => { _charge.Cancel(); _buildingPick = Math.Max(0, Array.IndexOf(_buildings, id)); _tool = Tool.Build; UpdateToolText(); };
         UpdateToolText();
         if (args.Contains("--smoke")) _smoke = new Smoke(_s, this, _world, _roofs, _hud);
@@ -158,7 +161,9 @@ public partial class Main : Node
         _world.Sync(_s.Client);
         var (lx, ly) = _s.LocalPosition;
         var pos = new Vector2((float)(lx * GameSession.PxPerUnit), (float)(ly * GameSession.PxPerUnit));
-        _camera.Position = pos;
+        var cameraAt = _cameraAt is { } from ? RenderSmoothing.Damp(from, (pos.X, pos.Y), delta) : (pos.X, pos.Y);
+        _cameraAt = cameraAt;
+        _camera.Position = new Vector2((float)cameraAt.X, (float)cameraAt.Y);
         _lantern.Position = pos;
 
         // Day/night from the replicated world clock.
