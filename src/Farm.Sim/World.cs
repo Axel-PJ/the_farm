@@ -40,6 +40,8 @@ public static class LedgerKinds
     public const string FavorDelivery = "favor_delivery";
     /// <summary>A favor was completed, crediting everyone who delivered to it (Subject = favor id).</summary>
     public const string FavorDone = "favor_done";
+    /// <summary>A creature helped itself to its keepsake (Subject = item id, Amount = 1).</summary>
+    public const string Keepsake = "keepsake";
 }
 
 /// <summary>
