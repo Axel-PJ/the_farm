@@ -51,6 +51,7 @@ public static class Workstations
         var (w, h) = (def.Size[0], def.Size[1]);
         if (!World.InBounds(x, y) || !World.InBounds(x + w - 1, y + h - 1)) return null;
         if (Logistics.Landmarks.Blocks(world, x, y, w, h)) return null;
+        if (!db.CanBuildOn(world, x, y, w, h)) return null;
         foreach (var other in All(world))
         {
             var od = db.Workstations[other.Def!];

@@ -1,3 +1,5 @@
+using Farm.Sim;
+
 namespace Farm.Sim.Content;
 
 public sealed record ContentIssue(string File, string Path, string Message)
@@ -60,6 +62,15 @@ public sealed class ContentDatabase
 
     /// <summary>Buildable unless the kind is a known non-buildable terrain. Unknown kinds (or no <c>terrain.json</c>) are buildable.</summary>
     public bool IsBuildable(ushort kind) => TerrainAt(kind) is not { } t || t.Buildable;
+
+    /// <summary>True when every tile of the w×h footprint anchored at (x, y) is buildable terrain. Callers check bounds first.</summary>
+    public bool CanBuildOn(World world, int x, int y, int w, int h)
+    {
+        for (var ty = y; ty < y + h; ty++)
+            for (var tx = x; tx < x + w; tx++)
+                if (!IsBuildable(world.GetTile(tx, ty).Kind)) return false;
+        return true;
+    }
 
     private TerrainDef? TerrainAt(ushort kind)
     {

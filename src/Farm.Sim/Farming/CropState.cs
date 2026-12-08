@@ -48,6 +48,7 @@ public enum FarmError
     WrongEnvironment,
     AlreadyFertilized,
     NoCompost,
+    BadTerrain,
 }
 
 /// <summary>Items a harvest produced; the caller (inventory, #7) just adds it.</summary>
