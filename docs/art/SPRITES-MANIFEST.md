@@ -9,32 +9,32 @@ Toutes les recettes JSON ci-dessous sont produites via l'atelier Pixel art (`age
 - **Grille :** `16×16 px` partout dans ce lot (`width: 16`, `height: 16`).
 - **Contours (`outline`) :** `true` (contour encre `#211c2b` 1 px) sur tous les personnages, créatures, cultures, postes, habitats et accessoires ; `false` sur les **tuiles de terrain** (`assets/sprites/tiles/*`) pour que les entités ressortent nettement du sol.
 - **Cyan mana réservé (`#46e6e0`, clé `e`) :** utilisé **uniquement** sur les éléments arcaniques (`cobble_golem` rune de torse, `mana_bloom` fleur nocturne, `infuser` cristal de mana). Aucune autre recette ne l'utilise (notamment `tile_water` utilise la rampe bleu-sarcelle désaturée `#3a6f8f` / `#6a9bb5` / `#a9c9d8`).
-- **Compatibilité `SpriteRecipe` (#186) & `SpriteCatalog` (#191) :** toutes les pièces avec `outline: true` respectent strictement la marge 1 px (`1 <= x, y`, `x+w, y+h <= 15`) et l'existence de `palette["i"]` ; les cultures exposent `stage0`..`stage3` (+ `ready`). Note pour l'intégration #191/#158 : ce lot range les recettes sous `assets/sprites/<catégorie-pluriel>/` (conformément à `ART-BIBLE.md §8`) et inclut les tuiles/props M3a-M3b en avance ; `#191` ou le câblage `#158` peut mapper ou renommer les répertoires selon le contrat retenu.
+- **Compatibilité `SpriteRecipe` (#186) & `SpriteCatalog` (#191) :** toutes les pièces avec `outline: true` respectent strictement la marge 1 px (`1 <= x, y`, `x+w, y+h <= 15`) et l'existence de `palette["i"]` ; les cultures exposent `stage0`..`stage3` (+ `ready`). Les 14 recettes correspondant au contenu actuel sont rangées sous `assets/sprites/<catégorie>/` selon le contrat `SpriteCatalog` (#191) ; les 6 recettes en avance (tuiles de référence, lanterne, otarie) sont conservées sous `assets/sprites-staging/` en attendant leur contenu.
 
 ## Lot 1 — Boucle principale M1/M2 & priorités M3 (20 recettes validées)
 
 | Catégorie | ID (`id`) | Chemin | `outline` | Animations / états | Cyan mana |
 |---|---|---|---:|---|---:|
-| Prop M3a | `cave_lantern` | `assets/sprites/props/cave_lantern.json` | `true` | `allumee` (4f), `faible` (4f clignotant), `eteinte` (1f) | Non |
-| PNJ M3b | `npc_spinning_seal` | `assets/sprites/npcs/npc_spinning_seal.json` | `true` | `spin` (4f rotation complète sur rocher), `idle` (2f clignement) | Non |
-| Joueur | `player` | `assets/sprites/entities/player.json` | `true` | `idle` (2f), `walk` (4f), `tool` (2f) | Non |
-| Créature | `treant` | `assets/sprites/creatures/treant.json` | `true` | `idle` (2f), `walk` (4f), `sleep` (2f enraciné) | Non |
-| Créature | `lantern_moth` | `assets/sprites/creatures/lantern_moth.json` | `true` | `idle` (2f), `fly` (4f), `sleep` (2f ailes repliées) | Non |
-| Créature | `cobble_golem` | `assets/sprites/creatures/cobble_golem.json` | `true` | `idle` (2f), `walk` (4f), `unpowered` (1f assis) | **Oui** (rune torse) |
-| Culture | `wheat` | `assets/sprites/crops/wheat.json` | `true` | `stage0`..`stage3`, `ready` (2f étincelle) | Non |
-| Culture | `sunberry` | `assets/sprites/crops/sunberry.json` | `true` | `stage0`..`stage3`, `ready` (2f étincelle) | Non |
-| Culture | `mana_bloom` | `assets/sprites/crops/mana_bloom.json` | `true` | `stage0`..`stage3`, `ready` (2f lueur cyan) | **Oui** (fleur mana) |
-| Poste | `well` | `assets/sprites/stations/well.json` | `true` | `idle` (1f), `work` (2f seau + gouttes) | Non |
-| Poste | `mill` | `assets/sprites/stations/mill.json` | `true` | `idle` (1f), `work` (4f meule + farine) | Non |
-| Poste | `press` | `assets/sprites/stations/press.json` | `true` | `idle` (1f), `work` (2f vis + goutte jus) | Non |
-| Poste | `hearth` | `assets/sprites/stations/hearth.json` | `true` | `idle` (1f braises), `work` (3f flammes + vapeur) | Non |
-| Poste | `infuser` | `assets/sprites/stations/infuser.json` | `true` | `idle` (1f), `work` (3f pulsations cyan) | **Oui** (cristal mana) |
-| Habitat | `loam_patch` | `assets/sprites/habitats/loam_patch.json` | `true` | `idle` (1f parterre galets/terreau) | Non |
-| Habitat | `lantern_roost` | `assets/sprites/habitats/lantern_roost.json` | `true` | `idle` (2f lueur ambre) | Non |
-| Tuile | `tile_grass` | `assets/sprites/tiles/tile_grass.json` | `false` | `variant_0`, `variant_1` | Non |
-| Tuile | `tile_tilled` | `assets/sprites/tiles/tile_tilled.json` | `false` | `dry`, `wet` | Non |
-| Tuile | `tile_water` | `assets/sprites/tiles/tile_water.json` | `false` | `flow` (3f ondulation calme) | Non |
-| Tuile | `tile_cave` | `assets/sprites/tiles/tile_cave.json` | `false` | `floor`, `wall` | Non |
+| Prop M3a | `cave_lantern` | `assets/sprites-staging/props/cave_lantern.json` | `true` | `allumee` (4f), `faible` (4f clignotant), `eteinte` (1f) | Non |
+| PNJ M3b | `npc_spinning_seal` | `assets/sprites-staging/npcs/npc_spinning_seal.json` | `true` | `spin` (4f rotation complète sur rocher), `idle` (2f clignement) | Non |
+| Joueur | `player` | `assets/sprites/player/farmer.json` | `true` | `idle` (2f), `walk` (4f), `tool` (2f) | Non |
+| Créature | `treant` | `assets/sprites/species/treant.json` | `true` | `idle` (2f), `walk` (4f), `sleep` (2f enraciné) | Non |
+| Créature | `lantern_moth` | `assets/sprites/species/lantern_moth.json` | `true` | `idle` (2f), `fly` (4f), `sleep` (2f ailes repliées) | Non |
+| Créature | `cobble_golem` | `assets/sprites/species/cobble_golem.json` | `true` | `idle` (2f), `walk` (4f), `unpowered` (1f assis) | **Oui** (rune torse) |
+| Culture | `wheat` | `assets/sprites/crop/wheat.json` | `true` | `stage0`..`stage3`, `ready` (2f étincelle) | Non |
+| Culture | `sunberry` | `assets/sprites/crop/sunberry.json` | `true` | `stage0`..`stage3`, `ready` (2f étincelle) | Non |
+| Culture | `mana_bloom` | `assets/sprites/crop/mana_bloom.json` | `true` | `stage0`..`stage3`, `ready` (2f lueur cyan) | **Oui** (fleur mana) |
+| Poste | `well` | `assets/sprites/station/well.json` | `true` | `idle` (1f), `work` (2f seau + gouttes) | Non |
+| Poste | `mill` | `assets/sprites/station/mill.json` | `true` | `idle` (1f), `work` (4f meule + farine) | Non |
+| Poste | `press` | `assets/sprites/station/press.json` | `true` | `idle` (1f), `work` (2f vis + goutte jus) | Non |
+| Poste | `hearth` | `assets/sprites/station/hearth.json` | `true` | `idle` (1f braises), `work` (3f flammes + vapeur) | Non |
+| Poste | `infuser` | `assets/sprites/station/infuser.json` | `true` | `idle` (1f), `work` (3f pulsations cyan) | **Oui** (cristal mana) |
+| Habitat | `loam_patch` | `assets/sprites/habitat/loam_patch.json` | `true` | `idle` (1f parterre galets/terreau) | Non |
+| Habitat | `lantern_roost` | `assets/sprites/habitat/lantern_roost.json` | `true` | `idle` (2f lueur ambre) | Non |
+| Tuile | `tile_grass` | `assets/sprites-staging/tiles/tile_grass.json` | `false` | `variant_0`, `variant_1` | Non |
+| Tuile | `tile_tilled` | `assets/sprites-staging/tiles/tile_tilled.json` | `false` | `dry`, `wet` | Non |
+| Tuile | `tile_water` | `assets/sprites-staging/tiles/tile_water.json` | `false` | `flow` (3f ondulation calme) | Non |
+| Tuile | `tile_cave` | `assets/sprites-staging/tiles/tile_cave.json` | `false` | `floor`, `wall` | Non |
 
 *(Total : 20 recettes validées dans le Lot 1.)*
 

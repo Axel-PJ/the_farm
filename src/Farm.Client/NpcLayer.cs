@@ -11,6 +11,9 @@ public partial class NpcLayer : Node2D
     private bool _ready;
 
     public GameSession? Session { get; set; }
+    public SpriteStore? Sprites { get; set; }
+
+    public NpcLayer() => TextureFilter = TextureFilterEnum.Nearest;
 
     public override void _Process(double delta)
     {
@@ -69,16 +72,22 @@ public partial class NpcLayer : Node2D
     /// <summary>Placeholder NPC sprite standing on <paramref name="feet"/>: robe and head, coloured by the shop they keep.</summary>
     private void DrawNpc(Vector2 feet, string npc, Font font)
     {
-        var robe = Townsfolk.ShopOf(npc) switch
+        Sprites?.DrawShadow(this, feet);
+        var fp = new Rect2(feet.X - Atlas.TilePx / 2f, feet.Y - Atlas.TilePx, Atlas.TilePx, Atlas.TilePx);
+        if (Sprites is null || !Sprites.TryDraw(this, $"npc/{npc}", fp))
         {
-            ShopKind.Market => new Color(0.75f, 0.3f, 0.2f), ShopKind.Smithy => new Color(0.3f, 0.3f, 0.35f),
-            ShopKind.Botanist => new Color(0.2f, 0.55f, 0.35f), _ => Colors.Gray,
-        };
-        var body = new Rect2(feet.X - 5, feet.Y - 14, 10, 13);
-        DrawRect(body, robe);
-        DrawRect(body, Colors.Black, false, 1f);
-        DrawCircle(feet - new Vector2(0, 19), 5f, new Color(0.93f, 0.76f, 0.6f));
-        DrawArc(feet - new Vector2(0, 19), 5f, 0, Mathf.Tau, 12, Colors.Black, 1f);
+            var robe = Townsfolk.ShopOf(npc) switch
+            {
+                ShopKind.Market => new Color(0.75f, 0.3f, 0.2f), ShopKind.Smithy => new Color(0.3f, 0.3f, 0.35f),
+                ShopKind.Botanist => new Color(0.2f, 0.55f, 0.35f), _ => Colors.Gray,
+            };
+            var body = new Rect2(feet.X - 5, feet.Y - 14, 10, 13);
+            DrawRect(body, robe);
+            DrawRect(body, Colors.Black, false, 1f);
+            DrawCircle(feet - new Vector2(0, 19), 5f, new Color(0.93f, 0.76f, 0.6f));
+            DrawArc(feet - new Vector2(0, 19), 5f, 0, Mathf.Tau, 12, Colors.Black, 1f);
+            Sprites?.DrawMarker(this, fp.Position);
+        }
         DrawString(font, feet + new Vector2(-24, 8), Townsfolk.Name(npc), HorizontalAlignment.Left, -1, 6, Colors.White);
     }
 }

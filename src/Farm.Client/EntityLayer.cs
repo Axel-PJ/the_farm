@@ -13,6 +13,9 @@ namespace Farm.Client;
 public partial class EntityLayer : Node2D
 {
     public GameSession? Session { get; set; }
+    public SpriteStore? Sprites { get; set; }
+
+    public EntityLayer() => TextureFilter = TextureFilterEnum.Nearest;
     public (int X, int Y)? Hover { get; set; }
     public (int W, int H, bool Valid)? Ghost { get; set; }
     /// <summary>0..1 while an area tool is held, else null.</summary>
@@ -51,7 +54,7 @@ public partial class EntityLayer : Node2D
 
     /// <summary>The fields of a worker that <see cref="_Draw"/> shows, apart from its sampled position.</summary>
     private readonly record struct WorkerLook(
-        ulong Id, string Species, string Name, string Activity, string CarryItem, int CarryN,
+        ulong Id, string Species, string Stage, string Name, string Activity, string CarryItem, int CarryN,
         string EligibleStage, string LeadingBranch, string KeepsakeItem);
 
     public override void _Process(double delta)
@@ -79,7 +82,7 @@ public partial class EntityLayer : Node2D
         if (!ReferenceEquals(_workers, c.Workers))
         {
             _workers = c.Workers;
-            var looks = c.Workers.Select(w => new WorkerLook(w.Id, w.Species, w.Name, w.Activity, w.CarryItem, w.CarryN, w.EligibleStage, w.LeadingBranch, w.KeepsakeItem)).ToList();
+            var looks = c.Workers.Select(w => new WorkerLook(w.Id, w.Species, w.Stage, w.Name, w.Activity, w.CarryItem, w.CarryN, w.EligibleStage, w.LeadingBranch, w.KeepsakeItem)).ToList();
             changed |= !looks.SequenceEqual(_workerLooks);
             _workerLooks = looks;
             _glowing = looks.Any(w => !string.IsNullOrEmpty(w.EligibleStage));
@@ -134,9 +137,13 @@ public partial class EntityLayer : Node2D
         {
             var size = s.Db.Workstations.TryGetValue(st.Def, out var d) ? d.Size : [2, 2];
             var r = new Rect2(st.X * T, st.Y * T, size[0] * T, size[1] * T);
-            DrawRect(r, StationColors.GetValueOrDefault(st.Def, Colors.Gray));
-            DrawRect(r, Colors.Black, false, 1f);
-            DrawString(font, r.Position + new Vector2(2, 9), st.Def, HorizontalAlignment.Left, -1, 7, Colors.White);
+            if (Sprites is null || !Sprites.TryDraw(this, $"station/{st.Def}", r))
+            {
+                DrawRect(r, StationColors.GetValueOrDefault(st.Def, Colors.Gray));
+                DrawRect(r, Colors.Black, false, 1f);
+                DrawString(font, r.Position + new Vector2(2, 9), st.Def, HorizontalAlignment.Left, -1, 7, Colors.White);
+                Sprites?.DrawMarker(this, r.Position);
+            }
             if (st.Run.Length > 0)
             {
                 DrawRect(new Rect2(r.Position.X + 2, r.End.Y - 5, (r.Size.X - 4) * st.RunPercent / 100f, 3), Colors.LimeGreen);
@@ -151,15 +158,43 @@ public partial class EntityLayer : Node2D
         {
             if (s.Workers.Sample(w.Id, tick) is not { } p) continue;
             var pos = Pixels(p);
-            var col = w.Species switch { "treant" => new Color(0.3f, 0.7f, 0.3f), "lantern_moth" => new Color(0.95f, 0.85f, 0.4f), _ => new Color(0.55f, 0.55f, 0.6f) };
-            DrawCircle(pos, 5f, col);
-            DrawArc(pos, 5f, 0, Mathf.Tau, 12, Colors.Black, 1f);
+            var fp = new Rect2(pos.X - T / 2f, pos.Y - T / 2f, T, T);
+            Sprites?.DrawShadow(this, new Vector2(pos.X, fp.End.Y - 1f));
+            var speciesKey = SpriteCatalog.SpeciesKey(s.Db, w.Species, w.Stage);
+            if (Sprites is null || !Sprites.TryDraw(this, speciesKey, fp))
+            {
+                var col = w.Species switch { "treant" => new Color(0.3f, 0.7f, 0.3f), "lantern_moth" => new Color(0.95f, 0.85f, 0.4f), _ => new Color(0.55f, 0.55f, 0.6f) };
+                DrawCircle(pos, 5f, col);
+                DrawArc(pos, 5f, 0, Mathf.Tau, 12, Colors.Black, 1f);
+                Sprites?.DrawMarker(this, fp.Position);
+            }
             var tag = w.Activity == "working" ? "" : $" ({w.Activity})";
             DrawString(font, pos + new Vector2(-14, -8), w.Name + tag, HorizontalAlignment.Left, -1, 6, Colors.White);
-            if (w.CarryN > 0) DrawString(font, pos + new Vector2(-6, 12), $"{w.CarryItem} x{w.CarryN}", HorizontalAlignment.Left, -1, 6, Colors.White);
+            if (w.CarryN > 0)
+            {
+                var carryRect = new Rect2(pos.X - T / 2f, pos.Y + 4f, T, T);
+                if (Sprites is not null && Sprites.TryDraw(this, $"item/{w.CarryItem}", carryRect))
+                    DrawString(font, pos + new Vector2(6, 16), $"x{w.CarryN}", HorizontalAlignment.Left, -1, 6, Colors.White);
+                else
+                {
+                    DrawString(font, pos + new Vector2(-6, 12), $"{w.CarryItem} x{w.CarryN}", HorizontalAlignment.Left, -1, 6, Colors.White);
+                    Sprites?.DrawMarker(this, pos + new Vector2(-14, 5));
+                }
+            }
             var icon = EvolutionIcons.For(w.EligibleStage, w.LeadingBranch);
             if (icon != EvolutionIcon.None) DrawEvolutionIcon(pos, icon);
-            if (KeepsakeView.Tint(s.Db, w.KeepsakeItem) is { } keepsake) DrawKeepsakeIcon(pos, keepsake);
+            if (!string.IsNullOrEmpty(w.KeepsakeItem))
+            {
+                var ksRect = new Rect2(pos.X + 4f, pos.Y - 7f, T, T);
+                if (Sprites is null || !Sprites.TryDraw(this, $"item/{w.KeepsakeItem}", ksRect))
+                {
+                    if (KeepsakeView.Tint(s.Db, w.KeepsakeItem) is { } keepsake)
+                    {
+                        DrawKeepsakeIcon(pos, keepsake);
+                        Sprites?.DrawMarker(this, pos + new Vector2(5, -3));
+                    }
+                }
+            }
             if (_bursts.TryGetValue(w.Id, out var left)) DrawBurst(pos, left);
         }
         foreach (var pl in s.Client.Players)
@@ -167,12 +202,24 @@ public partial class EntityLayer : Node2D
             if (pl.Slot == s.Client.Slot) continue;
             if (s.Players.Sample(pl.Slot, tick) is not { } p) continue;
             var pos = Pixels(p);
-            DrawCircle(pos, 5.5f, new Color(0.9f, 0.5f, 0.2f));
+            var fp = new Rect2(pos.X - T / 2f, pos.Y - T / 2f, T, T);
+            Sprites?.DrawShadow(this, new Vector2(pos.X, fp.End.Y - 1f));
+            if (Sprites is null || !Sprites.TryDraw(this, "player/farmer", fp))
+            {
+                DrawCircle(pos, 5.5f, new Color(0.9f, 0.5f, 0.2f));
+                Sprites?.DrawMarker(this, fp.Position);
+            }
             DrawString(font, pos + new Vector2(-14, -8), pl.Name, HorizontalAlignment.Left, -1, 7, Colors.White);
         }
         var lp = Pixels(s.LocalPosition);
-        DrawCircle(lp, 5.5f, new Color(0.25f, 0.55f, 0.95f));
-        DrawArc(lp, 5.5f, 0, Mathf.Tau, 12, Colors.White, 1f);
+        var lfp = new Rect2(lp.X - T / 2f, lp.Y - T / 2f, T, T);
+        Sprites?.DrawShadow(this, new Vector2(lp.X, lfp.End.Y - 1f));
+        if (Sprites is null || !Sprites.TryDraw(this, "player/farmer", lfp))
+        {
+            DrawCircle(lp, 5.5f, new Color(0.25f, 0.55f, 0.95f));
+            DrawArc(lp, 5.5f, 0, Mathf.Tau, 12, Colors.White, 1f);
+            Sprites?.DrawMarker(this, lfp.Position);
+        }
         if (SwingFrame is { } frame) DrawSwing(lp, frame);
 
         if (Area is { } area)
@@ -250,9 +297,13 @@ public partial class EntityLayer : Node2D
             var pulse = 0.5f + 0.5f * Mathf.Sin(Time.GetTicksMsec() / 1000f * 3f);
             DrawCircle(c, T * (0.9f + 0.35f * pulse), new Color(0.6f, 1f, 0.7f, 0.15f + 0.2f * pulse));
         }
-        DrawRect(r, new Color(0.45f, 0.5f, 0.45f));
-        DrawRect(r, Colors.Black, false, 1f);
-        DrawColoredPolygon([c + new Vector2(0, -5), c + new Vector2(4, 0), c + new Vector2(0, 5), c + new Vector2(-4, 0)], new Color(0.55f, 0.85f, 0.55f));
+        if (Sprites is null || !Sprites.TryDraw(this, "landmark/grove_shrine", r))
+        {
+            DrawRect(r, new Color(0.45f, 0.5f, 0.45f));
+            DrawRect(r, Colors.Black, false, 1f);
+            DrawColoredPolygon([c + new Vector2(0, -5), c + new Vector2(4, 0), c + new Vector2(0, 5), c + new Vector2(-4, 0)], new Color(0.55f, 0.85f, 0.55f));
+            Sprites?.DrawMarker(this, r.Position);
+        }
         DrawString(ThemeDB.FallbackFont, new Vector2(c.X - 30, r.Position.Y - 3), "Grove Shrine", HorizontalAlignment.Center, 60, 6, Colors.White);
     }
 

@@ -46,6 +46,7 @@ public partial class Main : Node
     private FxLayer _fx = null!;
     private SoundBank _sounds = null!;
     private StructureLayer _structures = null!;
+    private SpriteStore _sprites = null!;
     /// <summary>Seconds since the last tool swing and since the last node impact; infinite until the first one.</summary>
     private double _swingAge = double.PositiveInfinity, _shakeAge = double.PositiveInfinity;
     private ulong _shakeNode;
@@ -90,17 +91,18 @@ public partial class Main : Node
             return;
         }
 
+        _sprites = SpriteStore.Load(FindSpritesDir());
         _modulate = new CanvasModulate();
         AddChild(_modulate);
-        _world = new WorldView(); _world.Init(db);
+        _world = new WorldView(); _world.Init(db, _sprites);
         AddChild(_world);
-        _structures = new StructureLayer { Session = _s, NodeShakePx = id => id == _shakeNode ? ImpactMotion.ShakeOffsetPx(_shakeAge) : 0 };
+        _structures = new StructureLayer { Session = _s, Sprites = _sprites, NodeShakePx = id => id == _shakeNode ? ImpactMotion.ShakeOffsetPx(_shakeAge) : 0 };
         AddChild(_structures);
-        _entities = new EntityLayer { Session = _s, ZIndex = 2 };
+        _entities = new EntityLayer { Session = _s, Sprites = _sprites, ZIndex = 2 };
         AddChild(_entities);
-        _roofs = new RoofLayer { Session = _s, ZIndex = 3 };
+        _roofs = new RoofLayer { Session = _s, Sprites = _sprites, ZIndex = 3 };
         AddChild(_roofs);
-        AddChild(new NpcLayer { Session = _s, ZIndex = 3 }); // same layer as roofs, added later: NPCs stand in front
+        AddChild(new NpcLayer { Session = _s, Sprites = _sprites, ZIndex = 3 }); // same layer as roofs, added later: NPCs stand in front
         _fx = new FxLayer { ZIndex = 3 }; // added after roofs and NPCs: particles fly in front of both
         AddChild(_fx);
         _sounds = new SoundBank();
@@ -164,6 +166,16 @@ public partial class Main : Node
         for (var d = new DirectoryInfo(ProjectSettings.GlobalizePath("res://")); d is not null; d = d.Parent)
             if (File.Exists(Path.Combine(d.FullName, "content", "items.json"))) return Path.Combine(d.FullName, "content");
         throw new DirectoryNotFoundException("content/ not found; pass -- --content DIR");
+    }
+
+    private static string FindSpritesDir()
+    {
+        for (var d = new DirectoryInfo(ProjectSettings.GlobalizePath("res://")); d is not null; d = d.Parent)
+        {
+            var candidate = Path.Combine(d.FullName, "assets", "sprites");
+            if (Directory.Exists(candidate)) return candidate;
+        }
+        return Path.Combine(ProjectSettings.GlobalizePath("res://"), "assets", "sprites");
     }
 
     public override void _Process(double delta)
