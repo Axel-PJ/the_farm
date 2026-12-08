@@ -44,6 +44,7 @@ public sealed record ServerOptions
     /// <summary>Work units one hands-on build swing adds to a site.</summary>
     public double HandBuildUnits { get; init; } = 5;
     public int MaxBillsPerStation { get; init; } = 8;
+    public int MaxRoutes { get; init; } = 64;
     /// <summary>Largest stockpile zone edge, tiles.</summary>
     public int MaxStockpileEdge { get; init; } = 8;
     /// <summary>Granted once, when a new character is created.</summary>

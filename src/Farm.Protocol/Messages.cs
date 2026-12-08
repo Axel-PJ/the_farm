@@ -4,8 +4,8 @@ namespace Farm.Protocol;
 
 public static class ProtocolInfo
 {
-    /// <summary>Bumped on any incompatible wire change. v2: Step 5 message set (union envelope, replication). v3: Step 6 client (entity/structure replication, station/transfer/placement intents, world clock). v4: Step 8 sleep intent, time status, Morning Town Ledger. v5: Step 9 economy (buy/contract/ledger intents, EconomySync). v6: finished buildings in StructureSync, NPC favors in EconomySync, DeliverFavorIntent. v7: cave lights (PlaceLightIntent, TendLightIntent, LightSnapshot in StructureSync).</summary>
-    public const int Version = 7;
+    /// <summary>Bumped on any incompatible wire change. v2: Step 5 message set (union envelope, replication). v3: Step 6 client (entity/structure replication, station/transfer/placement intents, world clock). v4: Step 8 sleep intent, time status, Morning Town Ledger. v5: Step 9 economy (buy/contract/ledger intents, EconomySync). v6: finished buildings in StructureSync, NPC favors in EconomySync, DeliverFavorIntent. v7: cave lights (PlaceLightIntent, TendLightIntent, LightSnapshot in StructureSync). v8: transport routes (RouteSnapshot, route intents, WorkerSnapshot.PinnedRoute).</summary>
+    public const int Version = 8;
 
     /// <summary>Channel semantics (ADR-002): reliable ordered for handshake/commands/deltas, unreliable for entity snapshots.</summary>
     public const bool ReliableDefault = true;
@@ -134,7 +134,9 @@ public sealed class Reject : NetMessage
 [Union(61, typeof(FitPartIntent))]
 [Union(70, typeof(PlaceLightIntent))]
 [Union(71, typeof(TendLightIntent))]
-// Unions 72..74 reserved for Routes (#152: CreateRouteIntent, DeleteRouteIntent, PinRouteIntent).
+[Union(72, typeof(CreateRouteIntent))]
+[Union(73, typeof(DeleteRouteIntent))]
+[Union(74, typeof(PinRouteIntent))]
 [MessagePackObject]
 public abstract class Intent { }
 
@@ -212,6 +214,13 @@ public abstract class Intent { }
 [MessagePackObject] public sealed class PlaceLightIntent : Intent { [Key(0)] public string Def { get; set; } = ""; [Key(1)] public int X { get; set; } [Key(2)] public int Y { get; set; } }
 /// <summary>Tends (relights) a cave light source by hand (free, any phase).</summary>
 [MessagePackObject] public sealed class TendLightIntent : Intent { [Key(0)] public ulong LightId { get; set; } }
+
+/// <summary>Town Ledger: creates a transport route from source to target with optional item filter and maintain threshold.</summary>
+[MessagePackObject] public sealed class CreateRouteIntent : Intent { [Key(0)] public ulong SourceId { get; set; } [Key(1)] public ulong TargetId { get; set; } [Key(2)] public string Item { get; set; } = ""; [Key(3)] public int Maintain { get; set; } }
+/// <summary>Town Ledger: deletes a transport route and unpins workers assigned to it.</summary>
+[MessagePackObject] public sealed class DeleteRouteIntent : Intent { [Key(0)] public ulong RouteId { get; set; } }
+/// <summary>Town Ledger: pins a haul-capable worker to a route (RouteId 0 = unpin).</summary>
+[MessagePackObject] public sealed class PinRouteIntent : Intent { [Key(0)] public ulong WorkerId { get; set; } [Key(1)] public ulong RouteId { get; set; } }
 
 /// <summary>
 /// Per-tick movement input (not an acked command). <see cref="DirX"/>/<see cref="DirY"/> are in -1..1; the server
@@ -351,7 +360,8 @@ public sealed class WorkerSnapshot
     [Key(12)] public List<string> Parts { get; set; } = [];
     /// <summary>Keepsake item the creature holds ("" = none). Shown on the sprite and in the field guide (M2.5).</summary>
     [Key(13)] public string KeepsakeItem { get; set; } = "";
-    // Key(14) reserved for PinnedRoute (#152).
+    /// <summary>Transport route id the creature is pinned to (0 = none).</summary>
+    [Key(14)] public ulong PinnedRoute { get; set; }
 }
 
 /// <summary>
@@ -437,7 +447,8 @@ public sealed class StructureSync : NetMessage
     [Key(20)] public List<BuildingSnapshot> Buildings { get; set; } = [];
     /// <summary>Cave light sources in interest (3 discrete phases; never continuous brightness).</summary>
     [Key(30)] public List<LightSnapshot> Lights { get; set; } = [];
-    // Key(31) reserved for Routes (#152).
+    /// <summary>Town-wide transport routes, sorted by id.</summary>
+    [Key(31)] public List<RouteSnapshot> Routes { get; set; } = [];
 }
 
 [MessagePackObject]
@@ -449,6 +460,16 @@ public sealed class LightSnapshot
     [Key(3)] public int Y { get; set; }
     /// <summary>Discrete <c>(int)LightPhase</c>: 0 Lit, 1 Dim, 2 Out.</summary>
     [Key(4)] public int Phase { get; set; }
+}
+
+[MessagePackObject]
+public sealed class RouteSnapshot
+{
+    [Key(0)] public ulong Id { get; set; }
+    [Key(1)] public ulong SourceId { get; set; }
+    [Key(2)] public ulong TargetId { get; set; }
+    [Key(3)] public string Item { get; set; } = "";
+    [Key(4)] public int Maintain { get; set; }
 }
 
 [MessagePackObject]

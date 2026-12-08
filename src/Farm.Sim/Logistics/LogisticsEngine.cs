@@ -173,6 +173,18 @@ public sealed class LogisticsEngine
         Paths.Sync(world, _db);
         _pathBudget = _db.Config.PathRequestsPerTick;
         if (Tick % WorldClock.TicksPerHour == 0) FlushFuelBurn(world);
+        foreach (var orphanId in Routes.Orphans(world))
+            Routes.Delete(world, orphanId);
+        foreach (var e in Workers.All(world).ToList())
+        {
+            var s = Workers.GetState(e);
+            if (s.Job is { Route.IsValid: true } job
+                && (!world.TryGetEntity(job.Route, out var re) || !Routes.IsRoute(re)))
+            {
+                EndJob(world, e, s, failed: true);
+                Workers.SetState(e, s);
+            }
+        }
         foreach (var e in Workers.All(world).ToList()) NeedsFor(world, e, band);
     }
 
@@ -204,6 +216,14 @@ public sealed class LogisticsEngine
     {
         var cfg = _db.Config;
         var canRetry = Tick >= _nextSelfCare.GetValueOrDefault(e.Id);
+
+        if (s.Carry is { } carried && carried.Item != StationInteraction.WaterItem && canRetry)
+        {
+            var left = carried.N - Stockpiles.StoreNearest(world, _db, e.X, e.Y, carried.Item, carried.N);
+            s.Carry = left > 0 ? new ItemStack(carried.Item, left) : null;
+            if (left > 0) _nextSelfCare[e.Id] = Tick + SelfCareRetryTicks;
+            else _justFreed = true;
+        }
 
         if (WorkerStatsCalc.EffectiveSpecies(_db, s).Upkeep.Power is { Item: { } fuelItem } pw && s.Fuel is { } fuel)
         {
@@ -290,6 +310,7 @@ public sealed class LogisticsEngine
         foreach (var w in snap.Crew)
         {
             if (w.State.Job is not null || w.State.Activity == Activities.Arriving) continue;
+            if (w.State.Carry is { Item: not StationInteraction.WaterItem }) continue;
             var job = JobBoard.Pick(snap, w, Reservations, _failUntil, Tick) ?? PickKeepsake(snap, w);
             if (job is null) continue;
             var s = Workers.GetState(w.Entity);
@@ -423,10 +444,22 @@ public sealed class LogisticsEngine
     private void DropCarried(World world, Entity e, WorkerState s)
     {
         if (s.Carry is not { } carry) return;
+        var keepRemainder = s.Job is { Route.IsValid: true } or { Kind: JobKind.SelfRefuel or JobKind.Eat or JobKind.GoHome };
         s.Carry = null;
         if (carry.Item == StationInteraction.WaterItem) return;
         var left = carry.N - Stockpiles.StoreNearest(world, _db, e.X, e.Y, carry.Item, carry.N);
-        if (left > 0) world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, LedgerKinds.ItemLost, $"{left} {carry.Item} had nowhere to go.", carry.Item, left));
+        if (left > 0)
+        {
+            if (keepRemainder)
+            {
+                s.Carry = new ItemStack(carry.Item, left);
+                _nextSelfCare[e.Id] = Tick + SelfCareRetryTicks;
+            }
+            else
+            {
+                world.Ledger.Add(new LedgerEntry(world.Clock.TickCount, LedgerKinds.ItemLost, $"{left} {carry.Item} had nowhere to go.", carry.Item, left));
+            }
+        }
     }
 
     private GoalRect? TargetRect(World world, Stop stop)
@@ -754,6 +787,11 @@ public sealed class LogisticsEngine
         }
         foreach (var (cx, cy, crop, def) in snap.Crops)
             if (FarmingSystem.IsRipe(def, crop, snap.World.GetTile(cx, cy).Fertilized) || FarmingSystem.NeedsWater(crop)) return true;
+        foreach (var w in snap.Crew)
+            if (w.State.Activity != Activities.Arriving && w.State.Activity != Activities.IdleUnpowered
+                && w.State.Carry is not { Item: not StationInteraction.WaterItem }
+                && JobBoard.HasRouteWork(snap, w))
+                return true;
         return false;
     }
 

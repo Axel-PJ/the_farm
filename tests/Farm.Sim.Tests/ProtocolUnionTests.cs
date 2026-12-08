@@ -29,5 +29,8 @@ public sealed class ProtocolUnionTests
             Assert.True(keys[n] >= 40, n);
         Assert.Equal(70, keys["PlaceLightIntent"]);
         Assert.Equal(71, keys["TendLightIntent"]);
+        Assert.Equal(72, keys["CreateRouteIntent"]);
+        Assert.Equal(73, keys["DeleteRouteIntent"]);
+        Assert.Equal(74, keys["PinRouteIntent"]);
     }
 }

@@ -14,6 +14,7 @@ internal sealed class Offer
     public required int Dist { get; init; }
     public int BillPriority { get; init; }
     public EntityId Station { get; init; }
+    public EntityId Route { get; init; }
 }
 
 /// <summary>
@@ -55,8 +56,10 @@ internal static partial class JobBoard
             .ToList();
         if (offers.Count == 0) return null;
 
-        // Pinned workers consider their station's work first (hybrid job model).
-        if (w.State.PinnedStation.IsValid && offers.Any(o => o.Station == w.State.PinnedStation))
+        // Pinned workers consider their route (then their station) first (hybrid job model).
+        if (w.State.PinnedRoute.IsValid && offers.Any(o => o.Route == w.State.PinnedRoute))
+            offers = offers.Where(o => o.Route == w.State.PinnedRoute).ToList();
+        else if (w.State.PinnedStation.IsValid && offers.Any(o => o.Station == w.State.PinnedStation))
             offers = offers.Where(o => o.Station == w.State.PinnedStation).ToList();
 
         foreach (var o in offers
@@ -76,6 +79,7 @@ internal static partial class JobBoard
     {
         var carry = w.Species.Stats.Carry;
         var (wx, wy) = (w.Entity.X, w.Entity.Y);
+        foreach (var o in RouteOffers(snap, w)) yield return o;
         foreach (var s in snap.Stations)
         {
             foreach (var o in StationOffers(snap, w, s, carry)) yield return o;
@@ -193,7 +197,7 @@ internal static partial class JobBoard
             Job = HaulJob(src, dst, item, n), WorkType = "haul", Station = station,
             Envs = [EnvAt(snap.World, src.X, src.Y), EnvAt(snap.World, dst.X, dst.Y)],
             Dist = Snapshot.Manhattan(w.Entity.X, w.Entity.Y, src.X, src.Y),
-            Wants = [(Keys.Src(src.Id, item), n, srcCount), (Keys.Room(dst.Id), n, dstRoom)],
+            Wants = [(Keys.Src(src.Id, item), n, srcCount), (Keys.Room(dst.Id), n, dstRoom), (Keys.In(dst.Id, item), n, int.MaxValue)],
         };
     }
 
@@ -207,6 +211,7 @@ internal static partial class JobBoard
                 var avail = z.State.Items.Count(item) - snap.Res.Get(Keys.Src(z.Entity.Id, item));
                 if (avail <= 0) continue;
                 var accepted = Stockpiles.Accepts(snap.Db, z.State, item);
+                if (accepted && HeldByRoute(snap, z.Entity.Id, item)) continue;
                 var dst = BestStockpile(snap, item, z.Entity.X, z.Entity.Y, exclude: z.Entity.Id, minPriority: accepted ? z.State.Priority + 1 : int.MinValue);
                 if (dst is null) continue;
                 var o = HaulOffer(snap, w, z.Entity, dst.Value.Zone.Entity, item, Math.Min(avail, Math.Min(carry, dst.Value.Room)),
@@ -249,7 +254,12 @@ internal static partial class JobBoard
                             new Stop { Action = StopAction.DropOff, Entity = dst.Value.Zone.Entity.Id, Item = r.Def.Yield.Item, N = r.Def.Yield.Max },
                         ],
                     },
-                    Wants = [(Keys.Tile(r.X, r.Y), 1, 1), (Keys.Room(dst.Value.Zone.Entity.Id), r.Def.Yield.Max, dst.Value.Room)],
+                    Wants =
+                    [
+                        (Keys.Tile(r.X, r.Y), 1, 1),
+                        (Keys.Room(dst.Value.Zone.Entity.Id), r.Def.Yield.Max, dst.Value.Room),
+                        (Keys.In(dst.Value.Zone.Entity.Id, r.Def.Yield.Item), r.Def.Yield.Max, int.MaxValue),
+                    ],
                 };
         }
         if (dry is { } t)
