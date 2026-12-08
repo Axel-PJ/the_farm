@@ -1,5 +1,6 @@
 using Farm.Sim.Content;
 using Farm.Sim.Farming;
+using Farm.Sim.Masteries;
 using Farm.Sim.Stations;
 
 namespace Farm.Sim.Logistics;
@@ -97,14 +98,16 @@ internal static partial class JobBoard
         var res = snap.Res;
         var st = s.State;
 
-        // 1. Output buffer -> best stockpile (one item type per trip).
-        foreach (var item in st.Output.Stacks.Select(x => x.Item).Distinct())
+        // 1. Output buffer -> best stockpile (one item type and quality per trip; a full quality never blocks another).
+        foreach (var (item, quality) in DistinctItemQualities(st.Output))
         {
-            var avail = st.Output.Count(item) - res.Get(Keys.Src(s.Entity.Id, item));
+            var availItem = st.Output.Count(item) - res.Get(Keys.Src(s.Entity.Id, item));
+            var avail = Math.Min(availItem, st.Output.Count(item, quality));
             if (avail <= 0) continue;
-            var dst = BestStockpile(snap, item, s.Entity.X, s.Entity.Y);
+            var dst = BestStockpile(snap, item, s.Entity.X, s.Entity.Y, quality: quality);
             if (dst is null) continue;
-            var o = HaulOffer(snap, w, s.Entity, dst.Value.Zone.Entity, item, Math.Min(avail, Math.Min(carry, dst.Value.Room)),
+            var unreservedRoom = dst.Value.Room - res.Get(Keys.Room(dst.Value.Zone.Entity.Id));
+            var o = HaulOffer(snap, w, s.Entity, dst.Value.Zone.Entity, item, Math.Min(avail, Math.Min(carry, unreservedRoom)),
                 st.Output.Count(item), dst.Value.Room, s.Entity.Id);
             if (o is not null) yield return o;
         }
@@ -206,20 +209,25 @@ internal static partial class JobBoard
     {
         foreach (var z in snap.Zones)
         {
-            foreach (var item in z.State.Items.Stacks.Select(x => x.Item).Distinct())
+            foreach (var (item, quality) in DistinctItemQualities(z.State.Items))
             {
-                var avail = z.State.Items.Count(item) - snap.Res.Get(Keys.Src(z.Entity.Id, item));
+                var availItem = z.State.Items.Count(item) - snap.Res.Get(Keys.Src(z.Entity.Id, item));
+                var avail = Math.Min(availItem, z.State.Items.Count(item, quality));
                 if (avail <= 0) continue;
                 var accepted = Stockpiles.Accepts(snap.Db, z.State, item);
                 if (accepted && HeldByRoute(snap, z.Entity.Id, item)) continue;
-                var dst = BestStockpile(snap, item, z.Entity.X, z.Entity.Y, exclude: z.Entity.Id, minPriority: accepted ? z.State.Priority + 1 : int.MinValue);
+                var dst = BestStockpile(snap, item, z.Entity.X, z.Entity.Y, exclude: z.Entity.Id, minPriority: accepted ? z.State.Priority + 1 : int.MinValue, quality: quality);
                 if (dst is null) continue;
-                var o = HaulOffer(snap, w, z.Entity, dst.Value.Zone.Entity, item, Math.Min(avail, Math.Min(carry, dst.Value.Room)),
+                var unreservedRoom = dst.Value.Room - snap.Res.Get(Keys.Room(dst.Value.Zone.Entity.Id));
+                var o = HaulOffer(snap, w, z.Entity, dst.Value.Zone.Entity, item, Math.Min(avail, Math.Min(carry, unreservedRoom)),
                     z.State.Items.Count(item), dst.Value.Room);
                 if (o is not null) yield return o;
             }
         }
     }
+
+    private static IEnumerable<(string Item, string? Quality)> DistinctItemQualities(Inventory inv) =>
+        inv.Stacks.Select(x => (x.Item, Quality: CookingQualities.NormalizeTag(x.Quality))).Distinct();
 
     /// <summary>Nearest ripe crop to harvest and nearest dry crop to water (one offer each keeps the board small).</summary>
     private static IEnumerable<Offer> CropOffers(Snapshot snap, WorkerInfo w, int wx, int wy)
@@ -322,15 +330,15 @@ internal static partial class JobBoard
         }
     }
 
-    /// <summary>Best stockpile for an item: highest priority, then nearest, with unreserved room. <paramref name="minPriority"/> filters strictly-better homes.</summary>
+    /// <summary>Best stockpile for an item (and optional culinary quality): highest priority, then nearest, with unreserved room. <paramref name="minPriority"/> filters strictly-better homes.</summary>
     public static (StockInfo Zone, int Room)? BestStockpile(Snapshot snap, string item, int fromX, int fromY,
-        EntityId exclude = default, int minPriority = int.MinValue, int minRoom = 1)
+        EntityId exclude = default, int minPriority = int.MinValue, int minRoom = 1, string? quality = null)
     {
         (StockInfo Zone, int Room)? best = null;
         foreach (var z in snap.Zones)
         {
             if (z.Entity.Id == exclude || z.State.Priority < minPriority) continue;
-            var room = Stockpiles.Room(snap.Db, z.State, item);
+            var room = Stockpiles.Room(snap.Db, z.State, item, quality);
             if (room - snap.Res.Get(Keys.Room(z.Entity.Id)) < minRoom) continue;
             if (best is null || Better(z, best.Value.Zone, fromX, fromY)) best = (z, room);
         }

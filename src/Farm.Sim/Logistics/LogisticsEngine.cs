@@ -497,7 +497,8 @@ public sealed class LogisticsEngine
     private void DropCarried(World world, Entity e, WorkerState s)
     {
         if (s.Carry is not { } carry) return;
-        var keepRemainder = s.Job is { Route.IsValid: true } or { Kind: JobKind.SelfRefuel or JobKind.Eat or JobKind.GoHome or JobKind.ErrandReturn };
+        var keepRemainder = s.Job is { Route.IsValid: true } or { Kind: JobKind.SelfRefuel or JobKind.Eat or JobKind.GoHome or JobKind.ErrandReturn }
+            || CookingQualities.NormalizeTag(carry.Quality) is not null;
         s.Carry = null;
         if (carry.Item == StationInteraction.WaterItem) return;
         var left = carry.N - Stockpiles.StoreNearest(world, _db, e.X, e.Y, carry.Item, carry.N, carry.Quality);
@@ -589,11 +590,38 @@ public sealed class LogisticsEngine
                 if (!world.TryGetEntity(stop.Entity, out var src)) return Outcome.Fail;
                 var inv = InventoryOf(src, out var save);
                 if (inv is null) return Outcome.Fail;
+                var job = s.Job!;
+                StockpileState? dstStock = null;
+                if (job.Index + 1 < job.Stops.Count && job.Stops[job.Index + 1] is { Action: StopAction.DropOff } nextDrop
+                    && world.TryGetEntity(nextDrop.Entity, out var dstEntity) && Stockpiles.IsStockpile(dstEntity))
+                {
+                    dstStock = Stockpiles.GetState(dstEntity);
+                }
+
                 string? quality;
+                var maxForDst = int.MaxValue;
                 if (s.Carry is { } existing)
                 {
                     if (existing.Item != stop.Item!) return Outcome.Fail;
                     quality = CookingQualities.NormalizeTag(existing.Quality);
+                    if (dstStock is not null)
+                    {
+                        maxForDst = Stockpiles.Room(_db, dstStock, stop.Item!, quality);
+                        if (maxForDst <= 0) return Outcome.Fail;
+                    }
+                }
+                else if (dstStock is not null)
+                {
+                    ItemStack? chosen = null;
+                    foreach (var st in inv.Stacks)
+                    {
+                        if (st.Item != stop.Item!) continue;
+                        var q = CookingQualities.NormalizeTag(st.Quality);
+                        var room = Stockpiles.Room(_db, dstStock, stop.Item!, q);
+                        if (room > 0) { chosen = st; maxForDst = room; break; }
+                    }
+                    if (chosen is null) return Outcome.Fail;
+                    quality = CookingQualities.NormalizeTag(chosen.Quality);
                 }
                 else
                 {
@@ -601,12 +629,12 @@ public sealed class LogisticsEngine
                     if (first is null) return Outcome.Fail;
                     quality = CookingQualities.NormalizeTag(first.Quality);
                 }
-                var take = Math.Min(Math.Min(stop.N, inv.Count(stop.Item!, quality)), sp.Stats.Carry - (s.Carry?.N ?? 0));
+
+                var take = Math.Min(Math.Min(stop.N, inv.Count(stop.Item!, quality)), Math.Min(sp.Stats.Carry - (s.Carry?.N ?? 0), maxForDst));
                 if (take <= 0 || !inv.RemoveQuality(stop.Item!, take, quality)) return Outcome.Fail;
                 save();
                 s.Carry = s.Carry is { } prev ? prev with { N = prev.N + take } : new ItemStack(stop.Item!, take, quality);
-                var job = s.Job!;
-                if (job.Stops[job.Index + 1] is { Action: StopAction.DropOff } drop) drop.N = s.Carry.N;
+                if (job.Index + 1 < job.Stops.Count && job.Stops[job.Index + 1] is { Action: StopAction.DropOff } drop) drop.N = s.Carry.N;
                 return Outcome.Advance;
             }
             case StopAction.DropOff:
@@ -687,7 +715,7 @@ public sealed class LogisticsEngine
             {
                 // Destination full or no longer accepting: redirect to the best other stockpile, else give up (items get dropped).
                 var snap = new Snapshot(world, _db, Reservations);
-                if (JobBoard.BestStockpile(snap, carry.Item, e.X, e.Y, exclude: dst.Id, minRoom: 1) is { } alt)
+                if (JobBoard.BestStockpile(snap, carry.Item, e.X, e.Y, exclude: dst.Id, minRoom: 1, quality: carry.Quality) is { } alt)
                 {
                     stop.Entity = alt.Zone.Entity.Id;
                     s.Carry = carry with { N = left };

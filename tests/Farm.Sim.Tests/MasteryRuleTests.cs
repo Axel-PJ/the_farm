@@ -215,6 +215,115 @@ public sealed class MasteryRuleTests
     }
 
     [Fact]
+    public void LogisticsHaul_OneFullForFineStockpile_KeepsFineTartAndLogsNoItemLost()
+    {
+        var (world, loop, hearth, porter) = SetupQualityHaulScenario(
+            output: [("sunberry_tart", 1, CookingQualities.FineTag)],
+            stockpiles: [(14, 10, 2, [("sunberry_tart", 1, null)])]);
+
+        for (var i = 0; i < 1500; i++) loop.Step();
+
+        Assert.Equal(1, Workstations.GetState(hearth).Output.Count("sunberry_tart", CookingQualities.FineTag));
+        Assert.DoesNotContain(world.Ledger, e => e.Kind == LedgerKinds.ItemLost);
+        Assert.Null(Workers.GetState(porter).Carry);
+    }
+
+    [Fact]
+    public void LogisticsHaul_LowerPriorityStockpileWithFreeSlot_ReceivesFineTart()
+    {
+        var (world, loop, hearth, porter) = SetupQualityHaulScenario(
+            output: [("sunberry_tart", 1, CookingQualities.FineTag)],
+            stockpiles:
+            [
+                (14, 10, 3, [("sunberry_tart", 1, null)]), // higher priority, full for fine
+                (16, 10, 1, []),                           // lower priority, free slot
+            ]);
+
+        var zones = Stockpiles.All(world).OrderBy(z => z.X).ToList();
+        for (var i = 0; i < 600; i++) loop.Step();
+
+        Assert.Equal(0, Workstations.GetState(hearth).Output.Total);
+        Assert.Equal(1, Stockpiles.GetState(zones[1]).Items.Count("sunberry_tart", CookingQualities.FineTag));
+        Assert.Null(Workers.GetState(porter).Carry);
+    }
+
+    [Fact]
+    public void LogisticsHaul_TwoFullForFineStockpiles_PorterStaysIdleWithNoCarry()
+    {
+        var (world, loop, hearth, porter) = SetupQualityHaulScenario(
+            output: [("sunberry_tart", 1, CookingQualities.FineTag)],
+            stockpiles:
+            [
+                (14, 10, 2, [("sunberry_tart", 1, null)]),
+                (16, 10, 2, [("sunberry_tart", 1, null)]),
+            ]);
+
+        for (var i = 0; i < 1500; i++) loop.Step();
+
+        var ws = Workers.GetState(porter);
+        Assert.Null(ws.Job);
+        Assert.Null(ws.Carry);
+        Assert.Equal(1, Workstations.GetState(hearth).Output.Count("sunberry_tart", CookingQualities.FineTag));
+        Assert.DoesNotContain(world.Ledger, e => e.Kind == LedgerKinds.ItemLost);
+    }
+
+    [Fact]
+    public void LogisticsHaul_MixedOutputWithFullForFineStockpile_StoresNormalAndLeavesFine()
+    {
+        var (world, loop, hearth, porter) = SetupQualityHaulScenario(
+            output:
+            [
+                ("sunberry_tart", 1, CookingQualities.FineTag),
+                ("sunberry_tart", 1, null),
+            ],
+            stockpiles: [(14, 10, 2, [("sunberry_tart", 1, null)])]);
+
+        var zone = Stockpiles.All(world).Single();
+        for (var i = 0; i < 600; i++) loop.Step();
+
+        var stored = Stockpiles.GetState(zone).Items;
+        Assert.Equal(2, stored.Count("sunberry_tart", null));
+        Assert.Equal(0, stored.Count("sunberry_tart", CookingQualities.FineTag));
+
+        var remaining = Workstations.GetState(hearth).Output;
+        Assert.Equal(0, remaining.Count("sunberry_tart", null));
+        Assert.Equal(1, remaining.Count("sunberry_tart", CookingQualities.FineTag));
+        Assert.Null(Workers.GetState(porter).Carry);
+    }
+
+    private static (World World, TickLoop Loop, Entity Hearth, Entity Porter) SetupQualityHaulScenario(
+        (string Item, int N, string? Quality)[] output,
+        (int X, int Y, int Priority, (string Item, int N, string? Quality)[] Items)[] stockpiles)
+    {
+        var world = new World { Seed = 55UL };
+        world.Clock.Restore(1, WorldClock.DayBandStartTick, 0);
+        var farming = new Farm.Sim.Farming.FarmingSystem(Db);
+        var loop = new TickLoop(world);
+        loop.AddSystem(farming);
+        var engine = new LogisticsEngine(Db, farming);
+        engine.Install(loop);
+
+        var hearth = Workstations.Place(world, Db, "hearth", 10, 10)!;
+        var st = Workstations.GetState(hearth);
+        foreach (var (item, n, q) in output) st.Output.Add(Db, item, n, q);
+        Workstations.SetState(hearth, st);
+
+        foreach (var (x, y, prio, items) in stockpiles)
+        {
+            var z = Stockpiles.Create(world, Db, x, y, 1, 1, priority: prio)!;
+            var zs = Stockpiles.GetState(z);
+            foreach (var (item, n, q) in items) zs.Items.Add(Db, item, n, q);
+            Stockpiles.SetState(z, zs);
+        }
+
+        var porter = Workers.Spawn(world, Db, "cobble_golem", 12, 10);
+        foreach (var cap in Db.Species["cobble_golem"].Capabilities.Keys)
+            Workers.SetPriority(porter, cap, cap == "haul" ? 4 : 0);
+
+        return (world, loop, hearth, porter);
+    }
+
+    [Fact]
     public void InventoryQuality_StacksSeparately_RemovesLowestFirst_AndBoostsSellPrice()
     {
         var world = new World();
