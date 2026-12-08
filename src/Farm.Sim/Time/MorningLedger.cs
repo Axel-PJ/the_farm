@@ -25,8 +25,10 @@ public sealed class MorningLedger
     public List<string> FavorsDone { get; init; } = [];
     /// <summary>One line per keepsake taken (Subject = item id, Amount = 1), in ledger order.</summary>
     public List<string> Keepsakes { get; init; } = [];
+    /// <summary>One line per overnight errand return (Subject = item id, Amount = quantity), in ledger order.</summary>
+    public List<string> Errands { get; init; } = [];
 
-    public bool IsEmpty => Produced.Count == 0 && FuelBurned.Count == 0 && Lures.Count == 0 && Blocked.Count == 0 && SeasonTurned.Count == 0 && NpcArrived.Count == 0 && FavorsDone.Count == 0 && Keepsakes.Count == 0;
+    public bool IsEmpty => Produced.Count == 0 && FuelBurned.Count == 0 && Lures.Count == 0 && Blocked.Count == 0 && SeasonTurned.Count == 0 && NpcArrived.Count == 0 && FavorsDone.Count == 0 && Keepsakes.Count == 0 && Errands.Count == 0;
 
     /// <summary>Rolls up the entries not yet reported (from <see cref="World.LedgerCursor"/>) without moving the cursor.</summary>
     public static MorningLedger Build(World world)
@@ -55,6 +57,8 @@ public sealed class MorningLedger
                     ledger.FavorsDone.Add(e.Message); break;
                 case LedgerKinds.Keepsake:
                     ledger.Keepsakes.Add(e.Message); break;
+                case LedgerKinds.Errand:
+                    ledger.Errands.Add(e.Message); break;
             }
         }
         return ledger;
@@ -87,6 +91,7 @@ public sealed class MorningLedger
         if (NpcArrived.Count > 0) Section("NPC arrived", NpcArrived);
         if (FavorsDone.Count > 0) Section("Favors done", FavorsDone);
         if (Keepsakes.Count > 0) Section("Keepsakes", Keepsakes);
+        if (Errands.Count > 0) Section("Night errands", Errands);
         foreach (var card in SeasonTurned)
         {
             sb.Append("Season Turned:\n");

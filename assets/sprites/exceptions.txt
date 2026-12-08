@@ -3,3 +3,5 @@
 # Ce fichier doit être vide avant la clôture de M3a (#158).
 
 light/cave_lantern
+item/shiny_pebble
+item/small_fossil

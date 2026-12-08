@@ -3,10 +3,10 @@ using Farm.Sim.Stations;
 
 namespace Farm.Sim.Logistics;
 
-public enum JobKind { Craft, Haul, Harvest, Tend, Refuel, Eat, SelfRefuel, GoHome, Arrive, Build, TakeKeepsake, TendLight }
+public enum JobKind { Craft, Haul, Harvest, Tend, Refuel, Eat, SelfRefuel, GoHome, Arrive, Build, TakeKeepsake, TendLight, Errand, ErrandReturn }
 
 /// <summary>One leg of a job: walk next to the target, then (optionally work <see cref="Units"/> and) act.</summary>
-public enum StopAction { PickUp, DropOff, Craft, Harvest, FetchWater, Water, Eat, Fill, Rest, Claim, Build, TakeKeepsake, TendLight }
+public enum StopAction { PickUp, DropOff, Craft, Harvest, FetchWater, Water, Eat, Fill, Rest, Claim, Build, TakeKeepsake, TendLight, Depart }
 
 public sealed class Stop
 {
@@ -57,6 +57,7 @@ public static class Activities
     public const string IdleUnpowered = "idle_unpowered";
     public const string Resting = "resting";
     public const string Arriving = "arriving";
+    public const string ErrandAway = "errand_away";
 }
 
 /// <summary>Runtime state of a worker (ADR-003 "Worker"). Position lives on the <see cref="Entity"/>.</summary>
@@ -100,6 +101,8 @@ public sealed class WorkerState
     public string[] Parts { get; set; } = ["", ""];
     /// <summary>Keepsake item the creature holds (M2.5), or null. Kept through evolution; gives no bonus once the species' keepsake no longer matches.</summary>
     public string? KeepsakeItem { get; set; }
+    /// <summary>Active overnight errand state (M3a), or null when not on an errand.</summary>
+    public ErrandState? Errand { get; set; }
 }
 
 /// <summary>Spawning, reading and hand-interacting with workers.</summary>

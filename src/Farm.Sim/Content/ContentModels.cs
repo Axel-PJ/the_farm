@@ -362,3 +362,14 @@ public sealed class LightDef : ContentObject
     public double TendThreshold { get; set; }
     public double WorkUnits { get; set; }
 }
+
+/// <summary>An entry in the overnight errand loot table (<c>errand_loot.json</c>, M3a).</summary>
+public sealed class ErrandLootDef : ContentObject
+{
+    public string Item { get; set; } = "";
+    public int Weight { get; set; }
+    public int Min { get; set; }
+    public int Max { get; set; }
+    /// <summary>Lowercase season names; empty = every season.</summary>
+    public List<string> Seasons { get; set; } = [];
+}

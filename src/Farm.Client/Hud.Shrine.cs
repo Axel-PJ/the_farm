@@ -13,6 +13,7 @@ public partial class Hud
         var c = _s.Client;
         var evolutions = ShrineMenu.Evolutions(_s.Db, c.Workers, c.Inventory);
         var golems = ShrineMenu.Golems(_s.Db, c.Workers, c.Inventory);
+        var errands = c.Workers.Where(w => w.CanErrand).ToList();
         sb.AppendLine("Grove Shrine");
         if (evolutions.Count > 0) sb.AppendLine("— Evolve —");
         foreach (var e in evolutions)
@@ -35,8 +36,14 @@ public partial class Hud
                         () => new FitPartIntent { WorkerId = id, Part = part, Slot = slot }, $"Fit {ItemName(part)}"));
                 }
         }
-        if (evolutions.Count == 0 && golems.Count == 0) sb.AppendLine("The grove is quiet.");
+        if (errands.Count > 0) sb.AppendLine("— Night errands —");
+        foreach (var w in errands)
+        {
+            var id = w.Id;
+            wanted.Add(($"{w.Name}: night errand", () => new SendErrandIntent { WorkerId = id }, $"{w.Name}: night errand"));
+        }
+        if (evolutions.Count == 0 && golems.Count == 0 && errands.Count == 0) sb.AppendLine("The grove is quiet.");
         // Worker ids are part of the signature: two creatures can share a name, and the buttons capture the id.
-        return "G" + string.Join(",", evolutions.Select(e => e.WorkerId)) + ";" + string.Join(",", golems.Select(g => g.WorkerId)) + ";" + string.Join("|", wanted.Select(w => w.Text));
+        return "G" + string.Join(",", evolutions.Select(e => e.WorkerId)) + ";" + string.Join(",", golems.Select(g => g.WorkerId)) + ";" + string.Join(",", errands.Select(w => w.Id)) + ";" + string.Join("|", wanted.Select(w => w.Text));
     }
 }

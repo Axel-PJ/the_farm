@@ -4,8 +4,8 @@ namespace Farm.Protocol;
 
 public static class ProtocolInfo
 {
-    /// <summary>Bumped on any incompatible wire change. v2: Step 5 message set (union envelope, replication). v3: Step 6 client (entity/structure replication, station/transfer/placement intents, world clock). v4: Step 8 sleep intent, time status, Morning Town Ledger. v5: Step 9 economy (buy/contract/ledger intents, EconomySync). v6: finished buildings in StructureSync, NPC favors in EconomySync, DeliverFavorIntent. v7: cave lights (PlaceLightIntent, TendLightIntent, LightSnapshot in StructureSync). v8: transport routes (RouteSnapshot, route intents, WorkerSnapshot.PinnedRoute).</summary>
-    public const int Version = 8;
+    /// <summary>Bumped on any incompatible wire change. v2: Step 5 message set (union envelope, replication). v3: Step 6 client (entity/structure replication, station/transfer/placement intents, world clock). v4: Step 8 sleep intent, time status, Morning Town Ledger. v5: Step 9 economy (buy/contract/ledger intents, EconomySync). v6: finished buildings in StructureSync, NPC favors in EconomySync, DeliverFavorIntent. v7: cave lights (PlaceLightIntent, TendLightIntent, LightSnapshot in StructureSync). v8: transport routes (RouteSnapshot, route intents, WorkerSnapshot.PinnedRoute). v9: overnight errands (SendErrandIntent, WorkerSnapshot.CanErrand).</summary>
+    public const int Version = 9;
 
     /// <summary>Channel semantics (ADR-002): reliable ordered for handshake/commands/deltas, unreliable for entity snapshots.</summary>
     public const bool ReliableDefault = true;
@@ -137,6 +137,7 @@ public sealed class Reject : NetMessage
 [Union(72, typeof(CreateRouteIntent))]
 [Union(73, typeof(DeleteRouteIntent))]
 [Union(74, typeof(PinRouteIntent))]
+[Union(75, typeof(SendErrandIntent))]
 [MessagePackObject]
 public abstract class Intent { }
 
@@ -221,6 +222,8 @@ public abstract class Intent { }
 [MessagePackObject] public sealed class DeleteRouteIntent : Intent { [Key(0)] public ulong RouteId { get; set; } }
 /// <summary>Town Ledger: pins a haul-capable worker to a route (RouteId 0 = unpin).</summary>
 [MessagePackObject] public sealed class PinRouteIntent : Intent { [Key(0)] public ulong WorkerId { get; set; } [Key(1)] public ulong RouteId { get; set; } }
+/// <summary>Grove Shrine or Town Ledger: sends an eligible idle worker on an overnight errand.</summary>
+[MessagePackObject] public sealed class SendErrandIntent : Intent { [Key(0)] public ulong WorkerId { get; set; } }
 
 /// <summary>
 /// Per-tick movement input (not an acked command). <see cref="DirX"/>/<see cref="DirY"/> are in -1..1; the server
@@ -362,6 +365,8 @@ public sealed class WorkerSnapshot
     [Key(13)] public string KeepsakeItem { get; set; } = "";
     /// <summary>Transport route id the creature is pinned to (0 = none).</summary>
     [Key(14)] public ulong PinnedRoute { get; set; }
+    /// <summary>True when the creature is currently eligible to be sent on an overnight errand.</summary>
+    [Key(15)] public bool CanErrand { get; set; }
 }
 
 /// <summary>
