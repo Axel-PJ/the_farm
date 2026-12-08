@@ -19,6 +19,9 @@
 | [ADR-013](./ADR-013-m6.md) | M6 (provisional): megaprojects, Golems, lineages |
 | [ADR-014](./ADR-014-m7.md) | M7 (provisional): mods, events, new charter |
 
+## Save compatibility
+Until the director declares the game stable, saves may break: **no migrations are written**. An older save is refused with a clear message, never modified or deleted.
+
 ## Guiding principles
 1. **Sim is a pure C# library** with zero Godot references. Godot is the view/input layer.
 2. **Server is the only truth.** Solo = in-process server, same code path as dedicated.

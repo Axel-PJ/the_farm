@@ -20,7 +20,7 @@
 - Sauvegarde : l'ensemble des ids donnés et les récompenses réclamées. Vitrines et pourcentages sont dérivés.
 - Les insectes sont des points d'apparition temporaires, non sauvegardés.
 
-## Sauvegarde : v8, avec migration depuis v7.
+## Sauvegarde : v8, sans migration (voir [README](./README.md)).
 
 ## Ordre de construction
 1. Pêche + Pêcheur + maîtrise `fishing`.
