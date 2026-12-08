@@ -1,0 +1,158 @@
+{
+  "id": "clover_herb",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763",
+    "w": "#8a6142",
+    "s": "#5d6170",
+    "p": "#d1586a",
+    "n": "#7d8fc4",
+    "e": "#46e6e0"
+  },
+  "parts": {
+    "soil": [
+      "..wwwwww..",
+      ".wwbwwwbw.",
+      "..bbbbbb.."
+    ],
+    "sprout": [
+      "vv.vl",
+      ".lgl.",
+      "..g.."
+    ],
+    "leaf_s": [
+      ".v.",
+      "vgl",
+      ".l."
+    ],
+    "leaf": [
+      ".vvl.",
+      ".vlg.",
+      "vvgll",
+      "vlglg",
+      ".l.g."
+    ],
+    "leaf_dark": [
+      ".llg.",
+      ".lgg.",
+      "llggg",
+      "lgggg",
+      ".g.g."
+    ],
+    "bud": [
+      "hc",
+      "cl"
+    ],
+    "flower": [
+      ".h.",
+      "hhc",
+      ".c."
+    ],
+    "spark": [
+      ".y.",
+      "yhy",
+      ".y."
+    ],
+    "glint": [
+      "h"
+    ]
+  },
+  "animations": {
+    "stage0": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "soil", "x": 3, "y": 12 },
+          { "part": "sprout", "x": 5, "y": 10 }
+        ]
+      }
+    ],
+    "stage1": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "soil", "x": 3, "y": 12 },
+          { "part": "leaf_s", "x": 4, "y": 9 },
+          { "part": "leaf_s", "x": 9, "y": 9 },
+          { "part": "leaf_s", "x": 6, "y": 10 }
+        ]
+      }
+    ],
+    "stage2": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "soil", "x": 3, "y": 12 },
+          { "part": "leaf_dark", "x": 6, "y": 6 },
+          { "part": "leaf", "x": 3, "y": 8 },
+          { "part": "leaf", "x": 8, "y": 8 }
+        ]
+      }
+    ],
+    "stage3": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "soil", "x": 3, "y": 12 },
+          { "part": "leaf_dark", "x": 3, "y": 4 },
+          { "part": "leaf_dark", "x": 8, "y": 4 },
+          { "part": "leaf", "x": 5, "y": 3 },
+          { "part": "leaf", "x": 2, "y": 7 },
+          { "part": "leaf", "x": 9, "y": 7 },
+          { "part": "leaf", "x": 5, "y": 8 },
+          { "part": "bud", "x": 4, "y": 6 },
+          { "part": "bud", "x": 10, "y": 6 },
+          { "part": "bud", "x": 7, "y": 3 }
+        ]
+      }
+    ],
+    "ready": [
+      {
+        "ms": 320,
+        "layers": [
+          { "part": "soil", "x": 3, "y": 12 },
+          { "part": "leaf_dark", "x": 3, "y": 4 },
+          { "part": "leaf_dark", "x": 8, "y": 4 },
+          { "part": "leaf", "x": 5, "y": 3 },
+          { "part": "leaf", "x": 2, "y": 7 },
+          { "part": "leaf", "x": 9, "y": 7 },
+          { "part": "leaf", "x": 5, "y": 8 },
+          { "part": "flower", "x": 6, "y": 3 },
+          { "part": "flower", "x": 2, "y": 6 },
+          { "part": "flower", "x": 10, "y": 7 },
+          { "part": "spark", "x": 11, "y": 2 },
+          { "part": "glint", "x": 3, "y": 3 }
+        ]
+      },
+      {
+        "ms": 320,
+        "layers": [
+          { "part": "soil", "x": 3, "y": 12 },
+          { "part": "leaf_dark", "x": 3, "y": 4 },
+          { "part": "leaf_dark", "x": 8, "y": 4 },
+          { "part": "leaf", "x": 5, "y": 3 },
+          { "part": "leaf", "x": 2, "y": 7 },
+          { "part": "leaf", "x": 9, "y": 7 },
+          { "part": "leaf", "x": 5, "y": 8 },
+          { "part": "flower", "x": 6, "y": 3 },
+          { "part": "flower", "x": 2, "y": 6 },
+          { "part": "flower", "x": 10, "y": 7 },
+          { "part": "spark", "x": 2, "y": 2 },
+          { "part": "glint", "x": 12, "y": 3 }
+        ]
+      }
+    ]
+  }
+}

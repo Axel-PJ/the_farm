@@ -6,12 +6,12 @@
 Toutes les recettes JSON ci-dessous sont produites via l'atelier Pixel art (`agent-board pixel-art generate`), vérifiées pixel par pixel (silhouettes, lisibilité jour/nuit, encodage ASCII strict des clés de palette) et indexées par identifiant de contenu (`id`).
 
 ## Règles de rendu appliquées (verrouillées dans `ART-BIBLE.md`)
-- **Grille :** `16×16 px` partout dans ce lot (`width: 16`, `height: 16`).
-- **Contours (`outline`) :** `true` (contour encre `#211c2b` 1 px) sur tous les personnages, créatures, cultures, postes, habitats et accessoires ; `false` sur les **tuiles de terrain** (`assets/sprites/tiles/*`) pour que les entités ressortent nettement du sol.
-- **Cyan mana réservé (`#46e6e0`, clé `e`) :** utilisé **uniquement** sur les éléments arcaniques (`cobble_golem` rune de torse, `mana_bloom` fleur nocturne, `infuser` cristal de mana). Aucune autre recette ne l'utilise (notamment `tile_water` utilise la rampe bleu-sarcelle désaturée `#3a6f8f` / `#6a9bb5` / `#a9c9d8`).
-- **Compatibilité `SpriteRecipe` (#186) & `SpriteCatalog` (#191) :** toutes les pièces avec `outline: true` respectent strictement la marge 1 px (`1 <= x, y`, `x+w, y+h <= 15`) et l'existence de `palette["i"]` ; les cultures exposent `stage0`..`stage3` (+ `ready`). Note pour l'intégration #191/#158 : ce lot range les recettes sous `assets/sprites/<catégorie-pluriel>/` (conformément à `ART-BIBLE.md §8`) et inclut les tuiles/props M3a-M3b en avance ; `#191` ou le câblage `#158` peut mapper ou renommer les répertoires selon le contrat retenu.
+- **Grille :** `16×16 px` partout (`width: 16`, `height: 16`).
+- **Contours (`outline`) :** `true` (contour encre `#211c2b` 1 px) sur tous les personnages, créatures, cultures, postes, habitats, nœuds de ressources et accessoires ; `false` sur les **tuiles de terrain** (`assets/sprites/tiles/*`) et les **rails raccordables bord à bord** (`assets/sprites/props/rail.json`).
+- **Cyan mana réservé (`#46e6e0`, clé `e`) :** utilisé **uniquement** sur les éléments arcaniques (`cobble_golem` rune de torse, `mana_bloom` fleur nocturne, `infuser` cristal de mana, `grove_shrine` état `active`). Aucune autre recette ne l'utilise (notamment `tile_water` utilise la rampe bleu-sarcelle désaturée `#3a6f8f` / `#6a9bb5` / `#a9c9d8`, et `frost_mint` / `moth_luna_weaver` utilisent le bleu-lavande `#7d8fc4` + crème `#fff4d6`).
+- **Compatibilité `SpriteRecipe` (#186) & `SpriteCatalog` (#191) :** toutes les pièces avec `outline: true` respectent strictement la marge 1 px (`1 <= x, y`, `x+w, y+h <= 15`) et l'existence de `palette["i"]` ; toutes les cultures exposent `stage0`..`stage3` (+ `ready`). Note pour l'intégration #191/#158 : les recettes sont rangées sous `assets/sprites/<catégorie-pluriel>/` (conformément à `ART-BIBLE.md §8`) et incluent les tuiles/props M3a-M3b en avance ; `#191` ou le câblage `#158` peut mapper ou renommer les répertoires selon le contrat retenu.
 
-## Lot 1 — Boucle principale M1/M2 & priorités M3 (20 recettes validées)
+## Lot 1 — Boucle principale M1/M2 & priorités M3 (20 recettes validées, PR #247)
 
 | Catégorie | ID (`id`) | Chemin | `outline` | Animations / états | Cyan mana |
 |---|---|---|---:|---|---:|
@@ -36,11 +36,36 @@ Toutes les recettes JSON ci-dessous sont produites via l'atelier Pixel art (`age
 | Tuile | `tile_water` | `assets/sprites/tiles/tile_water.json` | `false` | `flow` (3f ondulation calme) | Non |
 | Tuile | `tile_cave` | `assets/sprites/tiles/tile_cave.json` | `false` | `floor`, `wall` | Non |
 
-*(Total : 20 recettes validées dans le Lot 1.)*
+## Lot 2 — Rails/wagonnet M3a, postes, cultures, évolutions, ressources & PNJ M2 (22 recettes validées)
 
-## Lot 2 (suite immédiate M2/M3a)
-- **Cultures M2 :** `clover_herb`, `golden_melon`, `amber_pumpkin`, `frost_mint`.
-- **Postes M2 & Sanctuaire :** `smelter`, `brewer`, `loom`, `grove_shrine`.
-- **Évolutions M2 :** `treant_sapling`, `treant_elder_oak`, `treant_bonsai` (+ pot au repos), `moth_lantern`, `moth_luna_weaver`.
-- **Nœuds de ressources & PNJ M2 :** `tree`, `stone`, `copper_ore`, `iron_ore`, `traveling_merchant`, `retired_blacksmith`, `eccentric_botanist`.
-- **Props M3a :** wagonnet sur rail (`minecart`), rails (`rail`).
+| Catégorie | ID (`id`) | Chemin | `outline` | Animations / états | Cyan mana |
+|---|---|---|---:|---|---:|
+| Prop M3a | `rail` | `assets/sprites/props/rail.json` | `false` | `horizontal`, `vertical`, `corner` (raccord bord à bord) | Non |
+| Prop M3a | `minecart` | `assets/sprites/props/minecart.json` | `true` | `empty` (1f), `loaded` (1f minerai), `roll` (2f) | Non |
+| Poste M2 | `smelter` | `assets/sprites/stations/smelter.json` | `true` | `idle` (1f braises + lingots), `work` (3f feu + fumée) | Non |
+| Poste M2 | `brewer` | `assets/sprites/stations/brewer.json` | `true` | `idle` (1f), `work` (3f bulles + vapeur) | Non |
+| Poste M2 | `loom` | `assets/sprites/stations/loom.json` | `true` | `idle` (1f), `work` (2f navette + éclats) | Non |
+| Monument | `grove_shrine` | `assets/sprites/landmarks/grove_shrine.json` | `true` | `dormant` (1f pierre/mousse), `active` (2f runes cyan) | **Oui** (`active` seul) |
+| Culture M2 | `clover_herb` | `assets/sprites/crops/clover_herb.json` | `true` | `stage0`..`stage3`, `ready` (2f fleurs + étincelle) | Non |
+| Culture M2 | `golden_melon` | `assets/sprites/crops/golden_melon.json` | `true` | `stage0`..`stage3`, `ready` (2f melon doré + étincelle) | Non |
+| Culture M2 | `amber_pumpkin` | `assets/sprites/crops/amber_pumpkin.json` | `true` | `stage0`..`stage3`, `ready` (2f citrouille + étincelle) | Non |
+| Culture M2 | `frost_mint` | `assets/sprites/crops/frost_mint.json` | `true` | `stage0`..`stage3`, `ready` (2f givre argenté) | Non |
+| Évolution | `treant_sapling` | `assets/sprites/creatures/treant_sapling.json` | `true` | `idle` (2f), `walk` (4f), `sleep` (2f enraciné) | Non |
+| Évolution | `treant_elder_oak` | `assets/sprites/creatures/treant_elder_oak.json` | `true` | `idle` (2f), `walk` (4f), `sleep` (2f enraciné) | Non |
+| Évolution | `treant_bonsai` | `assets/sprites/creatures/treant_bonsai.json` | `true` | `idle` (2f en pot), `walk` (4f sans pot), `sleep` (2f en pot) | Non |
+| Évolution | `moth_lantern` | `assets/sprites/creatures/moth_lantern.json` | `true` | `idle` (2f), `fly` (4f), `sleep` (2f ailes repliées) | Non |
+| Évolution | `moth_luna_weaver` | `assets/sprites/creatures/moth_luna_weaver.json` | `true` | `idle` (2f), `fly` (4f), `sleep` (2f ailes repliées) | Non |
+| Ressource | `tree` | `assets/sprites/nodes/tree.json` | `true` | `ready` (1f arbre), `sapling` (1f jeune pousse) | Non |
+| Ressource | `stone` | `assets/sprites/nodes/stone.json` | `true` | `ready` (1f rocher), `depleted` (1f gravats) | Non |
+| Ressource | `copper_ore` | `assets/sprites/nodes/copper_ore.json` | `true` | `ready` (1f filon cuivre), `depleted` (1f gravats) | Non |
+| Ressource | `iron_ore` | `assets/sprites/nodes/iron_ore.json` | `true` | `ready` (1f filon fer), `depleted` (1f gravats) | Non |
+| PNJ M2 | `traveling_merchant` | `assets/sprites/npcs/traveling_merchant.json` | `true` | `idle` (2f chapeau + sacoche) | Non |
+| PNJ M2 | `retired_blacksmith` | `assets/sprites/npcs/retired_blacksmith.json` | `true` | `idle` (2f barbe + marteau) | Non |
+| PNJ M2 | `eccentric_botanist` | `assets/sprites/npcs/eccentric_botanist.json` | `true` | `idle` (2f fleur + pot en main) | Non |
+
+*(Total cumulé livré : **42 recettes 16×16 validées** — 20 Lot 1 + 22 Lot 2.)*
+
+## Lot 3 (clôture `#191` / `#158` — reste à produire avant levée du `hold` sur `#158`)
+- **Bâtiments (`building/<id>`, états `wall` + `roof`) :** `farmhouse_repair`, `workshop_shed`, `greenhouse`, `landmark_market`, `landmark_smithy`, `landmark_botanical`.
+- **Objet fixe (`object/bed`) :** lit de la ferme.
+- **Icônes d'objets (`item/<id>`) & outils (`tool/<id>`)** demandés par `SpriteCatalog.Required` (#191), ainsi que l'alignement final de l'arborescence (`creatures/`→`species/`, `entities/player`→`player/farmer`, etc.) si `#191` conserve les répertoires au singulier.

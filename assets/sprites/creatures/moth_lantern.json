@@ -1,0 +1,236 @@
+{
+  "id": "moth_lantern",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763",
+    "w": "#8a6142",
+    "s": "#5d6170",
+    "p": "#d1586a",
+    "n": "#7d8fc4",
+    "e": "#46e6e0"
+  },
+  "parts": {
+    "antennae": [
+      "yy....yy",
+      "yo....oy",
+      "..w..w.."
+    ],
+    "antennae_glow": [
+      "hy....yh",
+      "yy....yy",
+      "..w..w.."
+    ],
+    "head": [
+      ".cc.",
+      "hccc",
+      "icci"
+    ],
+    "collar": [
+      ".hhhc.",
+      "hhhcct",
+      ".c.ct."
+    ],
+    "abdomen": [
+      "oooa",
+      "aaab",
+      ".ab."
+    ],
+    "wingL_open": [
+      ".aa...",
+      "aooa..",
+      "aohhoa",
+      "aohbhc",
+      "aoyhcc",
+      ".aoccc",
+      "..aacc",
+      ".aoyca",
+      ".aooa.",
+      "..aa.."
+    ],
+    "wingR_open": [
+      "...aa.",
+      "..aooa",
+      "aocchb",
+      "ccbcob",
+      "ccyoab",
+      "ccooa.",
+      "ccaa..",
+      "acyoa.",
+      ".aooa.",
+      "..aa.."
+    ],
+    "wingL_up": [
+      "aa...",
+      "aoa..",
+      "ohoa.",
+      "ohhoa",
+      "oybhc",
+      "aohcc",
+      ".aocc",
+      "..acc",
+      ".aoca",
+      "..aa."
+    ],
+    "wingR_up": [
+      "...aa",
+      "..aoa",
+      ".aoco",
+      ".occo",
+      "ccboy",
+      "ccoab",
+      "ccoa.",
+      "cca..",
+      "acoa.",
+      ".aa.."
+    ],
+    "wingL_down": [
+      "..aaoc",
+      ".aohhc",
+      "aohhcc",
+      "aohbcc",
+      "aoyhca",
+      ".aooac",
+      ".aoycc",
+      "..aooa",
+      "...aa."
+    ],
+    "wingR_down": [
+      "coaa..",
+      "cccoa.",
+      "ttccoa",
+      "ccbcob",
+      "accyob",
+      "caooa.",
+      "ccyoa.",
+      "aooa..",
+      ".aa..."
+    ],
+    "antennae_sleep": [
+      "..ww..ww..",
+      ".w......w.",
+      "yo......oy"
+    ],
+    "antennae_sleep_dim": [
+      "..ww..ww..",
+      ".w......w.",
+      "oa......ao"
+    ],
+    "head_sleep": [
+      ".cc.",
+      "hccc",
+      "bccb"
+    ],
+    "folded": [
+      "...hhcc...",
+      "..hhhccc..",
+      ".ohhaccct.",
+      ".ohhactca.",
+      "oyhhactcoa",
+      "ohhcattcoa",
+      "aoooaaooab",
+      ".aaa..aaa."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 480,
+        "layers": [
+          { "part": "wingL_open", "x": 1, "y": 4 },
+          { "part": "wingR_open", "x": 9, "y": 4 },
+          { "part": "abdomen", "x": 6, "y": 10 },
+          { "part": "collar", "x": 5, "y": 8 },
+          { "part": "head", "x": 6, "y": 5 },
+          { "part": "antennae", "x": 4, "y": 2 }
+        ]
+      },
+      {
+        "ms": 480,
+        "layers": [
+          { "part": "wingL_open", "x": 1, "y": 4 },
+          { "part": "wingR_open", "x": 9, "y": 4 },
+          { "part": "abdomen", "x": 6, "y": 10 },
+          { "part": "collar", "x": 5, "y": 8 },
+          { "part": "head", "x": 6, "y": 5 },
+          { "part": "antennae_glow", "x": 4, "y": 2 }
+        ]
+      }
+    ],
+    "fly": [
+      {
+        "ms": 110,
+        "layers": [
+          { "part": "wingL_up", "x": 2, "y": 2 },
+          { "part": "wingR_up", "x": 9, "y": 2 },
+          { "part": "abdomen", "x": 6, "y": 10 },
+          { "part": "collar", "x": 5, "y": 8 },
+          { "part": "head", "x": 6, "y": 5 },
+          { "part": "antennae_glow", "x": 4, "y": 2 }
+        ]
+      },
+      {
+        "ms": 90,
+        "layers": [
+          { "part": "wingL_open", "x": 1, "y": 4 },
+          { "part": "wingR_open", "x": 9, "y": 4 },
+          { "part": "abdomen", "x": 6, "y": 10 },
+          { "part": "collar", "x": 5, "y": 8 },
+          { "part": "head", "x": 6, "y": 5 },
+          { "part": "antennae", "x": 4, "y": 2 }
+        ]
+      },
+      {
+        "ms": 110,
+        "layers": [
+          { "part": "wingL_down", "x": 1, "y": 6 },
+          { "part": "wingR_down", "x": 9, "y": 6 },
+          { "part": "abdomen", "x": 6, "y": 10 },
+          { "part": "collar", "x": 5, "y": 8 },
+          { "part": "head", "x": 6, "y": 5 },
+          { "part": "antennae", "x": 4, "y": 2 }
+        ]
+      },
+      {
+        "ms": 90,
+        "layers": [
+          { "part": "wingL_open", "x": 1, "y": 4 },
+          { "part": "wingR_open", "x": 9, "y": 4 },
+          { "part": "abdomen", "x": 6, "y": 10 },
+          { "part": "collar", "x": 5, "y": 8 },
+          { "part": "head", "x": 6, "y": 5 },
+          { "part": "antennae", "x": 4, "y": 2 }
+        ]
+      }
+    ],
+    "sleep": [
+      {
+        "ms": 800,
+        "layers": [
+          { "part": "folded", "x": 3, "y": 7 },
+          { "part": "head_sleep", "x": 6, "y": 6 },
+          { "part": "antennae_sleep", "x": 3, "y": 4 }
+        ]
+      },
+      {
+        "ms": 800,
+        "layers": [
+          { "part": "folded", "x": 3, "y": 7 },
+          { "part": "head_sleep", "x": 6, "y": 7 },
+          { "part": "antennae_sleep_dim", "x": 3, "y": 5 }
+        ]
+      }
+    ]
+  }
+}
