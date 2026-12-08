@@ -726,9 +726,10 @@ public sealed class M3bReviewFixesTests
         Assert.Equal("fishing_rod_copper", otherFarmObjectOnRiver.Value.RodId);
     }
 
-    // Tour 3 #2: Real GameServer + FishingController: inventory full -> rejection -> InventoryFull phase -> free slot -> RetryReel -> fish in inventory
+    // Tour 3 #2 & Tour 4 #2: Real GameServer + FishingController:
+    // inventory full -> rejection -> walk away & free slot -> retry too far from water -> rejection -> walk back near water -> retry -> fish in inventory
     [Fact]
-    public void FishingController_WithRealServer_InventoryFull_RetryAfterFreeingSlot_CatchesFish()
+    public void FishingController_WithRealServer_InventoryFull_ThenTooFar_ThenReturnNearWater_CatchesFish()
     {
         using var rig = new NetRig(
             options: new ServerOptions
@@ -740,17 +741,15 @@ public sealed class M3bReviewFixesTests
             prep: w =>
             {
                 w.SetTile(129, 128, new Tile(TerrainKinds.Water, 0));
-                w.SetTile(126, 127, new Tile(TerrainKinds.Grass, 0));
-                w.SetTile(127, 127, new Tile(TerrainKinds.Grass, 0));
-                w.SetTile(126, 128, new Tile(TerrainKinds.Grass, 0));
-                w.SetTile(127, 128, new Tile(TerrainKinds.Grass, 0));
+                for (var x = 120; x <= 128; x++)
+                for (var y = 127; y <= 129; y++)
+                    w.SetTile(x, y, new Tile(TerrainKinds.Grass, 0));
             });
 
-        // Place a stockpile within interact range so the player can free an inventory slot legitimately.
-        var spAck = rig.Do(new PlaceStockpileIntent { X = 126, Y = 127, W = 2, H = 2 });
-        Assert.Equal(CommandStatus.Ok, spAck.Status);
-        for (var i = 0; i < 20 && rig.Client.Stockpiles.Count == 0; i++) rig.Step();
-        var stockpileId = rig.Client.Stockpiles.Single().Id;
+        // Place a stockpile away from the water (at x=121) so walking there puts the player outside water reach.
+        var sp = Stockpiles.Create(rig.World, Db, 121, 127, 2, 2)!;
+        rig.Step(4);
+        var stockpileId = sp.Id.Value;
 
         var controller = new FishingController();
         rig.Client.AckReceived += controller.OnAck;
@@ -760,7 +759,7 @@ public sealed class M3bReviewFixesTests
 
         const double dt = 1.0 / 60.0;
         var serverAccum = 0.0;
-        for (var f = 0; f < 60 * 25 && controller.Phase != FishingPhase.InventoryFull; f++)
+        for (var f = 0; f < 60 * 25 && controller.Phase != FishingPhase.ReelRejected; f++)
         {
             var held = controller.Phase == FishingPhase.Biting && controller.Gauge.FishPos > controller.Gauge.CursorPos;
             controller.Update(rig.Client.FishingState, dt, held, intent => rig.Client.Send(intent));
@@ -773,15 +772,44 @@ public sealed class M3bReviewFixesTests
             }
         }
 
-        Assert.Equal(FishingPhase.InventoryFull, controller.Phase);
+        Assert.Equal(FishingPhase.ReelRejected, controller.Phase);
+        Assert.Contains("Inventory is full", controller.LastRejectionReason ?? "", StringComparison.OrdinalIgnoreCase);
         Assert.True(rig.Client.FishingState is { Active: true }, "Server must keep the fishing session active after inventory-full rejection.");
         Assert.Equal(0, Db.Fish.Keys.Sum(id => rig.Client.Inventory.GetValueOrDefault(id)));
 
-        // Free one inventory slot by depositing wheat into the stockpile.
+        // Walk west to the stockpile (outside water reach of (129, 128)) and free one inventory slot.
+        for (var i = 0; i < 60 && rig.Player.X > 122; i++)
+        {
+            rig.Client.SendMove(-1, 0);
+            rig.Step();
+        }
+        Assert.True(rig.Player.X <= 122, $"Expected player to walk to stockpile (at x={rig.Player.X}).");
+
         var depAck = rig.Do(new StockpileTransferIntent { StockpileId = stockpileId, Item = "wheat", N = 1, Deposit = true });
         Assert.Equal(CommandStatus.Ok, depAck.Status);
 
-        // Retry reeling in with the exact same recorded inputs.
+        // Retry reeling in while still too far from water -> rejected, session stays active, phase returns to ReelRejected with reason.
+        Assert.True(controller.RetryReel(intent => rig.Client.Send(intent)));
+        Assert.Equal(FishingPhase.Sent, controller.Phase);
+        for (var i = 0; i < 40 && controller.Phase != FishingPhase.ReelRejected; i++)
+        {
+            rig.Step();
+            controller.Update(rig.Client.FishingState, FishingController.StepSeconds, false, intent => rig.Client.Send(intent));
+        }
+        Assert.Equal(FishingPhase.ReelRejected, controller.Phase);
+        Assert.Contains("too far", controller.LastRejectionReason ?? "", StringComparison.OrdinalIgnoreCase);
+        Assert.True(rig.Client.FishingState is { Active: true }, "Server must keep the fishing session active after too-far rejection.");
+        Assert.Equal(0, Db.Fish.Keys.Sum(id => rig.Client.Inventory.GetValueOrDefault(id)));
+
+        // Walk back near the water at (129, 128).
+        for (var i = 0; i < 60 && rig.Player.X < 128; i++)
+        {
+            rig.Client.SendMove(1, 0);
+            rig.Step();
+        }
+        Assert.True(rig.Player.X >= 127, $"Expected player to return near water (at x={rig.Player.X}).");
+
+        // Retry reeling in again with the exact same recorded inputs -> succeeds and puts fish in inventory.
         Assert.True(controller.RetryReel(intent => rig.Client.Send(intent)));
         Assert.Equal(FishingPhase.Sent, controller.Phase);
 
@@ -793,6 +821,7 @@ public sealed class M3bReviewFixesTests
 
         Assert.Null(rig.Client.FishingState);
         Assert.Equal(FishingPhase.Idle, controller.Phase);
+        Assert.Null(controller.LastRejectionReason);
         var totalFish = Db.Fish.Keys.Sum(id => rig.Client.Inventory.GetValueOrDefault(id));
         Assert.True(totalFish >= 1, $"Expected caught fish in client inventory after retry, got {totalFish}.");
     }

@@ -10,7 +10,7 @@ public enum FishingPhase
     Biting,
     WaitingToSend,
     Sent,
-    InventoryFull,
+    ReelRejected,
 }
 
 /// <summary>
@@ -43,6 +43,7 @@ public sealed class FishingController
     public IReadOnlyList<bool> Inputs => _inputs;
     public double WaitElapsedSeconds => _waitElapsed;
     public int RetryCount => _retryCount;
+    public string? LastRejectionReason { get; private set; }
 
     /// <summary>
     /// Decides whether a left-click on a tile of <paramref name="tileKind"/> should cast a fishing line,
@@ -95,6 +96,7 @@ public sealed class FishingController
         _sendDelay = 0;
         _pendingSeq = 0;
         _retryCount = 0;
+        LastRejectionReason = null;
     }
 
     /// <summary>
@@ -162,45 +164,48 @@ public sealed class FishingController
                 return false;
 
             case FishingPhase.Sent:
-            case FishingPhase.InventoryFull:
+            case FishingPhase.ReelRejected:
             default:
                 return false;
         }
     }
 
     /// <summary>
-    /// Re-sends the recorded gauge inputs after an <see cref="FishingPhase.InventoryFull"/> rejection.
+    /// Re-sends the recorded gauge inputs after a <see cref="FishingPhase.ReelRejected"/> rejection.
     /// Returns <c>true</c> if the reel intent was sent.
     /// </summary>
     public bool RetryReel(Func<ReelFishIntent, uint> sendReel)
     {
-        if (Phase != FishingPhase.InventoryFull || _inputs.Count == 0)
+        if (Phase != FishingPhase.ReelRejected || _inputs.Count == 0)
             return false;
 
+        LastRejectionReason = null;
         _pendingSeq = sendReel(new ReelFishIntent { Inputs = _inputs.ToList() });
         Phase = FishingPhase.Sent;
         return true;
     }
 
-    /// <summary>Observes server command acknowledgements to retry if <see cref="ReelFishIntent"/> arrived too early or inventory was full.</summary>
+    /// <summary>Observes server command acknowledgements to retry if <see cref="ReelFishIntent"/> arrived too early or was rejected.</summary>
     public void OnAck(CommandAck ack)
     {
         if (Phase != FishingPhase.Sent || _pendingSeq == 0 || ack.ClientSeq != _pendingSeq)
             return;
 
         _pendingSeq = 0;
-        if (ack.Status == CommandStatus.Rejected && !string.IsNullOrEmpty(ack.Error))
+        if (ack.Status == CommandStatus.Rejected)
         {
-            if (ack.Error.Contains("too early", StringComparison.OrdinalIgnoreCase)
+            if (!string.IsNullOrEmpty(ack.Error)
+                && ack.Error.Contains("too early", StringComparison.OrdinalIgnoreCase)
                 && _retryCount < MaxEarlyRetries)
             {
                 _retryCount++;
                 _sendDelay = DefaultRetryDelayTicks * StepSeconds;
                 Phase = FishingPhase.WaitingToSend;
             }
-            else if (ack.Error.Contains("inventory is full", StringComparison.OrdinalIgnoreCase))
+            else
             {
-                Phase = FishingPhase.InventoryFull;
+                LastRejectionReason = string.IsNullOrEmpty(ack.Error) ? "Reel rejected." : ack.Error;
+                Phase = FishingPhase.ReelRejected;
             }
         }
     }
@@ -213,6 +218,7 @@ public sealed class FishingController
         _sendDelay = 0;
         _pendingSeq = 0;
         _retryCount = 0;
+        LastRejectionReason = null;
         Phase = FishingPhase.Biting;
     }
 }

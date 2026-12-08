@@ -624,7 +624,12 @@ public partial class Main : Node
     private bool TryM3bClick((int X, int Y) h)
     {
         var c = _s!.Client;
-        if (c.FishingState is { Active: true }) return true;
+        if (c.FishingState is { Active: true })
+        {
+            if (_hud.OpenKind != PanelKind.Fishing)
+                _hud.Open(PanelKind.Fishing, 0);
+            return true;
+        }
 
         if (c.Insects.FirstOrDefault(i => i.X == h.X && i.Y == h.Y) is { } insect
             && c.Inventory.GetValueOrDefault(Farm.Sim.Museum.InsectSystem.BugNetItemId) > 0)

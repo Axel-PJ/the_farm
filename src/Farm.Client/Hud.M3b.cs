@@ -37,9 +37,13 @@ public partial class Hud
             var waitSec = _s.Fishing.WaitRemainingSeconds(fs);
             sb.AppendLine($"Waiting for a bite... ({waitSec:F1}s)");
         }
-        else if (_s.Fishing.Phase == FishingPhase.InventoryFull)
+        else if (_s.Fishing.Phase == FishingPhase.ReelRejected)
         {
-            sb.AppendLine("Inventory is full! Free a slot and click 'Reel in again'.");
+            var reason = string.IsNullOrEmpty(_s.Fishing.LastRejectionReason)
+                ? "Could not reel in."
+                : _s.Fishing.LastRejectionReason;
+            sb.AppendLine(reason);
+            sb.AppendLine("Click 'Reel in again' when ready.");
         }
         else
         {
@@ -66,7 +70,7 @@ public partial class Hud
 
     private void AddFishingButtons()
     {
-        if (_s.Fishing.Phase != FishingPhase.InventoryFull) return;
+        if (_s.Fishing.Phase != FishingPhase.ReelRejected) return;
         var retry = new Button { Text = "Reel in again" };
         retry.Pressed += () => _s.Fishing.RetryReel(intent => _s.Send(intent, "Reel fish"));
         _buttons.AddChild(retry);
