@@ -36,7 +36,7 @@ public sealed class CaveEnvironmentTests
     public void Workstation_RefusedInCave_AcceptedOutdoors()
     {
         var w = new World();
-        w.SetTile(10, 10, new Tile(0, Tile.CaveFlag));
+        for (var x = 10; x < 12; x++) for (var y = 10; y < 12; y++) w.SetTile(x, y, new Tile(0, Tile.CaveFlag)); // whole 2x2 footprint
         Assert.Null(Workstations.Place(w, Db, "mill", 10, 10));
         Assert.NotNull(Workstations.Place(w, Db, "mill", 20, 20));
     }
@@ -45,7 +45,7 @@ public sealed class CaveEnvironmentTests
     public void Workstation_IndoorOnly_RefusedInCave()
     {
         var w = new World();
-        w.SetTile(10, 10, new Tile(0, Tile.CaveFlag));
+        for (var x = 10; x < 12; x++) for (var y = 10; y < 12; y++) w.SetTile(x, y, new Tile(0, Tile.CaveFlag)); // whole 2x2 footprint
         Assert.Null(Workstations.Place(w, Db, "loom", 10, 10));
     }
 
