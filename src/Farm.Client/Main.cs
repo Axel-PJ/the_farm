@@ -642,12 +642,12 @@ public partial class Main : Node
             return true;
         }
 
-        // Cast fishing line if clicking water/waterfall while carrying a fishing rod.
+        // Cast fishing line if clicking any fishable tile (water, river, waterfall) while carrying a fishing rod.
         if (c.Chunks.TryGetValue(ChunkCoord.FromTile(h.X, h.Y), out var ch))
         {
             var kind = ch.Cells[Math.Clamp(h.Y % WorldConstants.ChunkSize, 0, WorldConstants.ChunkSize - 1) * WorldConstants.ChunkSize
                                 + Math.Clamp(h.X % WorldConstants.ChunkSize, 0, WorldConstants.ChunkSize - 1)].Kind;
-            if (kind is TerrainKinds.Water or TerrainKinds.Waterfall)
+            if (_s.Db.IsFishable(kind))
             {
                 var rod = c.Inventory.GetValueOrDefault("fishing_rod_iron") > 0 ? "fishing_rod_iron"
                     : c.Inventory.GetValueOrDefault("fishing_rod_copper") > 0 ? "fishing_rod_copper"

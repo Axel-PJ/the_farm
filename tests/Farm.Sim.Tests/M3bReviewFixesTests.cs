@@ -268,8 +268,8 @@ public sealed class M3bReviewFixesTests
             if (!string.IsNullOrEmpty(s.Item)) obtainable.Add(s.Item);
         foreach (var r in Db.Recipes.Values)
             foreach (var o in r.Outputs) obtainable.Add(o.Item);
-        foreach (var f in Db.Fish.Values)
-            obtainable.Add(f.Id);
+        foreach (var f in CastAllFishOnGeneratedIsland())
+            obtainable.Add(f);
         foreach (var ins in Db.Museum.Insects)
             obtainable.Add(ins.Id);
         foreach (var e in Db.ErrandLoot)
@@ -452,5 +452,254 @@ public sealed class M3bReviewFixesTests
         rig.Step(200);
         Assert.True(LivestockSystem.All(rig.World).Count(e => !LivestockSystem.GetState(e).Wild) >= 3);
         Assert.True(PlayerMasteries.GetXp(rig.Player, MasteryIds.Husbandry) >= husbBefore + 25, "Expected husbandry breed XP to be granted.");
+    }
+
+    // ------------------------------------------------------------ Tour 2 review fixes
+
+    /// <summary>Finds walkable casting spots on a generated island and casts across seasons/bands to collect actually castable fish.</summary>
+    private static HashSet<string> CastAllFishOnGeneratedIsland()
+    {
+        var w = new World { Seed = 20260308UL };
+        IslandGenerator.Generate(w, w.Seed);
+
+        var zoneSpots = new Dictionary<string, (int Px, int Py, int Wx, int Wy)>(StringComparer.Ordinal);
+        for (var wy = 0; wy < WorldConstants.WorldSizeTiles && zoneSpots.Count < 4; wy++)
+        for (var wx = 0; wx < WorldConstants.WorldSizeTiles && zoneSpots.Count < 4; wx++)
+        {
+            if (!Db.IsFishable(w.GetTile(wx, wy).Kind)) continue;
+            var zone = FishingSystem.ResolveZone(w, wx, wy);
+            if (zoneSpots.ContainsKey(zone)) continue;
+
+            for (var dy = -FishingSystem.MaxCastDistanceTiles; dy <= FishingSystem.MaxCastDistanceTiles; dy++)
+            for (var dx = -FishingSystem.MaxCastDistanceTiles; dx <= FishingSystem.MaxCastDistanceTiles; dx++)
+            {
+                var px = wx + dx;
+                var py = wy + dy;
+                if (!World.InBounds(px, py)) continue;
+                if (!Db.IsWalkable(w.GetTile(px, py).Kind)) continue;
+                zoneSpots[zone] = (px, py, wx, wy);
+                goto nextTile;
+            }
+        nextTile:;
+        }
+
+        Assert.Contains("port", zoneSpots.Keys);
+        Assert.Contains("pond", zoneSpots.Keys);
+        Assert.Contains("river", zoneSpots.Keys);
+        Assert.Contains("waterfall", zoneSpots.Keys);
+
+        var player = w.Spawn("player", null, 128, 128);
+        var inv = new Inventory(16);
+        inv.Add(Db, "fishing_rod_wood", 1);
+
+        var caught = new HashSet<string>(StringComparer.Ordinal);
+        long tick = 100;
+        foreach (var (_, spot) in zoneSpots)
+        {
+            foreach (var season in new[] { Season.Spring, Season.Summer, Season.Autumn, Season.Winter })
+            foreach (var bandTick in new[] { WorldClock.DayBandStartTick, WorldClock.NightBandStartTick })
+            {
+                for (var attempt = 0; attempt < 25; attempt++)
+                {
+                    tick += 7;
+                    w.Clock.Restore((int)season * 28 + 1, bandTick, tick);
+                    var r = FishingSystem.Cast(w, Db, player, inv, spot.Px, spot.Py, spot.Wx, spot.Wy, "fishing_rod_wood");
+                    Assert.True(r.Ok, $"Cast failed at ({spot.Wx},{spot.Wy}) from ({spot.Px},{spot.Py}): {r.Error}");
+                    caught.Add(r.Session!.FishId);
+                }
+            }
+        }
+
+        foreach (var fishId in Db.Fish.Keys)
+            Assert.True(caught.Contains(fishId), $"Fish '{fishId}' could not be hooked via FishingSystem.Cast on a generated island.");
+
+        return caught;
+    }
+
+    // Tour 2 #1: Real GameServer + FishingController end-to-end with 0/3 tick latency, +5000 TickCount offset, and 30/60/144 fps
+    [Theory]
+    [InlineData(0, 0, 60)]
+    [InlineData(0, 5000, 30)]
+    [InlineData(3, 5000, 60)]
+    [InlineData(3, 5000, 144)]
+    public void FishingController_WithRealServer_CatchesFish_WithLatencyAndTickOffset(int latencyTicks, long tickCountOffset, int fps)
+    {
+        using var rig = new NetRig(
+            latencyTicks: latencyTicks,
+            startingItems: [new("fishing_rod_wood", 1)],
+            prep: w =>
+            {
+                w.Clock.Restore(1, WorldClock.DayBandStartTick, tickCountOffset);
+                w.SetTile(129, 128, new Tile(TerrainKinds.Water, 0));
+            });
+
+        var controller = new FishingController();
+        rig.Client.AckReceived += controller.OnAck;
+
+        var castAck = rig.Do(new CastLineIntent { WaterX = 129, WaterY = 128, RodId = "fishing_rod_wood" });
+        Assert.Equal(CommandStatus.Ok, castAck.Status);
+
+        var dt = 1.0 / fps;
+        var serverAccum = 0.0;
+        var sawWaiting = false;
+        var sawBiting = false;
+        var completed = false;
+
+        // Simulate up to 25 seconds of real-time frames at the target fps.
+        var maxFrames = fps * 25;
+        for (var f = 0; f < maxFrames; f++)
+        {
+            var held = controller.Phase == FishingPhase.Biting && controller.Gauge.FishPos > controller.Gauge.CursorPos;
+            controller.Update(rig.Client.FishingState, dt, held, intent => rig.Client.Send(intent));
+            if (controller.Phase == FishingPhase.WaitingForBite) sawWaiting = true;
+            if (controller.Phase == FishingPhase.Biting) sawBiting = true;
+
+            serverAccum += dt;
+            while (serverAccum >= FishingController.StepSeconds)
+            {
+                serverAccum -= FishingController.StepSeconds;
+                rig.Step();
+            }
+
+            if (sawBiting && rig.Client.FishingState is null)
+            {
+                completed = true;
+                break;
+            }
+        }
+
+        Assert.True(sawWaiting, "Expected controller to wait for server bite signal.");
+        Assert.True(sawBiting, "Expected server bite signal to start the gauge despite TickCount offset.");
+        Assert.True(completed, "Expected fishing session to complete and clear FishingState.");
+
+        var totalFish = Db.Fish.Keys.Sum(id => rig.Client.Inventory.GetValueOrDefault(id));
+        Assert.True(totalFish >= 1, $"Expected at least 1 caught fish in client inventory, got {totalFish}.");
+    }
+
+    // Tour 2 #1b: FishingController retries automatically when server rejects with "too early"
+    [Fact]
+    public void FishingController_RetriesAutomatically_WhenServerRejectsTooEarly()
+    {
+        var controller = new FishingController();
+        var state = new FishingStateMsg
+        {
+            Active = true,
+            Biting = true,
+            CastTick = 100,
+            BiteTick = 140,
+            GaugeSeed = 12345UL,
+            Difficulty = 15,
+            CaptureWindowBonus = 20,
+            WaterX = 129,
+            WaterY = 128,
+        };
+
+        var sentSeqs = new List<uint>();
+        uint nextSeq = 1;
+        uint Send(ReelFishIntent _)
+        {
+            var seq = nextSeq++;
+            sentSeqs.Add(seq);
+            return seq;
+        }
+
+        // Frame 1: enters Biting with accumulator at 0
+        controller.Update(state, 0.05, false, Send);
+        Assert.Equal(FishingPhase.Biting, controller.Phase);
+
+        // Drive gauge to completion + initial send delay
+        for (var i = 0; i < 400 && sentSeqs.Count == 0; i++)
+        {
+            var held = controller.Gauge.FishPos > controller.Gauge.CursorPos;
+            controller.Update(state, 0.05, held, Send);
+        }
+        Assert.Single(sentSeqs);
+        Assert.Equal(FishingPhase.Sent, controller.Phase);
+
+        // Simulate "too early" rejection from server
+        controller.OnAck(new CommandAck
+        {
+            ClientSeq = sentSeqs[0],
+            Status = CommandStatus.Rejected,
+            Error = "Resolved too early for the submitted gauge duration.",
+        });
+        Assert.Equal(FishingPhase.WaitingToSend, controller.Phase);
+        Assert.Equal(1, controller.RetryCount);
+
+        // Advance past retry delay -> automatically re-sends
+        for (var i = 0; i < 10 && sentSeqs.Count < 2; i++)
+            controller.Update(state, 0.05, false, Send);
+
+        Assert.Equal(2, sentSeqs.Count);
+        Assert.Equal(FishingPhase.Sent, controller.Phase);
+    }
+
+    // Tour 2 #3a: TameWild (cage) rejects when inventory is full without deleting the wild animal, consuming bait, or granting XP
+    [Fact]
+    public void TameWild_Cage_RejectsWhenInventoryFull_WithoutLosingAnimalOrBaitOrGrantingXp()
+    {
+        var w = new World { Seed = 77UL };
+        var player = w.Spawn("player", null, 120, 120);
+        var chicken = LivestockSystem.SpawnWild(w, Db, "chicken", 121, 120);
+
+        // 3-slot inventory completely full: transport_cage (1), wheat (2 -> removing 1 won't free slot), stone (1)
+        var inv = new Inventory(maxSlots: 3);
+        inv.Add(Db, "transport_cage", 1);
+        inv.Add(Db, "wheat", 2);
+        inv.Add(Db, "stone", 1);
+
+        var res = LivestockSystem.TameWild(w, Db, player, inv, 120, 120, chicken);
+
+        Assert.False(res.Ok);
+        Assert.Contains("full", res.Error, StringComparison.OrdinalIgnoreCase);
+        Assert.True(w.TryGetEntity(chicken.Id, out _), "Wild chicken must NOT be deleted when inventory is full.");
+        Assert.Equal(2, inv.Count("wheat"));
+        Assert.Equal(0, inv.Count("caged_chicken"));
+        Assert.Equal(0, PlayerMasteries.GetXp(player, MasteryIds.Taming));
+    }
+
+    // Tour 2 #3b: FishingSystem.Resolve rejects when inventory is full without losing the fish or granting XP
+    [Fact]
+    public void FishingResolve_RejectsWhenInventoryFull_WithoutLosingFishOrGrantingXp()
+    {
+        var w = new World { Seed = 88UL };
+        w.Clock.Restore(1, WorldClock.DayBandStartTick, 100);
+        w.SetTile(121, 120, new Tile(TerrainKinds.Water, 0));
+        var player = w.Spawn("player", null, 120, 120);
+
+        var inv = new Inventory(maxSlots: 2);
+        inv.Add(Db, "fishing_rod_wood", 1);
+        inv.Add(Db, "stone", 1);
+
+        var cast = FishingSystem.Cast(w, Db, player, inv, 120, 120, 121, 120, "fishing_rod_wood");
+        Assert.True(cast.Ok);
+        var session = cast.Session!;
+
+        // Generate a winning input sequence for the gauge
+        var g = FishingGaugeState.Create(session.GaugeSeed, session.Difficulty, session.CaptureWindowBonus);
+        var inputs = new List<bool>();
+        while (!g.Finished)
+        {
+            var hold = g.FishPos > g.CursorPos;
+            inputs.Add(hold);
+            FishingGauge.Advance(ref g, session.GaugeSeed, session.Difficulty, hold);
+        }
+        Assert.True(g.Won);
+
+        w.Clock.Restore(1, WorldClock.DayBandStartTick, session.BiteTick + inputs.Count + 5);
+
+        // Full inventory -> rejected, no fish lost, no XP granted
+        var fullRes = FishingSystem.Resolve(w, Db, player, inv, session, 120, 120, inputs.ToArray());
+        Assert.False(fullRes.Ok);
+        Assert.Contains("full", fullRes.Error, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(0, inv.Count(session.FishId));
+        Assert.Equal(0, PlayerMasteries.GetXp(player, MasteryIds.Fishing));
+
+        // Free one slot -> resolve succeeds and grants fish + XP
+        inv.Remove("stone", 1);
+        var okRes = FishingSystem.Resolve(w, Db, player, inv, session, 120, 120, inputs.ToArray());
+        Assert.True(okRes.Ok && okRes.Caught);
+        Assert.Equal(1, inv.Count(session.FishId));
+        Assert.True(PlayerMasteries.GetXp(player, MasteryIds.Fishing) > 0);
     }
 }

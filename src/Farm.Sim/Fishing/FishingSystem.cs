@@ -204,6 +204,9 @@ public static class FishingSystem
         if (!eval.Success)
             return new(true, "", Caught: false, FishId: "");
 
+        if (inventory.Room(db, session.FishId) < 1)
+            return new(false, "Inventory is full.");
+
         inventory.Add(db, session.FishId, 1);
         PlayerMasteries.GrantAction(db, player, MasteryIds.Fishing, "catch_fish");
         return new(true, "", Caught: true, FishId: session.FishId);

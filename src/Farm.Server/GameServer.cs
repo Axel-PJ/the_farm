@@ -140,6 +140,7 @@ public sealed partial class GameServer : IDisposable
         foreach (var s in _sessions.Values.Where(s => !s.Authed && !s.Closing && Tick - s.ConnectedTick > _opt.HandshakeTimeoutTicks).ToList())
             RejectAndClose(s, RejectReason.Timeout, "Handshake timed out.");
         StepWorld();
+        UpdateFishingBites();
         foreach (var s in _sessions.Values.Where(s => s.Authed).ToList()) Replicate(s);
     }
 

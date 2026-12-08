@@ -1,5 +1,6 @@
 using System.Text;
 using Farm.Protocol;
+using Farm.Protocol.Client;
 using Farm.Sim.Fishing;
 using Farm.Sim.Mounts;
 using Farm.Sim.Museum;
@@ -9,91 +10,50 @@ namespace Farm.Client;
 
 public partial class Hud
 {
-    private long _fishingCastTick = -1;
-    private FishingGaugeState _fishingGauge;
-    private readonly List<bool> _fishingInputs = [];
-    private double _fishingAccum;
-    private bool _fishingReeled;
-
-    /// <summary>Advances the local 20 Hz fishing gauge when a server bite is active and sends <see cref="ReelFishIntent"/> on completion.</summary>
+    /// <summary>Advances the local 20 Hz fishing gauge via <see cref="FishingController"/> and sends <see cref="ReelFishIntent"/> on completion.</summary>
     private void UpdateFishing(double delta)
     {
-        var fs = _s.Client.FishingState;
-        if (fs is null || !fs.Active)
-        {
-            if (_fishingCastTick >= 0)
-            {
-                _fishingCastTick = -1;
-                _fishingInputs.Clear();
-                _fishingAccum = 0;
-                _fishingReeled = false;
-                if (_kind == PanelKind.Fishing) Close();
-            }
-            return;
-        }
-
-        if (_fishingCastTick != fs.CastTick)
-        {
-            _fishingCastTick = fs.CastTick;
-            _fishingGauge = FishingGaugeState.Create(fs.GaugeSeed, fs.Difficulty, fs.CaptureWindowBonus);
-            _fishingInputs.Clear();
-            _fishingAccum = 0;
-            _fishingReeled = false;
-            Open(PanelKind.Fishing, 0);
-        }
-
-        var currentTick = _s.Clock is not null ? (long)Math.Floor(_s.Clock.Tick) : fs.CastTick;
-        if (currentTick < fs.BiteTick || _fishingReeled) return;
-
-        const double step = 1.0 / 20.0;
-        _fishingAccum = Math.Min(_fishingAccum + delta, step * 5);
+        var wasActive = _s.Fishing.IsActive;
         var held = Input.IsKeyPressed(Key.Space) || Input.IsMouseButtonPressed(MouseButton.Left);
-        while (_fishingAccum >= step && !_fishingGauge.Finished)
-        {
-            _fishingAccum -= step;
-            _fishingInputs.Add(held);
-            FishingGauge.Advance(ref _fishingGauge, fs.GaugeSeed, fs.Difficulty, held);
-        }
-
-        if (_fishingGauge.Finished && !_fishingReeled)
-        {
-            _fishingReeled = true;
-            _s.Send(new ReelFishIntent { Inputs = _fishingInputs.ToList() }, "Reel fish");
-        }
+        var started = _s.Fishing.Update(_s.Client.FishingState, delta, held, intent => _s.Send(intent, "Reel fish"));
+        if (started)
+            Open(PanelKind.Fishing, 0);
+        else if (wasActive && !_s.Fishing.IsActive && _kind == PanelKind.Fishing)
+            Close();
     }
 
     private string BuildFishingPanel(StringBuilder sb, List<(string Text, Func<Intent> Make, string What)> wanted)
     {
         var fs = _s.Client.FishingState;
-        if (fs is null || !fs.Active)
+        if (fs is null || !fs.Active || !_s.Fishing.IsActive)
         {
             sb.AppendLine("Not fishing.");
             return "F0";
         }
 
-        var currentTick = _s.Clock is not null ? (long)Math.Floor(_s.Clock.Tick) : fs.CastTick;
         sb.AppendLine($"Fishing at ({fs.WaterX}, {fs.WaterY})");
-        if (currentTick < fs.BiteTick)
+        if (_s.Fishing.Phase == FishingPhase.WaitingForBite)
         {
-            var waitSec = Math.Max(0, (fs.BiteTick - currentTick) / 20.0);
+            var waitSec = _s.Fishing.WaitRemainingSeconds(fs);
             sb.AppendLine($"Waiting for a bite... ({waitSec:F1}s)");
         }
         else
         {
+            var gauge = _s.Fishing.Gauge;
             sb.AppendLine("! BITE ! Hold Space or Left-Click to keep the fish in the zone!");
-            var barLo = Math.Max(0, _fishingGauge.CursorPos - _fishingGauge.HalfWindow);
-            var barHi = Math.Min(FishingGaugeState.TrackMax, _fishingGauge.CursorPos + _fishingGauge.HalfWindow);
+            var barLo = Math.Max(0, gauge.CursorPos - gauge.HalfWindow);
+            var barHi = Math.Min(FishingGaugeState.TrackMax, gauge.CursorPos + gauge.HalfWindow);
             const int slots = 20;
             var gaugeBar = new char[slots];
             for (var i = 0; i < slots; i++)
             {
                 var pos = i * FishingGaugeState.TrackMax / slots;
                 var inBar = pos >= barLo && pos <= barHi;
-                var isFish = Math.Abs(pos - _fishingGauge.FishPos) < FishingGaugeState.TrackMax / slots;
+                var isFish = Math.Abs(pos - gauge.FishPos) < FishingGaugeState.TrackMax / slots;
                 gaugeBar[i] = isFish ? 'F' : inBar ? '=' : '.';
             }
             sb.AppendLine($"[{new string(gaugeBar)}]");
-            sb.AppendLine($"Progress: {_fishingGauge.Progress / 10}%  (step {_fishingGauge.Step})");
+            sb.AppendLine($"Progress: {gauge.Progress / 10}%  (step {gauge.Step})");
         }
 
         wanted.Add(("Cancel fishing", () => new CancelFishingIntent(), "Cancel fishing"));

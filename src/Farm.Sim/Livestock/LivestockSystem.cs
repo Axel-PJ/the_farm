@@ -151,6 +151,12 @@ public static class LivestockSystem
             if (string.IsNullOrEmpty(def.CagedItem))
                 return new(false, "Species has no caged item configured.");
 
+            // Verify space for the caged animal (accounting for freeing the bait slot if it was the last unit) before mutating anything.
+            var probe = new Inventory(inventory.MaxSlots) { Stacks = inventory.Stacks.ToList() };
+            probe.Remove(def.TameBait, 1);
+            if (probe.Room(db, def.CagedItem) < 1)
+                return new(false, "Inventory is full.");
+
             inventory.Remove(def.TameBait, 1);
             world.RemoveEntity(animal.Id);
             inventory.Add(db, def.CagedItem, 1);
@@ -294,6 +300,8 @@ public static class LivestockSystem
         if (s.Wild) return new(false, "Wild animals have no farm produce.");
         if (!db.Livestock.TryGetValue(s.Species, out var def)) return new(false, "Unknown species.");
         if (s.StoredProduce <= 0) return new(false, "Nothing ready to collect.");
+        if (inventory.Room(db, def.ProduceItem) < s.StoredProduce)
+            return new(false, "Inventory is full.");
 
         var amount = s.StoredProduce;
         s.StoredProduce = 0;

@@ -36,6 +36,7 @@ public sealed class GameSession : IDisposable
         client.AckReceived += a =>
         {
             Sleep.OnAck(a);
+            Fishing.OnAck(a);
             _sent.Remove(a.ClientSeq, out var what);
             LastMessage = a.Status == CommandStatus.Ok ? "" : $"{what ?? "Command"}: {(string.IsNullOrEmpty(a.Error) ? a.Status.ToString() : a.Error)}";
             if (_feedback.OnAck(a) is { } cue) Feedback?.Invoke(cue);
@@ -58,6 +59,7 @@ public sealed class GameSession : IDisposable
     public EntityInterpolator<ulong> Minecarts { get; } = new() { DelayTicks = 3, MaxGlideTicks = 4, SnapDistance = 3 * WorldConstants.SubTile };
     public string LastMessage { get; set; } = "";
     public SleepTracker Sleep { get; } = new();
+    public FishingController Fishing { get; } = new();
     public bool IsSolo => _solo is not null;
     /// <summary>The integrated server's world in solo play (smoke check set-up only).</summary>
     internal World? SoloWorld => _solo?.Server.World;

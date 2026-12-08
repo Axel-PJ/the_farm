@@ -110,6 +110,8 @@ public static class InsectSystem
         var insect = world.TransientInsects[idx];
         if (Math.Abs(playerTileX - insect.X) > CatchReachTiles || Math.Abs(playerTileY - insect.Y) > CatchReachTiles)
             return new(false, "Too far from the insect.");
+        if (inventory.Room(db, insect.InsectId) < 1)
+            return new(false, "Inventory is full.");
 
         world.TransientInsects.RemoveAt(idx);
         inventory.Add(db, insect.InsectId, 1);

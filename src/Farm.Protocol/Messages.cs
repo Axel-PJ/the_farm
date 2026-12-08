@@ -491,6 +491,7 @@ public sealed class FishingStateMsg : NetMessage
     [Key(5)] public int CaptureWindowBonus { get; set; }
     [Key(6)] public int WaterX { get; set; }
     [Key(7)] public int WaterY { get; set; }
+    [Key(8)] public bool Biting { get; set; }
 }
 
 /// <summary>Shared M3b progression state (Spinning Seal, Museum, unlocked livestock species) plus the player's owned mounts.</summary>

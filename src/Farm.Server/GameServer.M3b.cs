@@ -11,15 +11,17 @@ namespace Farm.Server;
 public sealed partial class GameServer
 {
     private readonly Dictionary<PeerId, FishingSession> _fishingSessions = [];
+    private readonly HashSet<PeerId> _fishingBiteSent = [];
     private readonly Dictionary<PeerId, byte[]> _lastM3bBytes = [];
 
     private void ClearM3bSession(PeerId peer)
     {
         _fishingSessions.Remove(peer);
+        _fishingBiteSent.Remove(peer);
         _lastM3bBytes.Remove(peer);
     }
 
-    private void SendFishingState(Session s, FishingSession? fs)
+    private void SendFishingState(Session s, FishingSession? fs, bool biting = false)
     {
         var msg = fs is null
             ? new FishingStateMsg { Active = false }
@@ -33,8 +35,23 @@ public sealed partial class GameServer
                 CaptureWindowBonus = fs.CaptureWindowBonus,
                 WaterX = fs.WaterX,
                 WaterY = fs.WaterY,
+                Biting = biting,
             };
         _transport.Send(s.Peer, msg.Serialize(), reliable: true);
+    }
+
+    private void UpdateFishingBites()
+    {
+        if (_fishingSessions.Count == 0) return;
+        var tickCount = World.Clock.TickCount;
+        foreach (var (peer, fs) in _fishingSessions)
+        {
+            if (_fishingBiteSent.Contains(peer)) continue;
+            if (tickCount < fs.BiteTick) continue;
+            if (!_sessions.TryGetValue(peer, out var s) || !s.Authed) continue;
+            _fishingBiteSent.Add(peer);
+            SendFishingState(s, fs, biting: true);
+        }
     }
 
     private void SendM3b(Session s)
@@ -77,9 +94,12 @@ public sealed partial class GameServer
                 var r = FishingSystem.Cast(world, _db, p, s.Inventory, p.X, p.Y, t.WaterX, t.WaterY, t.RodId ?? "", t.BaitId);
                 if (!r.Ok || r.Session is null) { Fail(r.Error); return true; }
                 _fishingSessions[s.Peer] = r.Session;
+                _fishingBiteSent.Remove(s.Peer);
+                var biting = world.Clock.TickCount >= r.Session.BiteTick;
+                if (biting) _fishingBiteSent.Add(s.Peer);
                 PersistInventory(s);
                 SendInventory(s);
-                SendFishingState(s, r.Session);
+                SendFishingState(s, r.Session, biting);
                 Ack(s, msg.ClientSeq, CommandStatus.Ok);
                 return true;
             }
@@ -90,6 +110,7 @@ public sealed partial class GameServer
                 var r = FishingSystem.Resolve(world, _db, p, s.Inventory, fs, p.X, p.Y, inputs);
                 if (!r.Ok) { Fail(r.Error); return true; }
                 _fishingSessions.Remove(s.Peer);
+                _fishingBiteSent.Remove(s.Peer);
                 PersistInventory(s);
                 SendInventory(s);
                 SendFishingState(s, null);
@@ -99,6 +120,7 @@ public sealed partial class GameServer
             case CancelFishingIntent:
             {
                 _fishingSessions.Remove(s.Peer);
+                _fishingBiteSent.Remove(s.Peer);
                 SendFishingState(s, null);
                 Ack(s, msg.ClientSeq, CommandStatus.Ok);
                 return true;
