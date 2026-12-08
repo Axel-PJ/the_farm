@@ -1,0 +1,58 @@
+{
+  "id": "anvil",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "u": "#3b2a26",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "z": "#b98d5e",
+    "d": "#3c3f4a",
+    "s": "#5d6170",
+    "m": "#8b8f99",
+    "f": "#bcbfc4",
+    "h": "#fff4d6"
+  },
+  "parts": {
+    "block": [
+      ".zzzzzzzzww.",
+      "zzwwzzzzwwkk",
+      "kwwkwkwkkuku",
+      "kwwkwkwkkuku",
+      "kwkkwkkukuku",
+      "ukukukukukuu",
+      ".uuuuuuuuuu."
+    ],
+    "iron": [
+      "....hfffffffm.",
+      ".mmmffffffffs.",
+      "mffmmmmssssdd.",
+      "...ssssssddd..",
+      "....ssssddd...",
+      "...mmsssddd...",
+      "...mmssssdd..."
+    ]
+  },
+  "animations": {
+    "wall": [
+      {
+        "ms": 1000,
+        "layers": [
+          { "part": "block", "x": 2, "y": 8 },
+          { "part": "iron", "x": 1, "y": 2 }
+        ]
+      }
+    ],
+    "roof": [
+      {
+        "ms": 1000,
+        "layers": [
+          { "part": "block", "x": 2, "y": 8 },
+          { "part": "iron", "x": 1, "y": 2 }
+        ]
+      }
+    ]
+  }
+}

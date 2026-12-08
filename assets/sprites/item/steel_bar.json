@@ -1,0 +1,35 @@
+{
+  "id": "steel_bar",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "M": "#33406b",
+    "s": "#5d6170",
+    "L": "#7d8fc4",
+    "S": "#d6dcf5",
+    "h": "#fff4d6"
+  },
+  "parts": {
+    "ingot": [
+      "...LLLLLL...",
+      "..LhhSSSLL..",
+      ".LLSSSSSLLs.",
+      "LLLLLLLLsssM",
+      "sssssssMMMMM",
+      "MMMMMMMMMMMM",
+      ".MMMMMMMMMM."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "ingot", "x": 2, "y": 5 }
+        ]
+      }
+    ]
+  }
+}

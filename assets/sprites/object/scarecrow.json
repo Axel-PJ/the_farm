@@ -1,0 +1,48 @@
+{
+  "id": "scarecrow",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "u": "#3b2a26",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "z": "#b98d5e",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "r": "#8e3245",
+    "p": "#d1586a",
+    "a": "#c66f2c",
+    "o": "#f2a83b"
+  },
+  "parts": {
+    "scarecrow": [
+      ".....wwk.....",
+      "....wkkku....",
+      "....wuuuk....",
+      "..zzzzwwwwk..",
+      "....hcctt....",
+      "....cicit....",
+      ".....ctt.....",
+      "tcppppoppppct",
+      ".krrraoprrk..",
+      "....ppopp....",
+      "....raoar....",
+      "....rtprr....",
+      ".....wku.....",
+      ".....uku....."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 1000,
+        "layers": [
+          { "part": "scarecrow", "x": 1, "y": 1 }
+        ]
+      }
+    ]
+  }
+}

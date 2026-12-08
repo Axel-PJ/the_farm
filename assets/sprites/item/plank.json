@@ -1,0 +1,38 @@
+{
+  "id": "plank",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "u": "#3b2a26",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "z": "#b98d5e",
+    "c": "#e8d39a",
+    "h": "#fff4d6"
+  },
+  "parts": {
+    "planks": [
+      "......zzzz..",
+      "....zzwzzwk.",
+      "..zzzzzzwwk.",
+      ".hccczwwwkk.",
+      ".cccziiiiuk.",
+      "hccczwwwwk..",
+      "cccziiiuuk..",
+      "hccczwwwwk..",
+      "cczkuuuuu..."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "planks", "x": 2, "y": 4 }
+        ]
+      }
+    ]
+  }
+}

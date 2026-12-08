@@ -1,0 +1,71 @@
+{
+  "id": "beehive",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "u": "#3b2a26",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "z": "#b98d5e",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a"
+  },
+  "parts": {
+    "hive": [
+      "....zw....",
+      "..zzwwwk..",
+      ".zzwwwwwk.",
+      "zzwwwwwwkk",
+      "kkuuuuuukk",
+      ".hhcccctt.",
+      ".hcoiioct.",
+      ".cczwwzct.",
+      ".tccooott.",
+      ".wkkkkkku.",
+      ".wk....ku.",
+      ".ku....uu."
+    ],
+    "bee_a": [
+      "yh"
+    ],
+    "bee_b": [
+      "hy"
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 600,
+        "layers": [
+          { "part": "hive", "x": 3, "y": 2 }
+        ]
+      }
+    ],
+    "work": [
+      {
+        "ms": 220,
+        "layers": [
+          { "part": "hive", "x": 3, "y": 2 },
+          { "part": "bee_a", "x": 1, "y": 7 },
+          { "part": "bee_a", "x": 7, "y": 9 },
+          { "part": "bee_b", "x": 12, "y": 9 }
+        ]
+      },
+      {
+        "ms": 220,
+        "layers": [
+          { "part": "hive", "x": 3, "y": 2 },
+          { "part": "bee_b", "x": 2, "y": 8 },
+          { "part": "bee_b", "x": 6, "y": 8 },
+          { "part": "bee_a", "x": 13, "y": 7 }
+        ]
+      }
+    ]
+  }
+}

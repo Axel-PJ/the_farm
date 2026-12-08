@@ -1,0 +1,39 @@
+{
+  "id": "honey_cake",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6"
+  },
+  "parts": {
+    "cake": [
+      "...yyyyyy...",
+      "..yhhyyyyoo.",
+      ".yyyyyooooya",
+      "oyyoooyyoooa",
+      "cyocccyoctoa",
+      "ccacccoaattb",
+      "ccctttatttbb",
+      "tttttbbbbbbb",
+      ".bbbbbbbbbb."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "cake", "x": 2, "y": 4 }
+        ]
+      }
+    ]
+  }
+}

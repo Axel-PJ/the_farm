@@ -1,0 +1,214 @@
+{
+  "id": "cave_lantern",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "h": "#fff4d6",
+    "w": "#8a6142",
+    "s": "#5d6170",
+    "n": "#7d8fc4"
+  },
+  "parts": {
+    "monture": [
+      "...iiii...",
+      "..in..si..",
+      "..iinnii..",
+      ".innssssi.",
+      "inssssssii",
+      "iiiiiiiiii",
+      ".i......i.",
+      ".i......i.",
+      ".i......i.",
+      ".i......i.",
+      "iiiiiiiiii",
+      "innsssssii",
+      ".isssssii.",
+      "..iiiiii.."
+    ],
+    "verre_vif": [
+      "oyyooa",
+      "yhhyoa",
+      "yhhyoa",
+      "oyyoaa"
+    ],
+    "verre_danse": [
+      "oyyyoa",
+      "yhhhyo",
+      "oyhyoa",
+      "aoyooa"
+    ],
+    "verre_faible": [
+      "baaabb",
+      "aaoaab",
+      "aoyoab",
+      "baaabb"
+    ],
+    "verre_mourant": [
+      "bbbbbb",
+      "bbaabb",
+      "baoabb",
+      "bbbbbb"
+    ],
+    "verre_eteint": [
+      "iniiii",
+      "niiiii",
+      "iiwiis",
+      "iiwwss"
+    ],
+    "halo_grand_g": [
+      ".a",
+      "..",
+      "a.",
+      ".o",
+      "ao",
+      ".o",
+      "a.",
+      "..",
+      ".a"
+    ],
+    "halo_grand_d": [
+      "a.",
+      "..",
+      ".a",
+      "o.",
+      "oa",
+      "o.",
+      ".a",
+      "..",
+      "a."
+    ],
+    "halo_moyen_g": [
+      "..",
+      ".a",
+      "..",
+      "a.",
+      ".o",
+      "a.",
+      "..",
+      ".a",
+      ".."
+    ],
+    "halo_moyen_d": [
+      "..",
+      "a.",
+      "..",
+      ".a",
+      "o.",
+      ".a",
+      "..",
+      "a.",
+      ".."
+    ],
+    "halo_petit_g": [
+      "..",
+      "..",
+      "..",
+      ".b",
+      ".a",
+      ".b",
+      "..",
+      "..",
+      ".."
+    ],
+    "halo_petit_d": [
+      "..",
+      "..",
+      "..",
+      "b.",
+      "a.",
+      "b.",
+      "..",
+      "..",
+      ".."
+    ]
+  },
+  "animations": {
+    "lit": [
+      {
+        "ms": 180,
+        "layers": [
+          { "part": "halo_grand_g", "x": 1, "y": 5 },
+          { "part": "halo_grand_d", "x": 13, "y": 5 },
+          { "part": "monture", "x": 3, "y": 1 },
+          { "part": "verre_vif", "x": 5, "y": 7 }
+        ]
+      },
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "halo_moyen_g", "x": 1, "y": 5 },
+          { "part": "halo_moyen_d", "x": 13, "y": 5 },
+          { "part": "monture", "x": 3, "y": 1 },
+          { "part": "verre_danse", "x": 5, "y": 7 }
+        ]
+      },
+      {
+        "ms": 180,
+        "layers": [
+          { "part": "halo_grand_g", "x": 1, "y": 5 },
+          { "part": "halo_grand_d", "x": 13, "y": 5 },
+          { "part": "monture", "x": 3, "y": 1 },
+          { "part": "verre_danse", "x": 5, "y": 7 }
+        ]
+      },
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "halo_moyen_g", "x": 1, "y": 5 },
+          { "part": "halo_moyen_d", "x": 13, "y": 5 },
+          { "part": "monture", "x": 3, "y": 1 },
+          { "part": "verre_vif", "x": 5, "y": 7 }
+        ]
+      }
+    ],
+    "dim": [
+      {
+        "ms": 240,
+        "layers": [
+          { "part": "halo_petit_g", "x": 1, "y": 5 },
+          { "part": "halo_petit_d", "x": 13, "y": 5 },
+          { "part": "monture", "x": 3, "y": 1 },
+          { "part": "verre_faible", "x": 5, "y": 7 }
+        ]
+      },
+      {
+        "ms": 90,
+        "layers": [
+          { "part": "monture", "x": 3, "y": 1 },
+          { "part": "verre_mourant", "x": 5, "y": 7 }
+        ]
+      },
+      {
+        "ms": 180,
+        "layers": [
+          { "part": "halo_petit_g", "x": 1, "y": 5 },
+          { "part": "halo_petit_d", "x": 13, "y": 5 },
+          { "part": "monture", "x": 3, "y": 1 },
+          { "part": "verre_faible", "x": 5, "y": 7 }
+        ]
+      },
+      {
+        "ms": 120,
+        "layers": [
+          { "part": "monture", "x": 3, "y": 1 },
+          { "part": "verre_mourant", "x": 5, "y": 7 }
+        ]
+      }
+    ],
+    "out": [
+      {
+        "ms": 1000,
+        "layers": [
+          { "part": "monture", "x": 3, "y": 1 },
+          { "part": "verre_eteint", "x": 5, "y": 7 }
+        ]
+      }
+    ]
+  }
+}

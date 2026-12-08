@@ -1,0 +1,153 @@
+{
+  "id": "star_corn",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "u": "#3b2a26",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "q": "#2d4a34",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "h": "#fff4d6"
+  },
+  "parts": {
+    "soil": [
+      "..wwwwww..",
+      "kwwwwkwwkk",
+      ".ukkkkkku."
+    ],
+    "sprout": [
+      "v..v",
+      "vllg",
+      ".lg.",
+      ".gq."
+    ],
+    "stalk": [
+      "...vl...",
+      "...lg...",
+      ".v.lg.l.",
+      "vllggllg",
+      ".g.gg.g.",
+      "...gq...",
+      "...gq...",
+      "...qq..."
+    ],
+    "stalk_full": [
+      "....vl....",
+      "....lg....",
+      ".v..lg..l.",
+      "vll.gg.llg",
+      ".gglgglgg.",
+      "..qlgglq..",
+      "vll.gq.llg",
+      ".gllgqllg.",
+      "..q.qq.q..",
+      "....qq...."
+    ],
+    "ears_green": [
+      "....vl....",
+      ".vv....vv.",
+      "vllg..gllg",
+      "llgq..qgll",
+      ".gg....gg."
+    ],
+    "ears_gold": [
+      ".....hy.....",
+      "....hyoh....",
+      ".hy..oa..yh.",
+      "hyyo.gg.oyyh",
+      "yoao.ll.oaoy",
+      "loab.gq.baol",
+      ".lgg....ggl.",
+      "..qq....qq.."
+    ],
+    "ears_gold_glow": [
+      ".....hh.....",
+      "....hyyh....",
+      ".hh..oy..hh.",
+      "hyyo.gg.oyyh",
+      "yoao.ll.oaoy",
+      "loab.gq.baol",
+      ".lgg....ggl.",
+      "..qq....qq.."
+    ],
+    "spark": [
+      ".y.",
+      "yhy",
+      ".y."
+    ],
+    "glint": [
+      "h"
+    ]
+  },
+  "animations": {
+    "stage0": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "soil", "x": 3, "y": 12 },
+          { "part": "sprout", "x": 6, "y": 9 }
+        ]
+      }
+    ],
+    "stage1": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "soil", "x": 3, "y": 12 },
+          { "part": "stalk", "x": 4, "y": 5 }
+        ]
+      }
+    ],
+    "stage2": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "soil", "x": 3, "y": 12 },
+          { "part": "stalk_full", "x": 3, "y": 3 },
+          { "part": "ears_green", "x": 3, "y": 4 }
+        ]
+      }
+    ],
+    "stage3": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "soil", "x": 3, "y": 12 },
+          { "part": "stalk_full", "x": 3, "y": 3 },
+          { "part": "ears_gold", "x": 2, "y": 2 }
+        ]
+      }
+    ],
+    "ready": [
+      {
+        "ms": 320,
+        "layers": [
+          { "part": "soil", "x": 3, "y": 12 },
+          { "part": "stalk_full", "x": 3, "y": 3 },
+          { "part": "ears_gold", "x": 2, "y": 2 },
+          { "part": "spark", "x": 12, "y": 1 },
+          { "part": "glint", "x": 3, "y": 10 }
+        ]
+      },
+      {
+        "ms": 320,
+        "layers": [
+          { "part": "soil", "x": 3, "y": 12 },
+          { "part": "stalk_full", "x": 3, "y": 3 },
+          { "part": "ears_gold_glow", "x": 2, "y": 2 },
+          { "part": "spark", "x": 1, "y": 2 },
+          { "part": "glint", "x": 12, "y": 9 }
+        ]
+      }
+    ]
+  }
+}

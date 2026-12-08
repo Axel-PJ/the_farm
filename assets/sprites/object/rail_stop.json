@@ -1,0 +1,76 @@
+{
+  "id": "rail_stop",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "u": "#3b2a26",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "z": "#b98d5e",
+    "d": "#3c3f4a",
+    "s": "#5d6170",
+    "m": "#8b8f99",
+    "f": "#bcbfc4",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a"
+  },
+  "parts": {
+    "ties": [
+      "zw...zw...zw",
+      "wk...wk...wk",
+      "wk...wk...wk",
+      "wk...wk...wk",
+      "wk...wk...wk",
+      "wk...wk...wk",
+      "wk...wk...wk",
+      "wk...wk...wk",
+      "ku...ku...ku"
+    ],
+    "rails": [
+      "ffffffffffffff",
+      "sdsssdsssdssds",
+      "..............",
+      "..............",
+      "ffffffffffffff",
+      "dssssdssssdssd"
+    ],
+    "platform": [
+      "zzzzzzzzw",
+      "wwwwwwwwk",
+      "wkwkwkwkk",
+      "dsssssssd",
+      "uu.....uu"
+    ],
+    "bumper": [
+      "...smms..",
+      "yyaaooaay",
+      "ooaayyaao",
+      "..wkkkkw.",
+      ".swkkkkws",
+      ".dd....dd"
+    ],
+    "lantern": [
+      ".dd.",
+      "oyyo",
+      ".oa.",
+      ".dd."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 600,
+        "layers": [
+          { "part": "ties", "x": 2, "y": 4 },
+          { "part": "rails", "x": 1, "y": 5 },
+          { "part": "platform", "x": 5, "y": 8 },
+          { "part": "bumper", "x": 5, "y": 4 },
+          { "part": "lantern", "x": 10, "y": 1 }
+        ]
+      }
+    ]
+  }
+}

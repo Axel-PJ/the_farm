@@ -1,0 +1,47 @@
+{
+  "id": "syrup",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "z": "#b98d5e",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "T": "#3a6f8f",
+    "B": "#6a9bb5",
+    "I": "#a9c9d8"
+  },
+  "parts": {
+    "bottle": [
+      "..zzzz..",
+      "..zwzk..",
+      ".IIIIBB.",
+      "..Iaab..",
+      ".IIaaBB.",
+      "IBoaabBT",
+      "IoaaabbT",
+      "IahcccbT",
+      "IactccbT",
+      "IabbbbbT",
+      "IBbbbbBT",
+      ".BBBBBB."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "bottle", "x": 4, "y": 2 }
+        ]
+      }
+    ]
+  }
+}

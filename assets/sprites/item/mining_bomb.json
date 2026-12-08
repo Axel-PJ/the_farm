@@ -1,0 +1,45 @@
+{
+  "id": "mining_bomb",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "d": "#3c3f4a",
+    "s": "#5d6170",
+    "m": "#8b8f99",
+    "f": "#bcbfc4",
+    "t": "#c9a865",
+    "w": "#8a6142",
+    "r": "#8e3245",
+    "p": "#d1586a",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "h": "#fff4d6"
+  },
+  "parts": {
+    "bomb": [
+      "........o..",
+      ".......pyh.",
+      "......twro.",
+      ".....tw....",
+      "...mmmm....",
+      ".ddssssdd..",
+      "dsmfssssdd.",
+      "dsmmssssdd.",
+      "dssssddddi.",
+      ".dddddddi..",
+      "..ddiiid..."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "bomb", "x": 2, "y": 3 }
+        ]
+      }
+    ]
+  }
+}

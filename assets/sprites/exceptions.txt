@@ -1,37 +1,3 @@
 # Clés de sprite exigées par le contenu qui n'ont pas encore de recette JSON sous assets/sprites/.
 # Retirer une ligne dès que la recette correspondante (<clé>.json) est ajoutée.
 # Ce fichier doit être vide avant la clôture de M3a (#158).
-
-light/cave_lantern
-item/shiny_pebble
-item/small_fossil
-item/honey
-item/beeswax
-item/honey_cake
-item/wax_sealed_jam
-crop/star_corn
-crop/snow_leek
-item/star_corn
-item/star_corn_seed
-item/snow_leek
-item/snow_leek_seed
-station/beehive
-object/sprinkler_basic
-object/sprinkler_advanced
-object/scarecrow
-object/fence
-item/plank
-item/coal
-item/sap
-item/syrup
-station/sawmill
-station/charcoal_kiln
-station/sap_tapper
-item/steel_bar
-item/mining_bomb
-station/advanced_furnace
-station/slow_drill
-building/anvil
-object/rail
-object/rail_stop
-object/minecart
