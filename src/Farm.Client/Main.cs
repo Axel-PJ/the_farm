@@ -129,7 +129,7 @@ public partial class Main : Node
         _hud.BombPicked += () => { ResetPlacementState(); _tool = Tool.Bomb; UpdateToolText(); };
         _hud.RemoveRailPicked += () => { ResetPlacementState(); _tool = Tool.RemoveRail; UpdateToolText(); };
         UpdateToolText();
-        if (args.Contains("--smoke")) _smoke = new Smoke(_s, this, _world, _roofs, _hud);
+        if (args.Contains("--smoke")) _smoke = new Smoke(_s, this, _world, _roofs, _hud, _sprites);
     }
 
     /// <summary>The server accepted a command: one sound, a burst on each tile and, for a tree or rock, the shake.</summary>

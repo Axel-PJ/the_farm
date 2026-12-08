@@ -80,6 +80,14 @@ public sealed class SpriteCoverageTests
     }
 
     [Fact]
+    public void ExceptionsListIsEmptyForM3aClosure()
+    {
+        var exceptions = ReadExceptions();
+        Assert.True(exceptions.Count == 0,
+            "La liste d'exceptions d'atlas doit être vide pour la clôture M3a (#158) :" + Environment.NewLine + string.Join(Environment.NewLine, exceptions));
+    }
+
+    [Fact]
     public void EveryRecipeMatchesRequirementParsesAndHasExpectedAnimations()
     {
         var db = ContentLoader.LoadDirectory(TestPaths.ContentDir);
@@ -114,6 +122,10 @@ public sealed class SpriteCoverageTests
         Assert.Contains("object/sprinkler_basic", required.Keys);
         Assert.True(required.TryGetValue("light/cave_lantern", out var lantern));
         Assert.Equal(["lit", "dim", "out"], lantern.Animations);
+        Assert.True(required.TryGetValue("object/rail", out var rail));
+        Assert.Equal(["idle", "vertical"], rail.Animations);
+        Assert.True(required.TryGetValue("object/rail_stop", out var railStop));
+        Assert.Equal(["idle", "vertical"], railStop.Animations);
     }
 
     [Fact]

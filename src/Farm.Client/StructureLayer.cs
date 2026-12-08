@@ -115,13 +115,14 @@ public partial class StructureLayer : Node2D
         foreach (var light in c.Lights) DrawLight(light);
         foreach (var fo in c.FarmObjects) DrawFarmObject(s, fo);
         foreach (var sc in c.Shortcuts) if (!sc.Open) DrawClosedShortcut(s, sc);
+        HashSet<(int X, int Y)>? railSet = null;
         if (c.Rails.Count > 0)
         {
-            var railSet = new HashSet<(int X, int Y)>(c.Rails.Count);
+            railSet = new HashSet<(int X, int Y)>(c.Rails.Count);
             foreach (var r in c.Rails) railSet.Add((r.X, r.Y));
             foreach (var r in c.Rails) DrawRail(r, MiningView.RailMask(r.X, r.Y, railSet));
         }
-        foreach (var rs in c.RailStops) DrawRailStop(rs);
+        foreach (var rs in c.RailStops) DrawRailStop(rs, railSet is not null ? MiningView.RailMask(rs.X, rs.Y, railSet) : 0);
         foreach (var mc in c.Minecarts) DrawMinecart(s, mc);
     }
 
@@ -129,35 +130,47 @@ public partial class StructureLayer : Node2D
     {
         const int T = Atlas.TilePx;
         var o = new Vector2(r.X * T, r.Y * T);
-        var mid = o + new Vector2(T / 2f, T / 2f);
-        var tieCol = new Color(0.42f, 0.28f, 0.16f);
-        var steelCol = new Color(0.72f, 0.76f, 0.82f);
+        var fp = new Rect2(o, new Vector2(T, T));
         var horiz = (mask & (MiningView.East | MiningView.West)) != 0 || mask == 0;
         var vert = (mask & (MiningView.North | MiningView.South)) != 0;
 
-        if (horiz)
+        var tieCol = new Color(0.42f, 0.28f, 0.16f);
+        var steelCol = new Color(0.72f, 0.76f, 0.82f);
+        var missingSprite = false;
+
+        if (horiz && (Sprites is null || !Sprites.TryDraw(this, "object/rail", fp, "idle")))
         {
             for (var i = 2; i <= 12; i += 4)
                 DrawLine(o + new Vector2(i, 4), o + new Vector2(i, 12), tieCol, 1.5f);
             DrawLine(o + new Vector2(0, 5), o + new Vector2(T, 5), steelCol, 1.5f);
             DrawLine(o + new Vector2(0, 11), o + new Vector2(T, 11), steelCol, 1.5f);
+            missingSprite = true;
         }
-        if (vert)
+        if (vert && (Sprites is null || !Sprites.TryDraw(this, "object/rail", fp, "vertical")))
         {
             for (var i = 2; i <= 12; i += 4)
                 DrawLine(o + new Vector2(4, i), o + new Vector2(12, i), tieCol, 1.5f);
             DrawLine(o + new Vector2(5, 0), o + new Vector2(5, T), steelCol, 1.5f);
             DrawLine(o + new Vector2(11, 0), o + new Vector2(11, T), steelCol, 1.5f);
+            missingSprite = true;
         }
-        if (!horiz && !vert) DrawCircle(mid, 2f, steelCol);
+        if (missingSprite) Sprites?.DrawMarker(this, o);
     }
 
-    private void DrawRailStop(RailStopSnapshot rs)
+    private void DrawRailStop(RailStopSnapshot rs, int mask)
     {
         const int T = Atlas.TilePx;
         var o = new Vector2(rs.X * T, rs.Y * T);
-        DrawRect(new Rect2(o + new Vector2(1, 1), new Vector2(T - 2, T - 2)), new Color(0.82f, 0.62f, 0.28f, 0.35f));
-        DrawRect(new Rect2(o + new Vector2(1, 1), new Vector2(T - 2, T - 2)), new Color(0.88f, 0.70f, 0.30f), false, 1.5f);
+        var fp = new Rect2(o, new Vector2(T, T));
+        var verticalOnly = (mask & (MiningView.North | MiningView.South)) != 0
+            && (mask & (MiningView.East | MiningView.West)) == 0;
+        var anim = verticalOnly ? "vertical" : "idle";
+        if (Sprites is null || !Sprites.TryDraw(this, "object/rail_stop", fp, anim))
+        {
+            DrawRect(new Rect2(o + new Vector2(1, 1), new Vector2(T - 2, T - 2)), new Color(0.82f, 0.62f, 0.28f, 0.35f));
+            DrawRect(new Rect2(o + new Vector2(1, 1), new Vector2(T - 2, T - 2)), new Color(0.88f, 0.70f, 0.30f), false, 1.5f);
+            Sprites?.DrawMarker(this, o);
+        }
         var total = rs.Items.Sum(i => i.N);
         if (total > 0 && ThemeDB.FallbackFont is { } font)
             DrawString(font, o + new Vector2(2, 12), total.ToString(), HorizontalAlignment.Left, -1, 7, Colors.White);
@@ -173,12 +186,17 @@ public partial class StructureLayer : Node2D
             py = pos.Y / WorldConstants.SubTile * T;
         }
         var o = new Vector2((float)px - T / 2f, (float)py - T / 2f);
+        var fp = new Rect2(o, new Vector2(T, T));
         Sprites?.DrawShadow(this, new Vector2((float)px, (float)py + T / 2f - 1f));
-        DrawRect(new Rect2(o + new Vector2(2, 4), new Vector2(12, 9)), new Color(0.36f, 0.38f, 0.44f));
-        DrawRect(new Rect2(o + new Vector2(2, 4), new Vector2(12, 9)), Ink, false, 1f);
+        if (Sprites is null || !Sprites.TryDraw(this, "object/minecart", fp))
+        {
+            DrawRect(new Rect2(o + new Vector2(2, 4), new Vector2(12, 9)), new Color(0.36f, 0.38f, 0.44f));
+            DrawRect(new Rect2(o + new Vector2(2, 4), new Vector2(12, 9)), Ink, false, 1f);
+            Sprites?.DrawMarker(this, o);
+        }
         var cargoTotal = mc.Cargo.Sum(i => i.N);
-        if (cargoTotal > 0)
-            DrawRect(new Rect2(o + new Vector2(4, 5), new Vector2(8, 4)), new Color(0.88f, 0.56f, 0.24f));
+        if (cargoTotal > 0 && ThemeDB.FallbackFont is { } font)
+            DrawString(font, o + new Vector2(2, 12), cargoTotal.ToString(), HorizontalAlignment.Left, -1, 7, Colors.White);
         if (mc.RiderId != 0)
             DrawCircle(new Vector2((float)px, (float)py - 1f), 2.5f, new Color(0.95f, 0.85f, 0.45f));
     }
@@ -243,15 +261,16 @@ public partial class StructureLayer : Node2D
         const int T = Atlas.TilePx;
         var o = new Vector2(l.X * T, l.Y * T);
         var fp = new Rect2(o, new Vector2(T, T));
+        var mid = o + new Vector2(T / 2f, T / 2f);
         var anim = l.Phase switch { 0 => "lit", 1 => "dim", _ => "out" };
+        if (l.Phase == 0)
+            DrawCircle(mid, 10f, new Color(1f, 0.92f, 0.45f, 0.24f));
         Sprites?.DrawShadow(this, new Vector2(o.X + T / 2f, o.Y + T - 1f));
         if (Sprites is not null && Sprites.TryDraw(this, $"light/{l.Def}", fp, anim)) return;
 
-        var mid = o + new Vector2(T / 2f, T / 2f);
         if (l.Phase == 0)
         {
-            // Lit: warm yellow glow halo + bright yellow flame
-            DrawCircle(mid, 10f, new Color(1f, 0.92f, 0.45f, 0.28f));
+            // Lit: bright yellow flame (halo already drawn above)
             DrawRect(new Rect2(o + new Vector2(4, 3), new Vector2(8, 11)), new Color(0.38f, 0.36f, 0.40f));
             DrawRect(new Rect2(o + new Vector2(5, 5), new Vector2(6, 7)), new Color(1f, 0.9f, 0.32f));
             DrawCircle(mid + new Vector2(0, 0.5f), 2.5f, new Color(1f, 0.98f, 0.78f));

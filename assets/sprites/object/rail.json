@@ -2,7 +2,7 @@
   "id": "rail",
   "width": 16,
   "height": 16,
-  "outline": true,
+  "outline": false,
   "palette": {
     "i": "#211c2b",
     "u": "#3b2a26",
@@ -15,25 +15,64 @@
     "f": "#bcbfc4"
   },
   "parts": {
-    "ties": [
-      "zw...zw...zw",
-      "wk...wk...wk",
-      "wk...wk...wk",
-      "wk...wk...wk",
-      "wk...wk...wk",
-      "wk...wk...wk",
-      "wk...wk...wk",
-      "wk...wk...wk",
-      "wk...wk...wk",
-      "ku...ku...ku"
+    "ties_h": [
+      "iiii.iiii.iiii",
+      "izwi.izwi.izwi",
+      "iwki.iwki.iwki",
+      "iwki.iwki.iwki",
+      "iwki.iwki.iwki",
+      "iwki.iwki.iwki",
+      "iwki.iwki.iwki",
+      "iwki.iwki.iwki",
+      "iwki.iwki.iwki",
+      "iwki.iwki.iwki",
+      "ikui.ikui.ikui",
+      "iiii.iiii.iiii"
     ],
-    "rails": [
-      "ffffffffffffff",
-      "sdsssdsssdssds",
-      "..............",
-      "..............",
-      "ffffffffffffff",
-      "dssssdssssdssd"
+    "rails_h": [
+      "iiiiiiiiiiiiiiii",
+      "ffffffffffffffff",
+      "sdsssdsssdsssdss",
+      "iiiiiiiiiiiiiiii",
+      "................",
+      "iiiiiiiiiiiiiiii",
+      "ffffffffffffffff",
+      "dssssdssssdssssd",
+      "iiiiiiiiiiiiiiii"
+    ],
+    "ties_v": [
+      "iiiiiiiiiiii",
+      "izwwwwwwwwki",
+      "iwkkkkkkkkui",
+      "iiiiiiiiiiii",
+      "............",
+      "iiiiiiiiiiii",
+      "izwwwwwwwwki",
+      "iwkkkkkkkkui",
+      "iiiiiiiiiiii",
+      "............",
+      "iiiiiiiiiiii",
+      "izwwwwwwwwki",
+      "iwkkkkkkkkui",
+      "iiiiiiiiiiii"
+    ],
+    "rails_v": [
+      "ifsi.ifdi",
+      "ifdi.ifsi",
+      "ifsi.ifsi",
+      "ifsi.ifsi",
+      "ifsi.ifsi",
+      "ifdi.ifdi",
+      "ifsi.ifsi",
+      "ifsi.ifsi",
+      "ifsi.ifsi",
+      "ifdi.ifsi",
+      "ifsi.ifdi",
+      "ifsi.ifsi",
+      "ifsi.ifsi",
+      "ifdi.ifsi",
+      "ifsi.ifsi",
+      "ifsi.ifdi"
     ]
   },
   "animations": {
@@ -41,8 +80,17 @@
       {
         "ms": 600,
         "layers": [
-          { "part": "ties", "x": 2, "y": 3 },
-          { "part": "rails", "x": 1, "y": 5 }
+          { "part": "ties_h", "x": 1, "y": 2 },
+          { "part": "rails_h", "x": 0, "y": 4 }
+        ]
+      }
+    ],
+    "vertical": [
+      {
+        "ms": 600,
+        "layers": [
+          { "part": "ties_v", "x": 2, "y": 1 },
+          { "part": "rails_v", "x": 4, "y": 0 }
         ]
       }
     ]
