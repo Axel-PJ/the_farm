@@ -4,7 +4,7 @@
 
 ## Pêche (`fish.json`)
 - Le serveur choisit le poisson et le tick de morsure (tirage déterministe, ADR-008 §6).
-- La jauge de capture tourne **côté client** (aucune latence ressentie). Le client envoie réussite ou échec ; le serveur vérifie la distance à l'eau, la canne, l'appât et la durée minimale. Co-op entre amis : pas d'anti-triche plus poussé.
+- **Le serveur décide de la réussite.** La jauge est une fonction pure et déterministe de `Farm.Sim` (entiers, pas de 20 Hz) : `(graine, difficulté, appuis par pas) → réussite`. Le client la joue en local (aucune latence ressentie), envoie ses appuis à la fin, et le serveur la rejoue. Il vérifie aussi la distance à l'eau, la canne, l'appât, et qu'au moins la durée de la partie s'est écoulée depuis la morsure. Pas d'anti-bot.
 - Paliers de l'Otarie : un compteur partagé dans le monde ; récompenses marquées réclamées une seule fois.
 
 ## Animaux (`livestock.json`)
