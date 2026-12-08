@@ -2,7 +2,7 @@
 
 > **Statut :** Vision complète v2.0 verrouillée (traduite en français, intégrant les arbitrages M3 et l'ensemble du salon Discord `#idées`).  
 > **Propriétaire :** `designer` (Theo)  
-> **Références :** [GDD.md](./GDD.md) · [intent.md](./intent.md) · [M1-content-and-creatures.md](./M1-content-and-creatures.md) · [M2-seasonal-calendar.md](./M2-seasonal-calendar.md) · [M2-buildings-and-tools.md](./M2-buildings-and-tools.md) · [M2-creature-evolution.md](./M2-creature-evolution.md) · [M2.5-species-keepsakes.md](./M2.5-species-keepsakes.md) · [M3-spec-complete.md](./M3-spec-complete.md)
+> **Références :** [GDD.md](./GDD.md) · [intent.md](./intent.md) · [M1-content-and-creatures.md](./M1-content-and-creatures.md) · [M2-seasonal-calendar.md](./M2-seasonal-calendar.md) · [M2-buildings-and-tools.md](./M2-buildings-and-tools.md) · [M2-creature-evolution.md](./M2-creature-evolution.md) · [M2.5-species-keepsakes.md](./M2.5-species-keepsakes.md) · [M3-spec-complete.md](./M3-spec-complete.md) · [M4-M7-endgame.md](./M4-M7-endgame.md)
 
 ---
 
@@ -45,14 +45,19 @@
 
 ---
 
-## 4. Feuille de route complète vers le prototype jouable
+## 4. Feuille de route complète (M1 → M7 + Exigence Fluidité & Rendu)
+
+> **Exigence transversale dès M3a :** chaque jalon respecte la **Charte Fluidité & Rendu Visuel** ([M4-M7-endgame.md §1](./M4-M7-endgame.md)) — client 60 FPS avec interpolation 20 Hz, retours tactiles *Core Keeper*, vrais sprites 16×16 (`ART-BIBLE.md`), autotiling, lumières/toits fluides et HUD propre (plus de placeholders de debug).
 
 | Jalon | Statut | Contenu principal |
 |---|---|---|
 | **M1 — Le Jouet** | ✅ Terminé | Co-op 1–4j client/serveur, 3 cultures, chaîne convergente Tarte + Mana Fuel, 3 ouvriers, réserves/ordres, Marchand & Registre de Ville, serveur dédié & simulation hors ligne. |
 | **M2 — Saisons, Intérieurs & Évolution** | ✅ Terminé | Saisons 28j (grâce 1j + compost, hiver en intérieur), Ferme délabrée / Serre / Atelier en chantiers, outils Bois→Fer, évolution 3 stades + branchement Treant, pièces Golem, 3 Monuments & PNJ + faveurs. |
 | **M2.5 — Souvenirs d'espèces (*Keepsakes*)** | ✅ Terminé | Objets souvenirs par espèce, job `TakeKeepsake`, sauvegarde v6, icônes & Journal du matin (ADR-007). |
-| **M3a — Île 1, Grottes/Lumière, Routes & Métiers** | 🔜 Prochain | Carte Île 1 (Village, Forêt + rivière/étang, Montagnes + mines cuivre/fer/charbon + cascade, Port + bateau cassé), **lumière des grottes** (entretien gratuit des lanternes), **routes A→B**, **errances nocturnes**, socle **Niveaux de maîtrise du joueur** (Marche, Agriculture, Bûcheron, Minage, Cuisine) + nouveaux postes (scierie, charbonnière, extracteur de sève, apiculture, fours avancés, bombes, rails/wagonnets miniers). |
-| **M3b — Pêche, Rapatriement, Élevage, Montures & Musée** | 🔜 Ensuite | Mini-jeu de **pêche** + maîtrise Pêche (fumoir, étang), **PNJ Pêcheur** & **Otarie tourbillonnante**, **rapatriement** des animaux sauvages (poules, lapins, chèvres) + **élevage** (fromagerie, silo, reproduction, maîtrises Apprivoisement & Élevage), **montures**, et **Musée visitable** (4 ailes). |
+| **M3a — Socle Visuel/Fluidité + Île 1, Grottes/Lumière, Routes & Métiers** | 🔜 Prochain | **Passe Fluidité 60 FPS & Sprites 16×16** (interpolation, autotiling, lumières, HUD propre) + Carte Île 1 (Village, Forêt + rivière/étang, Montagnes + mines cuivre/fer/charbon + cascade, Port + bateau cassé), **lumière des grottes** (entretien gratuit des lanternes), **routes A→B**, **errances nocturnes**, socle **Niveaux de maîtrise du joueur** (Marche, Agriculture, Bûcheron, Minage, Cuisine) + scierie, charbonnière, apiculture, fours avancés, bombes, rails/wagonnets miniers. |
+| **M3b — Pêche, Rapatriement, Élevage, Montures & Musée** | 🔜 Ensuite | Mini-jeu de **pêche** + maîtrise Pêche (fumoir, étang), **PNJ Pêcheur** & **Otarie tourbillonnante** (sardines 5/10/50/100…), **rapatriement** des animaux sauvages (poules, lapins, chèvres) + **élevage** (fromagerie, silo, reproduction, maîtrises Apprivoisement & Élevage), **montures**, et **Musée visitable** (4 ailes). |
 | **M3c — Combat *Core Keeper*, Compagnon & Terres Sauvages (Île 2)** | 🔜 Ensuite | Réparation multi-étapes du **Bateau du Port** → **Île 2 (Terres Sauvages)** avec biomes progressifs, bois de relooking, argent/or/cobalt/obsidienne, vaches sauvages, créatures de biome ; **combat optionnel façon *Core Keeper*** (PV/Mana/Déf, 3 maîtrises Mêlée/Distance/Magie, armures, boss par biome, K.-O. doux) ; **Compagnon starter** (ferme + combat + affinité). |
-| **M4 — Ville Vivante 1.0 & Polish** | 📋 Planifié | **Golems Caravaniers** entre avant-postes, **Portails de Téléportation**, **météo bonus** (pluie arrose, neige décore), **Festivals saisonniers**, variantes rares & Œufs Mystère, Steam/relais co-op & packs moddables. *(Le circuit casse-croûte du wombat reste en pause.)* |
+| **M4 — Ville Vivante 1.0** | 📋 Planifié | **Golems Caravaniers** + routes pavées, **Portails de Téléportation**, **météo bonus** (pluie arrose, neige décore), **Festivals saisonniers**, Almanach complet / variantes rares & Œufs Mystère, relais Steam/P2P. *(Le circuit casse-croûte du wombat reste en pause.)* |
+| **M5 — L'Archipel, Taverne & Donjons Co-op** | 📋 Planifié | **Taverne/Auberge vivante** (visiteurs voyageurs du soir), amélioration du Bateau (argent/cobalt/obsidienne) vers des **îlots thématiques & donjons co-op**, et **Barges de Golems** inter-îles. |
+| **M6 — Mégaprojets & Lignées Mythiques** | 📋 Planifié | **Mégaprojets co-op** (Phare, Observatoire, Grand Jardin, Hall des Guildes), évolutions finales de tous les biomes & créatures mythiques, **Golems Cobalt/Obsidienne** (3–4 slots de pièces), décoration & relooking poussé. |
+| **M7 — Rejouabilité infinie & Packs Moddables** | 📋 Planifié | Support officiel des **packs de contenu `mods/`** (JSON + sprites 16×16 synchronisés par le serveur), **Événements d'Archipel** rares (pluies d'étoiles, grandes marées) et mode optionnel **« Nouvelle Charte »**. |
