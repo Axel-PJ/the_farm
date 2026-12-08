@@ -12,6 +12,12 @@
 | [ADR-006](./ADR-006-m2-schema-and-build-order.md) | M2 schema and build order |
 | [ADR-007](./ADR-007-species-keepsakes.md) | M2.5 species keepsakes |
 | [ADR-008](./ADR-008-m3a.md) | M3a: fluidity and rendering, Island 1, cave light, routes, errands, masteries |
+| [ADR-009](./ADR-009-m3b.md) | M3b: fishing, livestock, mounts, museum |
+| [ADR-010](./ADR-010-m3c.md) | M3c: zones, Island 2, combat, companion |
+| [ADR-011](./ADR-011-m4.md) | M4 (provisional): caravans, weather, festivals, networking |
+| [ADR-012](./ADR-012-m5.md) | M5 (provisional): tavern, archipelago, dungeons, barges |
+| [ADR-013](./ADR-013-m6.md) | M6 (provisional): megaprojects, Golems, lineages |
+| [ADR-014](./ADR-014-m7.md) | M7 (provisional): mods, events, new charter |
 
 ## Guiding principles
 1. **Sim is a pure C# library** with zero Godot references. Godot is the view/input layer.
