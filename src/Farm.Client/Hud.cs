@@ -121,31 +121,31 @@ public partial class Hud : CanvasLayer
         AddPassive(_helpBox);
     }
 
-    /// <summary>The clock, with the interaction panel stacked under it so it can never cover it.</summary>
+    /// <summary>The clock, and the interaction panel kept just below it so it never covers it.</summary>
     private void BuildRightColumn()
     {
         var time = new VBoxContainer();
         time.AddChild(_clock); time.AddChild(_sleep);
         _clock.HorizontalAlignment = _sleep.HorizontalAlignment = HorizontalAlignment.Right;
         _clockBox.AddChild(time);
-        ClickThrough(_clockBox);
+        _clockBox.AnchorLeft = _clockBox.AnchorRight = 1;
+        _clockBox.OffsetLeft = _clockBox.OffsetRight = -8; _clockBox.OffsetTop = _clockBox.OffsetBottom = 8;
+        _clockBox.GrowHorizontal = Control.GrowDirection.Begin;
         _clockBox.Visible = false;
+        AddPassive(_clockBox);
 
+        // Anchored to the right edge and growing leftwards: a wide panel (Town Ledger) stays on screen.
+        _panel.AnchorLeft = _panel.AnchorRight = 1;
+        _panel.OffsetLeft = -328; _panel.OffsetRight = -8;
+        _panel.GrowHorizontal = Control.GrowDirection.Begin;
         _panel.CustomMinimumSize = new Vector2(320, 0);
         var box = new VBoxContainer();
         box.AddChild(_panelText); box.AddChild(_buttons);
         _panel.AddChild(box);
         _panel.Visible = false;
-
-        // Anchored to the right edge and growing leftwards: a wide panel (Town Ledger) stays on screen.
-        var column = new VBoxContainer
-        {
-            AnchorLeft = 1, AnchorRight = 1, OffsetLeft = -8, OffsetRight = -8, OffsetTop = 8,
-            GrowHorizontal = Control.GrowDirection.Begin, MouseFilter = Control.MouseFilterEnum.Ignore,
-        };
-        _clockBox.SizeFlagsHorizontal = _panel.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
-        column.AddChild(_clockBox); column.AddChild(_panel);
-        _root.AddChild(column);
+        _root.AddChild(_panel);
+        // The clock grows by one line in co-op (sleeping players): the panel follows.
+        _clockBox.Resized += () => _panel.OffsetTop = _panel.OffsetBottom = _clockBox.OffsetTop + _clockBox.Size.Y + 4;
     }
 
     private static void Wrap(Label label, float width)
