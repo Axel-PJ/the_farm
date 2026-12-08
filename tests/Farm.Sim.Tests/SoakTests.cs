@@ -83,7 +83,7 @@ public sealed class SoakTests(ITestOutputHelper output) : IDisposable
     private ServerHost NewHost(bool fresh)
     {
         var config = new ServerConfig { SavePath = Path.Combine(_dir, "world"), Port = Port, Bind = "127.0.0.1", MaxPlayers = 4, Password = "soak", AutosaveMinutes = 0, DisconnectGraceSeconds = 30 };
-        var opts = new ServerOptions { StartingItems = [new Sim.Stations.ItemStack("wheat_seed", 400)] };
+        var opts = new ServerOptions { WorldSeed = 42, StartingItems = [new Sim.Stations.ItemStack("wheat_seed", 400)] };
         _ = fresh;
         return ServerHost.Listen(Db, config, opts);
     }
@@ -173,9 +173,10 @@ public sealed class SoakTests(ITestOutputHelper output) : IDisposable
             output.WriteLine($"memory baseline {baselineMem / 1024 / 1024} MB -> end {endMem / 1024 / 1024} MB; entities {baselineEntities} -> {host.World.EntityCount}");
             Assert.True(endMem - baselineMem < 48L * 1024 * 1024, $"managed heap grew {(endMem - baselineMem) / 1024 / 1024} MB over 24 sim-minutes");
             Assert.All(bots, b => Assert.Equal(0, b.Client!.MalformedPackets));
-            // the load was real: thousands of accepted intents per bot, not an idle connection
+            // the load was real: close to a thousand accepted intents per bot, not an idle connection. The long walk crosses Île 1,
+            // where tilling sea, river or wall is refused (BadTerrain), hence a floor below the all-meadow figure.
             output.WriteLine("acks ok/failed: " + string.Join(", ", bots.Select(b => $"{b.Name} {b.OkAcks}/{b.FailedAcks}")));
-            Assert.All(bots, b => Assert.True(b.OkAcks > 1000, $"{b.Name} only had {b.OkAcks} accepted intents"));
+            Assert.All(bots, b => Assert.True(b.OkAcks > 900, $"{b.Name} only had {b.OkAcks} accepted intents"));
             // replicas converged with the authoritative world (no silent desync under load)
             for (var i = 0; i < 20; i++) { server.Tick1(); foreach (var b in bots) b.Client!.Poll(); }
             foreach (var b in bots)

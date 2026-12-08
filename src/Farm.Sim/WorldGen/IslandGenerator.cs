@@ -9,7 +9,7 @@ public sealed record IslandLayout(int MineX, int EntranceOffset, int RiverX1, in
 
 /// <summary>
 /// Deterministic generator for the 256×256 Île 1 map (M3a, ADR-008 §2). Every value comes from <see cref="SeedHash"/>;
-/// no <c>System.Random</c>. Rectangles are inclusive. Each paint step overwrites the previous one.
+/// no stateful RNG. Rectangles are inclusive. Each paint step overwrites the previous one.
 /// </summary>
 public static class IslandGenerator
 {

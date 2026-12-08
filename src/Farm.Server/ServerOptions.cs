@@ -27,6 +27,8 @@ public sealed record ServerOptions
     public int MaxQueuedMoveInputs { get; init; } = 8;
     public int ResyncCooldownTicks { get; init; } = 10;
     public int InventorySlots { get; init; } = 30;
+    /// <summary>Generation seed of a new world; null = drawn at random. Ignored when a save is loaded.</summary>
+    public ulong? WorldSeed { get; init; }
     /// <summary>Spawn tile.</summary>
     public int SpawnX { get; init; } = 128;
     public int SpawnY { get; init; } = 128;

@@ -4,6 +4,7 @@ using Farm.Server;
 using Farm.Sim;
 using Farm.Sim.Content;
 using Farm.Sim.Logistics;
+using Farm.Sim.Save;
 using Godot;
 
 namespace Farm.Client;
@@ -55,23 +56,31 @@ public partial class Main : Node
         var userDir = OS.GetUserDataDir();
         var secret = ClientIdentity.LoadOrCreate(userDir); // per-install secret; never logged or displayed
         var name = Opt("--name") ?? System.Environment.UserName;
-        if (Opt("--connect") is { } addr)
+        try
         {
-            var (host, port) = ParseEndpoint(addr);
-            _s = GameSession.Network(db, secret, name, host, port, Opt("--password"));
+            if (Opt("--connect") is { } addr)
+            {
+                var (host, port) = ParseEndpoint(addr);
+                _s = GameSession.Network(db, secret, name, host, port, Opt("--password"));
+            }
+            else if (args.Contains("--host"))
+            {
+                var config = Opt("--server-config") is { } cfgPath ? ServerConfig.Load(cfgPath) : new ServerConfig();
+                if (Opt("--port") is { } p) config = config with { Port = int.Parse(p) };
+                if (Opt("--max-players") is { } mp) config = config with { MaxPlayers = Math.Clamp(int.Parse(mp), 1, 4) };
+                if (Opt("--password") is { } pw) config = config with { Password = pw };
+                var save = Opt("--host-save") ?? config.SavePath ?? Path.Combine(userDir, "saves", "hosted");
+                _s = GameSession.Host(db, secret, name, save, config, args.Contains("--dev"));
+                GD.Print($"hosting '{save}' on UDP {config.Port} for up to {config.MaxPlayers} players{(config.Password is null ? "" : " (password set)")}");
+            }
+            else
+                _s = GameSession.Solo(db, secret, name, args.Contains("--no-save") ? null : Path.Combine(userDir, "saves", "solo"), args.Contains("--dev"), args.Contains("--smoke"));
         }
-        else if (args.Contains("--host"))
+        catch (SaveException e) // refused or unreadable save: say so on screen; _s stays null and nothing is written
         {
-            var config = Opt("--server-config") is { } cfgPath ? ServerConfig.Load(cfgPath) : new ServerConfig();
-            if (Opt("--port") is { } p) config = config with { Port = int.Parse(p) };
-            if (Opt("--max-players") is { } mp) config = config with { MaxPlayers = Math.Clamp(int.Parse(mp), 1, 4) };
-            if (Opt("--password") is { } pw) config = config with { Password = pw };
-            var save = Opt("--host-save") ?? config.SavePath ?? Path.Combine(userDir, "saves", "hosted");
-            _s = GameSession.Host(db, secret, name, save, config, args.Contains("--dev"));
-            GD.Print($"hosting '{save}' on UDP {config.Port} for up to {config.MaxPlayers} players{(config.Password is null ? "" : " (password set)")}");
+            ShowStartupError(e.Message);
+            return;
         }
-        else
-            _s = GameSession.Solo(db, secret, name, args.Contains("--no-save") ? null : Path.Combine(userDir, "saves", "solo"), args.Contains("--dev"), args.Contains("--smoke"));
 
         _modulate = new CanvasModulate();
         AddChild(_modulate);
@@ -92,6 +101,22 @@ public partial class Main : Node
         _hud.BlueprintPicked += id => { _charge.Cancel(); _buildingPick = Math.Max(0, Array.IndexOf(_buildings, id)); _tool = Tool.Build; UpdateToolText(); };
         UpdateToolText();
         if (args.Contains("--smoke")) _smoke = new Smoke(_s, this, _world, _roofs, _hud);
+    }
+
+    private void ShowStartupError(string message)
+    {
+        GD.Print($"cannot start: {message}");
+        var layer = new CanvasLayer();
+        var label = new Label
+        {
+            Text = $"Cannot start.\n\n{message}",
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        label.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, margin: 32);
+        layer.AddChild(label);
+        AddChild(layer);
     }
 
     /// <summary>"host", "host:port" or "[v6]:port"; port defaults to 7777.</summary>
