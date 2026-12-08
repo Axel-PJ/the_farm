@@ -1,7 +1,7 @@
 [
   { "id": "treant", "name": "Sproutling Treant", "kind": "organic",
     "capabilities": { "farm": 1.25, "tend": 1.25, "haul": 0.75, "build": 0.75 },
-    "schedule": "day", "environments": ["outdoor"],
+    "schedule": "day", "environments": ["outdoor", "cave"],
     "stats": { "work_speed": 1.2, "move_speed": 3.5, "carry": 4 },
     "upkeep": { "food": ["wheat", "sunberry"], "habitat": ["loam_patch"] },
     "stages": [
@@ -18,7 +18,7 @@
     ] },
   { "id": "lantern_moth", "name": "Lantern-Moth", "kind": "organic",
     "capabilities": { "farm": 1.1, "infuse": 1.3, "cook": 1.25, "haul": 0.75 },
-    "schedule": "night", "environments": ["outdoor", "indoor"],
+    "schedule": "night", "environments": ["outdoor", "indoor", "cave"],
     "stats": { "work_speed": 1.2, "move_speed": 3.8, "carry": 4 },
     "upkeep": { "food": ["sunberry_jam", "sunberry_tart", "sunberry"], "habitat": ["lantern_roost"] },
     "stages": [
@@ -30,7 +30,7 @@
     ] },
   { "id": "cobble_golem", "name": "Moss-Cobble Golem", "kind": "construct",
     "capabilities": { "haul": 1.2, "build": 1.0, "mill": 1.0, "press": 1.0, "refuel": 1.0, "smelt": 1.0 },
-    "schedule": "24_7", "environments": ["outdoor", "indoor"],
+    "schedule": "24_7", "environments": ["outdoor", "indoor", "cave"],
     "stats": { "work_speed": 0.7, "move_speed": 2.2, "carry": 10 },
     "upkeep": { "power": { "kind": "fuel", "item": "mana_fuel", "burn_per_hour": 0.5, "tank": 8 } },
     "stages": [{ "id": "standard", "min_age_days": 0 }] }

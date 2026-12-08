@@ -4,8 +4,8 @@ namespace Farm.Protocol;
 
 public static class ProtocolInfo
 {
-    /// <summary>Bumped on any incompatible wire change. v2: Step 5 message set (union envelope, replication). v3: Step 6 client (entity/structure replication, station/transfer/placement intents, world clock). v4: Step 8 sleep intent, time status, Morning Town Ledger. v5: Step 9 economy (buy/contract/ledger intents, EconomySync). v6: finished buildings in StructureSync, NPC favors in EconomySync, DeliverFavorIntent.</summary>
-    public const int Version = 6;
+    /// <summary>Bumped on any incompatible wire change. v2: Step 5 message set (union envelope, replication). v3: Step 6 client (entity/structure replication, station/transfer/placement intents, world clock). v4: Step 8 sleep intent, time status, Morning Town Ledger. v5: Step 9 economy (buy/contract/ledger intents, EconomySync). v6: finished buildings in StructureSync, NPC favors in EconomySync, DeliverFavorIntent. v7: cave lights (PlaceLightIntent, TendLightIntent, LightSnapshot in StructureSync).</summary>
+    public const int Version = 7;
 
     /// <summary>Channel semantics (ADR-002): reliable ordered for handshake/commands/deltas, unreliable for entity snapshots.</summary>
     public const bool ReliableDefault = true;
@@ -132,6 +132,9 @@ public sealed class Reject : NetMessage
 [Union(50, typeof(DeliverFavorIntent))]
 [Union(60, typeof(EvolveIntent))]
 [Union(61, typeof(FitPartIntent))]
+[Union(70, typeof(PlaceLightIntent))]
+[Union(71, typeof(TendLightIntent))]
+// Unions 72..74 reserved for Routes (#152: CreateRouteIntent, DeleteRouteIntent, PinRouteIntent).
 [MessagePackObject]
 public abstract class Intent { }
 
@@ -205,6 +208,10 @@ public abstract class Intent { }
 [MessagePackObject] public sealed class EvolveIntent : Intent { [Key(0)] public ulong WorkerId { get; set; } }
 /// <summary>Grove Shrine: fits (or swaps) a Golem part from the player's inventory into slot 0 or 1.</summary>
 [MessagePackObject] public sealed class FitPartIntent : Intent { [Key(0)] public ulong WorkerId { get; set; } [Key(1)] public string Part { get; set; } = ""; [Key(2)] public int Slot { get; set; } }
+/// <summary>Places a cave light source (free, on a walkable cave tile).</summary>
+[MessagePackObject] public sealed class PlaceLightIntent : Intent { [Key(0)] public string Def { get; set; } = ""; [Key(1)] public int X { get; set; } [Key(2)] public int Y { get; set; } }
+/// <summary>Tends (relights) a cave light source by hand (free, any phase).</summary>
+[MessagePackObject] public sealed class TendLightIntent : Intent { [Key(0)] public ulong LightId { get; set; } }
 
 /// <summary>
 /// Per-tick movement input (not an acked command). <see cref="DirX"/>/<see cref="DirY"/> are in -1..1; the server
@@ -344,6 +351,7 @@ public sealed class WorkerSnapshot
     [Key(12)] public List<string> Parts { get; set; } = [];
     /// <summary>Keepsake item the creature holds ("" = none). Shown on the sprite and in the field guide (M2.5).</summary>
     [Key(13)] public string KeepsakeItem { get; set; } = "";
+    // Key(14) reserved for PinnedRoute (#152).
 }
 
 /// <summary>
@@ -427,6 +435,20 @@ public sealed class StructureSync : NetMessage
     [Key(11)] public List<BedSnapshot> Beds { get; set; } = [];
     /// <summary>Completed buildings in interest (roof-off rendering). High key: parallel M2 schema work.</summary>
     [Key(20)] public List<BuildingSnapshot> Buildings { get; set; } = [];
+    /// <summary>Cave light sources in interest (3 discrete phases; never continuous brightness).</summary>
+    [Key(30)] public List<LightSnapshot> Lights { get; set; } = [];
+    // Key(31) reserved for Routes (#152).
+}
+
+[MessagePackObject]
+public sealed class LightSnapshot
+{
+    [Key(0)] public ulong Id { get; set; }
+    [Key(1)] public string Def { get; set; } = "";
+    [Key(2)] public int X { get; set; }
+    [Key(3)] public int Y { get; set; }
+    /// <summary>Discrete <c>(int)LightPhase</c>: 0 Lit, 1 Dim, 2 Out.</summary>
+    [Key(4)] public int Phase { get; set; }
 }
 
 [MessagePackObject]

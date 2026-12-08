@@ -31,4 +31,5 @@ internal static class Keys
     /// <summary>Concurrent builders on a construction site.</summary>
     public static string Build(EntityId site) => $"build:{site}";
     public static string Worker(EntityId id) => $"worker:{id}";
+    public static string Light(EntityId id) => $"light:{id}";
 }

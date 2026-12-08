@@ -3,10 +3,10 @@ using Farm.Sim.Stations;
 
 namespace Farm.Sim.Logistics;
 
-public enum JobKind { Craft, Haul, Harvest, Tend, Refuel, Eat, SelfRefuel, GoHome, Arrive, Build, TakeKeepsake }
+public enum JobKind { Craft, Haul, Harvest, Tend, Refuel, Eat, SelfRefuel, GoHome, Arrive, Build, TakeKeepsake, TendLight }
 
 /// <summary>One leg of a job: walk next to the target, then (optionally work <see cref="Units"/> and) act.</summary>
-public enum StopAction { PickUp, DropOff, Craft, Harvest, FetchWater, Water, Eat, Fill, Rest, Claim, Build, TakeKeepsake }
+public enum StopAction { PickUp, DropOff, Craft, Harvest, FetchWater, Water, Eat, Fill, Rest, Claim, Build, TakeKeepsake, TendLight }
 
 public sealed class Stop
 {

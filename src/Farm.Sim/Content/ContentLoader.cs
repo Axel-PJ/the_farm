@@ -27,10 +27,11 @@ public static class ContentLoader
     public const string PartsFile = "parts.json";
     public const string NpcsFile = "npcs.json";
     public const string TerrainFile = "terrain.json";
+    public const string LightsFile = "lights.json";
 
     /// <summary>All known files in canonical (hash) order.</summary>
     public static readonly IReadOnlyList<string> KnownFiles =
-        [ItemsFile, CropsFile, WorkstationsFile, RecipesFile, SpeciesFile, HabitatsFile, LureRulesFile, ContractsFile, MerchantFile, ConfigFile, ToolsFile, ResourceNodesFile, BuildingsFile, PartsFile, NpcsFile, TerrainFile];
+        [ItemsFile, CropsFile, WorkstationsFile, RecipesFile, SpeciesFile, HabitatsFile, LureRulesFile, ContractsFile, MerchantFile, ConfigFile, ToolsFile, ResourceNodesFile, BuildingsFile, PartsFile, NpcsFile, TerrainFile, LightsFile];
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -74,6 +75,7 @@ public static class ContentLoader
         var parts = ReadList<PartDef>(sources, PartsFile, errors, warnings, strict);
         var npcs = ReadList<NpcDef>(sources, NpcsFile, errors, warnings, strict);
         var terrain = ReadList<TerrainDef>(sources, TerrainFile, errors, warnings, strict);
+        var lights = ReadList<LightDef>(sources, LightsFile, errors, warnings, strict);
         var merchant = ReadObject<MerchantDef>(sources, MerchantFile, errors, warnings, strict) ?? new MerchantDef();
 
         var config = ReadObject<ConfigDef>(sources, ConfigFile, errors, warnings, strict) ?? new ConfigDef();
@@ -94,6 +96,7 @@ public static class ContentLoader
             Parts = Index(parts, p => p.Id, PartsFile, errors),
             Npcs = Index(npcs, n => n.Id, NpcsFile, errors),
             Terrain = Index(terrain, t => t.Id, TerrainFile, errors),
+            Lights = Index(lights, l => l.Id, LightsFile, errors),
             Merchant = merchant,
             Config = config,
             Hash = ComputeHash(sources),

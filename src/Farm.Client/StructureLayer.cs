@@ -14,7 +14,7 @@ public partial class StructureLayer : Node2D
     private static readonly Color Ink = new("211c2b");
 
     private readonly Dictionary<ChunkCoord, (ReplicatedChunk Ref, uint Version)> _chunks = [];
-    private object? _nodes, _buildings, _sites, _beds;
+    private object? _nodes, _buildings, _sites, _beds, _lights;
     private bool _ready, _shaking;
 
     public GameSession? Session { get; set; }
@@ -46,8 +46,9 @@ public partial class StructureLayer : Node2D
             var c = Session!.Client;
             // Every StructureSync brings new lists, so a reference check is enough.
             changed |= !ReferenceEquals(_nodes, c.ResourceNodes) || !ReferenceEquals(_buildings, c.Buildings)
-                || !ReferenceEquals(_sites, c.Sites) || !ReferenceEquals(_beds, c.Beds) || ChunksChanged(c.Chunks);
-            (_nodes, _buildings, _sites, _beds) = (c.ResourceNodes, c.Buildings, c.Sites, c.Beds);
+                || !ReferenceEquals(_sites, c.Sites) || !ReferenceEquals(_beds, c.Beds)
+                || !ReferenceEquals(_lights, c.Lights) || ChunksChanged(c.Chunks);
+            (_nodes, _buildings, _sites, _beds, _lights) = (c.ResourceNodes, c.Buildings, c.Sites, c.Beds, c.Lights);
         }
         if (changed || Shaking) QueueRedraw();
     }
@@ -104,6 +105,45 @@ public partial class StructureLayer : Node2D
                 Sprites?.DrawMarker(this, o);
             }
         }
+
+        foreach (var light in c.Lights) DrawLight(light);
+    }
+
+    private void DrawLight(LightSnapshot l)
+    {
+        const int T = Atlas.TilePx;
+        var o = new Vector2(l.X * T, l.Y * T);
+        var fp = new Rect2(o, new Vector2(T, T));
+        var anim = l.Phase switch { 0 => "lit", 1 => "dim", _ => "out" };
+        Sprites?.DrawShadow(this, new Vector2(o.X + T / 2f, o.Y + T - 1f));
+        if (Sprites is not null && Sprites.TryDraw(this, $"light/{l.Def}", fp, anim)) return;
+
+        var mid = o + new Vector2(T / 2f, T / 2f);
+        if (l.Phase == 0)
+        {
+            // Lit: warm yellow glow halo + bright yellow flame
+            DrawCircle(mid, 10f, new Color(1f, 0.92f, 0.45f, 0.28f));
+            DrawRect(new Rect2(o + new Vector2(4, 3), new Vector2(8, 11)), new Color(0.38f, 0.36f, 0.40f));
+            DrawRect(new Rect2(o + new Vector2(5, 5), new Vector2(6, 7)), new Color(1f, 0.9f, 0.32f));
+            DrawCircle(mid + new Vector2(0, 0.5f), 2.5f, new Color(1f, 0.98f, 0.78f));
+            DrawRect(new Rect2(o + new Vector2(4, 3), new Vector2(8, 11)), Ink, false, 1f);
+        }
+        else if (l.Phase == 1)
+        {
+            // Dim: no halo, small orange flame
+            DrawRect(new Rect2(o + new Vector2(4, 3), new Vector2(8, 11)), new Color(0.38f, 0.36f, 0.40f));
+            DrawRect(new Rect2(o + new Vector2(5, 5), new Vector2(6, 7)), new Color(0.32f, 0.24f, 0.20f));
+            DrawCircle(mid + new Vector2(0, 1f), 2f, new Color(0.95f, 0.5f, 0.14f));
+            DrawRect(new Rect2(o + new Vector2(4, 3), new Vector2(8, 11)), Ink, false, 1f);
+        }
+        else
+        {
+            // Out: grey body, no flame
+            DrawRect(new Rect2(o + new Vector2(4, 3), new Vector2(8, 11)), new Color(0.45f, 0.46f, 0.50f));
+            DrawRect(new Rect2(o + new Vector2(5, 5), new Vector2(6, 7)), new Color(0.26f, 0.27f, 0.31f));
+            DrawRect(new Rect2(o + new Vector2(4, 3), new Vector2(8, 11)), Ink, false, 1f);
+        }
+        Sprites?.DrawMarker(this, o);
     }
 
     public static Rect2 Pixels(Footprint a) => new(a.X * Atlas.TilePx, a.Y * Atlas.TilePx, a.W * Atlas.TilePx, a.H * Atlas.TilePx);

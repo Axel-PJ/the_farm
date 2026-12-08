@@ -21,7 +21,7 @@ public static class HudText
 
     public static IReadOnlyList<(string Label, bool Selected)> Hotbar(int selected)
     {
-        string[] labels = ["1 Till", "2 Plant", "3 Water", "4 Harvest", "5 Station", "6 Stockpile", "7 Build"];
+        string[] labels = ["1 Till", "2 Plant", "3 Water", "4 Harvest", "5 Station", "6 Stockpile", "7 Build", "8 Lantern"];
         var result = new List<(string Label, bool Selected)>(labels.Length);
         for (var i = 0; i < labels.Length; i++)
             result.Add((labels[i], i == selected));

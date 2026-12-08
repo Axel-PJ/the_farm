@@ -9,7 +9,7 @@ using Godot;
 
 namespace Farm.Client;
 
-public enum Tool { Till, Plant, Water, Harvest, PlaceStation, PlaceStockpile, Build }
+public enum Tool { Till, Plant, Water, Harvest, PlaceStation, PlaceStockpile, Build, Lantern }
 
 /// <summary>
 /// Client entry point (M1 Step 6). Solo: starts an integrated Farm.Server over the in-memory transport (same code path
@@ -260,7 +260,7 @@ public partial class Main : Node
         if (e is InputEventKey { Pressed: true, Echo: false } k)
         {
             // Changing tool or opening something drops a held charge; movement keys keep it.
-            if (k.Keycode is >= Key.Key1 and <= Key.Key7 or Key.Q or Key.E or Key.F or Key.G or Key.H or Key.M or Key.L or Key.Escape) _charge.Cancel();
+            if (k.Keycode is >= Key.Key1 and <= Key.Key8 or Key.Q or Key.E or Key.F or Key.G or Key.H or Key.M or Key.L or Key.Escape) _charge.Cancel();
             switch (k.Keycode)
             {
                 case Key.Key1: _tool = Tool.Till; break;
@@ -272,6 +272,7 @@ public partial class Main : Node
                 case Key.Q: Cycle(-1); break;
                 case Key.E: Cycle(+1); break;
                 case Key.Key7: _tool = Tool.Build; break;
+                case Key.Key8: _tool = Tool.Lantern; break;
                 case Key.F: OpenNearest(); break;
                 case Key.G: ToggleShrine(); break;
                 case Key.H: _s.Send(new RespawnIntent(), "Return to bed"); break;
@@ -380,6 +381,7 @@ public partial class Main : Node
             Tool.Harvest => "Harvest",
             Tool.PlaceStation => $"Place {_stations[_stationPick]} (Q/E)",
             Tool.Build => $"Build {(_buildings.Length > 0 ? _s!.Db.Buildings[_buildings[_buildingPick]].Name : "-")} (Q/E)",
+            Tool.Lantern => "Lantern (place / tend)",
             _ => $"Place stockpile {StockpileEdge}x{StockpileEdge}",
         };
     }
@@ -396,6 +398,9 @@ public partial class Main : Node
             Tool.Harvest => s.Send(new HarvestIntent { X = h.X, Y = h.Y }, "Harvest"),
             Tool.PlaceStation => s.Send(new PlaceStationIntent { Def = _stations[_stationPick], X = h.X, Y = h.Y }, "Place station"),
             Tool.PlaceStockpile => s.Send(new PlaceStockpileIntent { X = h.X, Y = h.Y, W = StockpileEdge, H = StockpileEdge }, "Place stockpile"),
+            Tool.Lantern => s.Client.Lights.FirstOrDefault(l => l.X == h.X && l.Y == h.Y) is { } light
+                ? s.Send(new TendLightIntent { LightId = light.Id }, "Tend lantern")
+                : s.Send(new PlaceLightIntent { Def = "cave_lantern", X = h.X, Y = h.Y }, "Place lantern"),
             _ => null,
         };
     }
