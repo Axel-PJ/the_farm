@@ -3,6 +3,11 @@ using System.Text.Json.Nodes;
 using Farm.Protocol;
 using Farm.Server;
 using Farm.Sim.Content;
+using Farm.Sim.Logistics;
+using Farm.Sim.Masteries;
+using Farm.Sim.Stations;
+using Farm.Sim.Tools;
+using Farm.Sim.WorldGen;
 using Xunit.Abstractions;
 
 namespace Farm.Sim.Tests;
@@ -230,6 +235,294 @@ public sealed class SoakTests(ITestOutputHelper output) : IDisposable
         }
         Assert.Equal([0, 1, 2, 3], bots.Select(b => b.Client!.Slot).OrderBy(s => s));
         foreach (var b in bots) b.Client!.Dispose();
+    }
+
+    /// <summary>
+    /// M3a closure soak (#158): 4 bots over real xENet loopback on full generated Île 1 (seed 42) with active caves &amp;
+    /// lanterns (tend_light), A-&gt;B transport routes with pinned workers, rails &amp; minecarts hauling ore and carrying a
+    /// riding player, and active masteries earning XP. Asserts p99 tick &lt; 25 ms, item conservation, no leaks, and v7 save reload.
+    /// </summary>
+    [Fact]
+    public void FourBots_Island1_M3aSystems_CavesRoutesMinecartsMasteries_FastTicks_NoLeaks()
+    {
+        const ushort m3aPort = Port + 1;
+        const int m3aTicks = 10 * TicksPerSimMinute; // 12,000 ticks (10 sim-minutes)
+        const int initialOre = 120;
+        var savePath = Path.Combine(_dir, "world-m3a");
+
+        ServerHost NewM3aHost()
+        {
+            var config = new ServerConfig
+            {
+                SavePath = savePath,
+                Port = m3aPort,
+                Bind = "127.0.0.1",
+                MaxPlayers = 4,
+                Password = "soak",
+                AutosaveMinutes = 0,
+                DisconnectGraceSeconds = 30,
+            };
+            var opts = new ServerOptions
+            {
+                WorldSeed = 42,
+                StartingItems =
+                [
+                    new ItemStack("wheat_seed", 400),
+                    new ItemStack("wood", 40),
+                    new ItemStack("stone", 40),
+                ],
+            };
+            return ServerHost.Listen(Db, config, opts);
+        }
+
+        static GameClient ConnectBot(int idx) =>
+            new(new EnetClientTransport("127.0.0.1", m3aPort), Db.Hash, Secret(100 + idx), $"m3a-bot{idx}", "soak");
+
+        static int CountCopperOre(World w, EntityId s1Id, EntityId s2Id, EntityId stopAId, EntityId stopBId, EntityId cartId)
+        {
+            var sum = 0;
+            if (w.TryGetEntity(s1Id, out var s1)) sum += Stockpiles.GetState(s1).Items.Count("copper_ore");
+            if (w.TryGetEntity(s2Id, out var s2)) sum += Stockpiles.GetState(s2).Items.Count("copper_ore");
+            if (w.TryGetEntity(stopAId, out var a)) sum += Rails.GetStop(a).Items.Count("copper_ore");
+            if (w.TryGetEntity(stopBId, out var b)) sum += Rails.GetStop(b).Items.Count("copper_ore");
+            if (w.TryGetEntity(cartId, out var c)) sum += Rails.GetCart(c).Cargo.Count("copper_ore");
+            foreach (var wk in Workers.All(w))
+                if (Workers.GetState(wk).Carry is { Item: "copper_ore" } carry) sum += carry.N;
+            return sum;
+        }
+
+        var tickMs = new List<double>(m3aTicks);
+        var saveMs = new List<double>();
+        long baselineMem = 0;
+        int ridesRequested = 0;
+        EntityId s1Id, s2Id, stopAId, stopBId, cartId, light1Id;
+        int expectedRouteCount, expectedLightCount, expectedRailCount;
+
+        using (var host = NewM3aHost())
+        {
+            var w = host.World;
+            var server = host.Server;
+
+            // ---- 1. Seed M3a systems on the real generated Île 1 mine (seed 42)
+            var layout = IslandGenerator.Layout(42);
+            var caveX = layout.MineX + 3;
+            var caveY = IslandGenerator.MineY + 3;
+
+            // Clear a clean cave corridor for stockpiles, rail line, stops and lanterns (all tiles remain Cave + Rock).
+            for (var y = caveY - 1; y <= caveY + 3; y++)
+            for (var x = caveX - 3; x <= caveX + 18; x++)
+            {
+                w.SetTile(x, y, new Tile(TerrainKinds.Rock, Tile.CaveFlag));
+                if (ResourceNodes.At(w, x, y) is { } rn) w.RemoveEntity(rn.Id);
+            }
+
+            // Cave lanterns + lantern_moth worker to tend them.
+            var light1 = Lights.Place(w, Db, "cave_lantern", caveX + 1, caveY - 1)!;
+            var light2 = Lights.Place(w, Db, "cave_lantern", caveX + 11, caveY - 1)!;
+            Assert.NotNull(light1);
+            Assert.NotNull(light2);
+            light1Id = light1.Id;
+            Workers.Spawn(w, Db, "lantern_moth", caveX + 2, caveY - 1, "MothTender");
+
+            // Rail line (12 tiles), two rail stops, and a minecart.
+            var buildInv = new Inventory(20);
+            buildInv.Add(Db, "stone", 20);
+            buildInv.Add(Db, "wood", 20);
+            buildInv.Add(Db, "plank", 20);
+            buildInv.Add(Db, "iron_bar", 4);
+            for (var x = caveX; x <= caveX + 11; x++)
+                Assert.True(Rails.PlaceRail(w, Db, buildInv, x, caveY).Ok);
+            var stopA = Rails.PlaceStop(w, Db, buildInv, caveX, caveY).Entity!;
+            var stopB = Rails.PlaceStop(w, Db, buildInv, caveX + 11, caveY).Entity!;
+            var cart = Rails.PlaceCart(w, Db, buildInv, stopA.Id, stopB.Id).Entity!;
+            stopAId = stopA.Id; stopBId = stopB.Id; cartId = cart.Id;
+
+            // Cave stockpiles + A->B routes + pinned golems feeding StopA and draining StopB.
+            var s1 = Stockpiles.Create(w, Db, caveX - 3, caveY, 2, 2)!;
+            var s2 = Stockpiles.Create(w, Db, caveX + 13, caveY, 2, 2)!;
+            Assert.NotNull(s1);
+            Assert.NotNull(s2);
+            s1Id = s1.Id; s2Id = s2.Id;
+            var s1State = Stockpiles.GetState(s1);
+            s1State.Items.Add(Db, "copper_ore", initialOre);
+            Stockpiles.SetState(s1, s1State);
+
+            var (route1, err1) = Routes.Create(w, Db, s1.Id, stopA.Id, "copper_ore", maintain: 20);
+            var (route2, err2) = Routes.Create(w, Db, stopB.Id, s2.Id, "copper_ore");
+            Assert.Equal(RouteError.None, err1);
+            Assert.Equal(RouteError.None, err2);
+            var g1 = Workers.Spawn(w, Db, "cobble_golem", caveX - 1, caveY + 1, "GolemLoad");
+            var g2 = Workers.Spawn(w, Db, "cobble_golem", caveX + 12, caveY + 1, "GolemUnload");
+            Workers.SetPinnedRoute(g1, route1!.Id);
+            Workers.SetPinnedRoute(g2, route2!.Id);
+
+            // Surface route near spawn with a pinned Treant hauling wheat (find two free 2x2 tiles around spawn).
+            Entity? surfA = null, surfB = null;
+            for (var sy = 132; sy <= 146 && surfB is null; sy += 3)
+            for (var sx = 116; sx <= 140 && surfB is null; sx += 3)
+            {
+                var created = Stockpiles.Create(w, Db, sx, sy, 2, 2);
+                if (created is null) continue;
+                if (surfA is null) surfA = created;
+                else surfB = created;
+            }
+            Assert.NotNull(surfA);
+            Assert.NotNull(surfB);
+            var surfAState = Stockpiles.GetState(surfA);
+            surfAState.Items.Add(Db, "wheat", 60);
+            Stockpiles.SetState(surfA, surfAState);
+            var (surfRoute, err3) = Routes.Create(w, Db, surfA.Id, surfB.Id, "wheat");
+            Assert.Equal(RouteError.None, err3);
+            var treant = Workers.Spawn(w, Db, "treant", surfA.X, surfA.Y + 2, "TreantHaul");
+            Workers.SetPinnedRoute(treant, surfRoute!.Id);
+
+            expectedRouteCount = Routes.All(w).Count();
+            expectedLightCount = Lights.All(w).Count();
+            expectedRailCount = Rails.AllRails(w).Count();
+
+            // ---- 2. Connect 4 bots over real ENet loopback
+            var clients = Enumerable.Range(0, 4).Select(ConnectBot).ToArray();
+            var okAcks = new int[4];
+            for (var i = 0; i < 4; i++)
+            {
+                var idx = i;
+                clients[idx].AckReceived += a => { if (a.Status == CommandStatus.Ok) okAcks[idx]++; };
+            }
+
+            var until = DateTime.UtcNow.AddSeconds(15);
+            while (clients.Any(c => c.State != ClientState.Connected) && DateTime.UtcNow < until)
+            {
+                server.Tick1();
+                foreach (var c in clients) c.Poll();
+                Thread.Sleep(1);
+            }
+            Assert.All(clients, c => Assert.Equal(ClientState.Connected, c.State));
+            Assert.Equal(4, server.ConnectedPlayers);
+
+            // Place bot 3 inside the cave at StopA with active Mining mastery Lv 8, and give farming bots active masteries.
+            var playerEntities = Enumerable.Range(0, 4)
+                .Select(i => w.Entities.Single(e => e.Kind == GameServer.PlayerKind && e.Data!["id_hash"]!.GetValue<string>() == GameServer.HashIdentity(Secret(100 + i))))
+                .ToArray();
+            PlayerMasteries.AddXp(Db, playerEntities[3], MasteryIds.Mining, 2000);
+            PlayerMasteries.AddXp(Db, playerEntities[0], MasteryIds.Farming, 450);
+            PlayerMasteries.AddXp(Db, playerEntities[1], MasteryIds.Logging, 450);
+            PlayerMasteries.AddXp(Db, playerEntities[2], MasteryIds.Exploration, 450);
+            playerEntities[3].Data!["px"] = caveX * WorldConstants.SubTile + WorldConstants.SubTile / 2;
+            playerEntities[3].Data!["py"] = caveY * WorldConstants.SubTile + WorldConstants.SubTile / 2;
+            playerEntities[3].X = caveX;
+            playerEntities[3].Y = caveY;
+            var farmXpBefore = Enumerable.Range(0, 3).Sum(i => PlayerMasteries.GetXp(playerEntities[i], MasteryIds.Farming));
+
+            var rngs = Enumerable.Range(0, 4).Select(i => new Random(2000 + i)).ToArray();
+            var dirs = new (int Dx, int Dy)[4];
+            var steps = new int[4];
+
+            // ---- 3. Sustained 4-player M3a run
+            for (long t = 1; t <= m3aTicks; t++)
+            {
+                // Bots 0..2 farm near spawn (earning farming mastery XP).
+                for (var i = 0; i < 3; i++)
+                {
+                    var c = clients[i];
+                    if (t % 24 == i) dirs[i] = (rngs[i].Next(-1, 2), rngs[i].Next(-1, 2));
+                    c.SendMove(dirs[i].Dx, dirs[i].Dy);
+                    if (t % 6 == i)
+                    {
+                        var tx = Math.Clamp(c.TileX + rngs[i].Next(-2, 3), 0, WorldConstants.WorldSizeTiles - 1);
+                        var ty = Math.Clamp(c.TileY + rngs[i].Next(-2, 3), 0, WorldConstants.WorldSizeTiles - 1);
+                        switch (steps[i]++ % 4)
+                        {
+                            case 0: c.Send(new TillIntent { X = tx, Y = ty }); break;
+                            case 1: c.Send(new PlantIntent { X = tx, Y = ty, CropId = "wheat" }); break;
+                            case 2: c.Send(new WaterIntent { X = tx, Y = ty }); break;
+                            case 3: c.Send(new HarvestIntent { X = tx, Y = ty }); break;
+                        }
+                        c.Acks.Clear();
+                    }
+                }
+
+                // Bot 3 in the cave: rides the minecart back and forth and tends the cave lantern.
+                var caveBot = clients[3];
+                if (t % 80 == 10 && !caveBot.IsRidingCart)
+                {
+                    caveBot.Send(new BoardCartIntent { CartId = cartId.Value });
+                    ridesRequested++;
+                    caveBot.Acks.Clear();
+                }
+                else if (t % 200 == 50 && !caveBot.IsRidingCart)
+                {
+                    caveBot.Send(new TendLightIntent { LightId = light1Id.Value });
+                    caveBot.Acks.Clear();
+                }
+
+                var sw = Stopwatch.GetTimestamp();
+                server.Tick1();
+                tickMs.Add(Stopwatch.GetElapsedTime(sw).TotalMilliseconds);
+                foreach (var c in clients) c.Poll();
+
+                if (t % (3 * TicksPerSimMinute) == 0)
+                {
+                    var ssw = Stopwatch.GetTimestamp();
+                    Assert.True(host.TrySave());
+                    saveMs.Add(Stopwatch.GetElapsedTime(ssw).TotalMilliseconds);
+                }
+                if (t == 2 * TicksPerSimMinute)
+                {
+                    GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
+                    baselineMem = GC.GetTotalMemory(true);
+                }
+            }
+
+            // ---- 4. Assertions: conservation, mastery progression, replication, leaks, p99 < 25 ms
+            Assert.Equal(initialOre, CountCopperOre(w, s1Id, s2Id, stopAId, stopBId, cartId));
+            Assert.True(Stockpiles.GetState(w.Entities.Single(e => e.Id == s2Id)).Items.Count("copper_ore") > 0,
+                "Expected cave route + minecart chain to deliver copper_ore to destination stockpile S2.");
+            Assert.True(Stockpiles.GetState(w.Entities.Single(e => e.Id == surfB.Id)).Items.Count("wheat") > 0,
+                "Expected surface route to deliver wheat to destination stockpile.");
+            Assert.True(ridesRequested > 0);
+
+            var farmXpAfter = Enumerable.Range(0, 3).Sum(i => PlayerMasteries.GetXp(playerEntities[i], MasteryIds.Farming));
+            Assert.True(farmXpAfter > farmXpBefore, $"Expected farming mastery XP to grow ({farmXpBefore} -> {farmXpAfter}).");
+
+            Assert.Equal(4, server.ConnectedPlayers);
+            Assert.Equal(0, server.MalformedPackets);
+            Assert.Equal(0, server.RejectedHandshakes);
+            Assert.All(clients, c => Assert.Equal(0, c.MalformedPackets));
+
+            for (var i = 0; i < 20; i++) { server.Tick1(); foreach (var c in clients) c.Poll(); }
+            foreach (var c in clients)
+            {
+                Assert.NotEmpty(c.Chunks);
+                foreach (var (coord, replica) in c.Chunks)
+                {
+                    w.TryGetChunk(coord, out var chunk);
+                    Assert.True(ReplicatedChunk.From(chunk, Db).ContentEquals(replica), $"chunk {coord} diverged");
+                }
+            }
+
+            GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
+            var endMem = GC.GetTotalMemory(true);
+            Assert.True(endMem - baselineMem < 48L * 1024 * 1024, $"managed heap grew {(endMem - baselineMem) / 1024 / 1024} MB");
+
+            tickMs.Sort();
+            var p50 = tickMs[tickMs.Count / 2];
+            var p99 = tickMs[(int)(tickMs.Count * 0.99)];
+            var max = tickMs[^1];
+            output.WriteLine($"M3a Île 1 soak ({tickMs.Count} ticks): p50 {p50:F3} ms, p99 {p99:F3} ms, max {max:F2} ms; saves {saveMs.Count} (max {saveMs.Max():F1} ms); farmXP {farmXpBefore}->{farmXpAfter}; ore@S2={Stockpiles.GetState(w.Entities.Single(e => e.Id == s2Id)).Items.Count("copper_ore")}");
+            Assert.True(p99 < 25, $"M3a soak p99 tick time {p99:F2} ms >= 25 ms");
+
+            host.TrySave();
+            foreach (var c in clients) c.Dispose();
+            for (var i = 0; i < 5; i++) server.Tick1();
+        }
+
+        // ---- 5. Restart from v7 save: verify M3a state (routes, rails, stops, minecart, lanterns, masteries) persists
+        using var reloaded = NewM3aHost();
+        Assert.Equal(expectedRouteCount, Routes.All(reloaded.World).Count());
+        Assert.Equal(expectedLightCount, Lights.All(reloaded.World).Count());
+        Assert.Equal(expectedRailCount, Rails.AllRails(reloaded.World).Count());
+        Assert.Single(Rails.AllCarts(reloaded.World));
+        Assert.Equal(initialOre, CountCopperOre(reloaded.World, s1Id, s2Id, stopAId, stopBId, cartId));
     }
 
     private Dictionary<int, (int X, int Y, int Seeds)>? _restartExpect;

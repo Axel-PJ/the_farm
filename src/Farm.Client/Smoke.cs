@@ -21,7 +21,7 @@ namespace Farm.Client;
 /// charged hold tills and plants a line; a charged Iron Watering Can waters it. A new world must show Spring ground. Then the player walks to the Grove Shrine,
 /// opens its panel, evolves a seeded Treant and fits a part to a seeded Golem. Prints <c>SMOKE OK</c> (exit 0) or <c>SMOKE FAIL: reason</c> (exit 1).
 /// </summary>
-public sealed class Smoke(GameSession s, Main main, WorldView view, RoofLayer roofs, Hud hud)
+public sealed class Smoke(GameSession s, Main main, WorldView view, RoofLayer roofs, Hud hud, SpriteStore sprites)
 {
     private const int MinFrames = 150;
     private const double TimeoutSeconds = 60;
@@ -72,6 +72,7 @@ public sealed class Smoke(GameSession s, Main main, WorldView view, RoofLayer ro
         {
             case Phase.WaitReady:
                 if (!s.Ready || c.Chunks.Count == 0 || !c.Players.Any(p => p.Slot == c.Slot)) break;
+                if (VerifyAtlasCoverage() is { } atlasFail) return Fail(atlasFail);
                 _startX = c.X; _startY = c.Y;
                 _phase = Phase.Moving;
                 break;
@@ -413,6 +414,19 @@ public sealed class Smoke(GameSession s, Main main, WorldView view, RoofLayer ro
         world.Treasury += def.CharterFee;
         if (!Construction.Start(world, s.Db, site).Ok || !Construction.Deliver(s.Db, site, bill).Ok
             || !Construction.AddWork(world, s.Db, site, def.BuildWorkUnits).Completed) return "could not finish the smithy";
+        return null;
+    }
+
+    private string? VerifyAtlasCoverage()
+    {
+        foreach (var req in SpriteCatalog.Required(s.Db))
+        {
+            if (!sprites.Has(req.Key))
+                return $"missing sprite in client atlas: {req.Key}";
+            foreach (var anim in req.Animations)
+                if (!sprites.Has(req.Key, anim))
+                    return $"missing animation '{anim}' for sprite '{req.Key}' in client atlas";
+        }
         return null;
     }
 

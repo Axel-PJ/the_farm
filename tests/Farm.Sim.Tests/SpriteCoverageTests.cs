@@ -80,6 +80,14 @@ public sealed class SpriteCoverageTests
     }
 
     [Fact]
+    public void ExceptionsListIsEmptyForM3aClosure()
+    {
+        var exceptions = ReadExceptions();
+        Assert.True(exceptions.Count == 0,
+            "La liste d'exceptions d'atlas doit être vide pour la clôture M3a (#158) :" + Environment.NewLine + string.Join(Environment.NewLine, exceptions));
+    }
+
+    [Fact]
     public void EveryRecipeMatchesRequirementParsesAndHasExpectedAnimations()
     {
         var db = ContentLoader.LoadDirectory(TestPaths.ContentDir);
