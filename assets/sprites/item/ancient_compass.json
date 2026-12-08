@@ -1,0 +1,43 @@
+{
+  "id": "ancient_compass",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "a": "#c66f2c",
+    "b": "#7a3f22",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "i": "#211c2b",
+    "o": "#f2a83b",
+    "p": "#d1586a",
+    "y": "#ffe08a"
+  },
+  "parts": {
+    "icon": [
+      "....ooo...",
+      "...o...o..",
+      "..yoooooy.",
+      ".yohhhpooy",
+      "yohchpccoa",
+      "yohcpiicca",
+      "aochchcccb",
+      ".aochccab.",
+      "..abbbba.."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 3,
+            "y": 3
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "marine_relic",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "B": "#6a9bb5",
+    "T": "#3a6f8f",
+    "a": "#c66f2c",
+    "b": "#7a3f22",
+    "h": "#fff4d6",
+    "i": "#211c2b",
+    "o": "#f2a83b",
+    "y": "#ffe08a"
+  },
+  "parts": {
+    "icon": [
+      "...yoo....",
+      "..yhooa...",
+      ".BoaoaaB..",
+      "BTooaooaT.",
+      ".Boooaab..",
+      "..aooab...",
+      "...bbb....",
+      "..BTTTB..."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 3,
+            "y": 4
+          }
+        ]
+      }
+    ]
+  }
+}

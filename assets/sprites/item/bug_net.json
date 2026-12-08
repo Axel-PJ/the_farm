@@ -1,0 +1,45 @@
+{
+  "id": "bug_net",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "c": "#e8d39a",
+    "f": "#bcbfc4",
+    "h": "#fff4d6",
+    "i": "#211c2b",
+    "k": "#5e4032",
+    "m": "#8b8f99",
+    "u": "#3b2a26",
+    "w": "#8a6142",
+    "z": "#b98d5e"
+  },
+  "parts": {
+    "icon": [
+      "......fmm.",
+      ".....fhchm",
+      "....fhcchm",
+      "....fhcccf",
+      ".....fccc.",
+      "....zwmm..",
+      "...zw.....",
+      "..zw......",
+      ".wk.......",
+      "uk........"
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 2,
+            "y": 3
+          }
+        ]
+      }
+    ]
+  }
+}

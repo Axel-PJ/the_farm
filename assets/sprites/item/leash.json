@@ -1,0 +1,42 @@
+{
+  "id": "leash",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "a": "#c66f2c",
+    "i": "#211c2b",
+    "k": "#5e4032",
+    "o": "#f2a83b",
+    "w": "#8a6142",
+    "y": "#ffe08a",
+    "z": "#b98d5e"
+  },
+  "parts": {
+    "icon": [
+      "..zzzzz...",
+      ".zzwwwzk..",
+      "zw....zwk.",
+      "zw.yy..zw.",
+      "zw.oa..zw.",
+      ".zwk..zwk.",
+      "..kwwwwk..",
+      "....yyo...",
+      "....ao...."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 3,
+            "y": 3
+          }
+        ]
+      }
+    ]
+  }
+}

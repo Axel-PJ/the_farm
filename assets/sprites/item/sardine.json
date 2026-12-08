@@ -1,0 +1,39 @@
+{
+  "id": "sardine",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "B": "#6a9bb5",
+    "I": "#a9c9d8",
+    "T": "#3a6f8f",
+    "f": "#bcbfc4",
+    "h": "#fff4d6",
+    "i": "#211c2b"
+  },
+  "parts": {
+    "icon": [
+      "......TT...",
+      "...BBBTT...",
+      "..BIIfffB.B",
+      ".BIihffffBB",
+      "TBBffffffT.",
+      ".TTTTBBBB..",
+      ".....TT...."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 2,
+            "y": 4
+          }
+        ]
+      }
+    ]
+  }
+}

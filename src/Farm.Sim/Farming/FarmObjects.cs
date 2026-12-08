@@ -134,7 +134,7 @@ public static class FarmObjects
         if (!inventory.Has(def.Materials)) return new(FarmObjectError.MissingMaterials);
 
         Entity? entity;
-        if (def.Kind is "hive" or "tapper")
+        if (def.Kind is "hive" or "tapper" or "fish_pond")
         {
             entity = Workstations.Place(world, db, defId, x, y);
             if (entity is null) return new(FarmObjectError.Occupied);
@@ -196,12 +196,12 @@ public static class FarmObjects
         if (IsFarmObject(entity) && db.FarmObjects.TryGetValue(entity.Def!, out var d))
             def = d;
         else if (entity.Kind == Workstations.EntityKind && entity.Def is not null
-                 && db.FarmObjects.TryGetValue(entity.Def, out var d2) && d2.Kind is "hive" or "tapper" or "drill")
+                 && db.FarmObjects.TryGetValue(entity.Def, out var d2) && d2.Kind is "hive" or "tapper" or "drill" or "fish_pond")
             def = d2;
 
         if (def is null) return new(FarmObjectError.NotAFarmObject);
 
-        if (def.Kind is "hive" or "tapper" or "drill")
+        if (def.Kind is "hive" or "tapper" or "drill" or "fish_pond")
         {
             var st = Workstations.GetState(entity);
             if (st.Output.Total > 0) return new(FarmObjectError.NotEmpty);
@@ -232,7 +232,7 @@ public static class FarmObjects
                     farming.Water(world, tx, ty);
             }
             else if (e.Kind == Workstations.EntityKind && e.Def is not null
-                     && db.FarmObjects.TryGetValue(e.Def, out var hdef) && hdef.Kind is "hive" or "tapper")
+                     && db.FarmObjects.TryGetValue(e.Def, out var hdef) && hdef.Kind is "hive" or "tapper" or "fish_pond")
             {
                 if (hdef.Seasons.Count > 0 && !hdef.Seasons.Contains(season)) continue;
                 if (hdef.Kind == "tapper" && !HasAdjacentTree(world, e.X, e.Y)) continue;

@@ -1,0 +1,61 @@
+{
+  "id": "firefly",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "B": "#6a9bb5",
+    "I": "#a9c9d8",
+    "d": "#3c3f4a",
+    "f": "#bcbfc4",
+    "h": "#fff4d6",
+    "i": "#211c2b",
+    "o": "#f2a83b",
+    "s": "#5d6170",
+    "y": "#ffe08a"
+  },
+  "parts": {
+    "icon": [
+      "...d..d...",
+      "..dsddsd..",
+      ".IfddddfI.",
+      "IIfdyydfII",
+      ".BfyyyyfB.",
+      "...hyyh...",
+      "....yy...."
+    ],
+    "icon2": [
+      "...d..d...",
+      "..dsddsd..",
+      ".IfddddfI.",
+      "IIfdooodII",
+      ".BfoooofB.",
+      "...yooy...",
+      "....oo...."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 260,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 3,
+            "y": 4
+          }
+        ]
+      },
+      {
+        "ms": 260,
+        "layers": [
+          {
+            "part": "icon2",
+            "x": 3,
+            "y": 4
+          }
+        ]
+      }
+    ]
+  }
+}

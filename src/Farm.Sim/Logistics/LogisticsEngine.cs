@@ -67,6 +67,7 @@ public sealed class LogisticsEngine
         loop.AddSystem(Lures);
         loop.AddSystem(new EvolutionSystem(_db));
         loop.AddSystem(new Farm.Sim.Economy.SeasonalEconomySystem(_db));
+        loop.AddSystem(new Farm.Sim.Livestock.LivestockTickSystem(_db));
     }
 
     private sealed class Adapter(LogisticsEngine eng, SimPhase phase) : ISimSystem
@@ -135,7 +136,7 @@ public sealed class LogisticsEngine
         foreach (var (k, n) in sums)
         {
             if (Reservations.Get(k) != n) problems.Add($"table[{k}]={Reservations.Get(k)} but jobs hold {n}");
-            if ((k.StartsWith("tile:") || k.StartsWith("worker:") || k.StartsWith("light:")) && n > 1) problems.Add($"{k} double-claimed ({n})");
+            if ((k.StartsWith("tile:") || k.StartsWith("worker:") || k.StartsWith("light:") || k.StartsWith("livestock_feed:") || k.StartsWith("livestock_collect:")) && n > 1) problems.Add($"{k} double-claimed ({n})");
             if (k.StartsWith("build:") && n > Construction.Construction.BuildSlots) problems.Add($"{k} over build slots ({n})");
             if (k.StartsWith("site:") && !SiteClaimWithinBill(world, k, n)) problems.Add($"{k} claims more than the building's bill ({n})");
             if (k.StartsWith("station:") && ulong.TryParse(k["station:".Length..], out var id)
@@ -708,6 +709,25 @@ public sealed class LogisticsEngine
             }
             case StopAction.Depart:
                 return Outcome.Advance;
+            case StopAction.FeedLivestock:
+            {
+                if (s.Carry is not { } carry || carry.Item != stop.Item || carry.N < 1) return Outcome.Fail;
+                if (!world.TryGetEntity(stop.Entity, out var animal) || !Farm.Sim.Livestock.LivestockSystem.IsLivestock(animal)) return Outcome.Fail;
+                var ls = Farm.Sim.Livestock.LivestockSystem.GetState(animal);
+                if (ls.Wild || !_db.Livestock.TryGetValue(ls.Species, out var def)) return Outcome.Fail;
+                Farm.Sim.Livestock.LivestockSystem.ApplyFeed(animal, def);
+                s.Carry = carry.N > 1 ? carry with { N = carry.N - 1 } : null;
+                return Outcome.Advance;
+            }
+            case StopAction.CollectLivestock:
+            {
+                if (s.Carry is not null) return Outcome.Fail;
+                if (!world.TryGetEntity(stop.Entity, out var animal) || !Farm.Sim.Livestock.LivestockSystem.IsLivestock(animal)) return Outcome.Fail;
+                var (item, count) = Farm.Sim.Livestock.LivestockSystem.TakeStoredProduce(_db, animal);
+                if (count <= 0) return Outcome.Fail;
+                s.Carry = new ItemStack(item, count);
+                return Outcome.Advance;
+            }
         }
         return Outcome.Fail;
     }

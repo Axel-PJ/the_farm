@@ -26,5 +26,13 @@
   { "id": "advanced_furnace", "name": "Rune Furnace", "size": [2, 2], "work_type": "smelt", "worker_slots": 1,
     "environment": "outdoor", "environments": ["outdoor", "indoor"], "power": null, "input_buffer": 20, "output_buffer": 20, "recipes": ["fast_copper_bar", "fast_iron_bar", "alloy_steel_bar", "craft_mining_bomb"] },
   { "id": "slow_drill", "name": "Slow Drill", "size": [1, 1], "work_type": "drilling", "worker_slots": 0,
-    "environment": "cave", "power": null, "input_buffer": 0, "output_buffer": 10, "recipes": [] }
+    "environment": "cave", "power": null, "input_buffer": 0, "output_buffer": 10, "recipes": [] },
+  { "id": "smoker", "name": "Fish Smoker", "size": [2, 2], "work_type": "cook", "worker_slots": 1,
+    "environment": "outdoor", "environments": ["outdoor", "indoor"], "power": null, "input_buffer": 20, "output_buffer": 20, "recipes": ["smoke_sardine", "smoke_pond_trout", "smoke_river_carp", "smoke_waterfall_salmon", "smoke_port_mackerel"] },
+  { "id": "fish_pond", "name": "Fish Pond", "size": [2, 2], "work_type": "aquaculture", "worker_slots": 0,
+    "environment": "outdoor", "power": null, "input_buffer": 0, "output_buffer": 10, "recipes": [] },
+  { "id": "cheese_press", "name": "Cheese Press", "size": [2, 2], "work_type": "cook", "worker_slots": 1,
+    "environment": "outdoor", "environments": ["outdoor", "indoor"], "power": null, "input_buffer": 20, "output_buffer": 20, "recipes": ["press_cheese"] },
+  { "id": "spinning_wheel", "name": "Spinning Wheel", "size": [2, 2], "work_type": "weave", "worker_slots": 1,
+    "environment": "indoor", "environments": ["indoor", "outdoor"], "power": null, "input_buffer": 20, "output_buffer": 20, "recipes": ["spin_yarn"] }
 ]

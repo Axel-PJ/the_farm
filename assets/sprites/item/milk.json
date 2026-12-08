@@ -1,0 +1,43 @@
+{
+  "id": "milk",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "B": "#6a9bb5",
+    "I": "#a9c9d8",
+    "T": "#3a6f8f",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "i": "#211c2b",
+    "p": "#d1586a",
+    "r": "#8e3245"
+  },
+  "parts": {
+    "icon": [
+      "..rpp...",
+      "..rrrr..",
+      "..BhhI..",
+      ".BhhhhI.",
+      ".BhhhhI.",
+      ".BccccI.",
+      ".BccccI.",
+      ".TccccT.",
+      "..TTTT.."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 5,
+            "y": 3
+          }
+        ]
+      }
+    ]
+  }
+}

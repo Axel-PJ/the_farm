@@ -109,8 +109,8 @@ public class ContentLoaderTests
         var db = ContentLoader.LoadDirectory(TestPaths.ContentDir, strict: true);
         Assert.Equal(["cobble_golem", "lantern_moth", "treant"], db.Species.Keys.Order().ToArray());
         Assert.Equal(["amber_pumpkin", "clover_herb", "frost_mint", "golden_melon", "mana_bloom", "snow_leek", "star_corn", "sunberry", "wheat"], db.Crops.Keys.Order().ToArray());
-        Assert.Equal(14, db.Workstations.Count); // M1 (5) + M2 (3: smelter, brewer, loom) + beehive + sawmill + charcoal_kiln + sap_tapper + advanced_furnace + slow_drill
-        Assert.Equal(25, db.Recipes.Count);      // M1 (4) + M2 (12 recipes) + 2 hearth recipes + 3 logging/syrup recipes + 4 mining recipes
+        Assert.Equal(18, db.Workstations.Count); // M1 (5) + M2 (3) + M3a (6) + M3b (4: smoker, fish_pond, cheese_press, spinning_wheel)
+        Assert.Equal(32, db.Recipes.Count);      // M1 (4) + M2 (12) + M3a (9) + M3b (7: 5 smoke_* + press_cheese + spin_yarn)
         Assert.Equal(2, db.Habitats.Count);
         Assert.Equal(2, db.LureRules.Count);
         Assert.Equal(21, db.Contracts.Count);   // 3 original + 9 seasonal pool contracts + 9 roster favors
@@ -535,12 +535,13 @@ public class ContentLoaderTests
     public void ShippedNpcFavorRoster_LoadsInStrictMode()
     {
         var db = ContentLoader.LoadDirectory(TestPaths.ContentDir, strict: true);
-        Assert.Equal(["eccentric_botanist", "retired_blacksmith", "traveling_merchant"], db.Npcs.Keys.Order().ToArray());
-        Assert.Equal(["landmark_botanical", "landmark_market", "landmark_smithy"], db.Npcs.Values.Select(n => n.Landmark).Order().ToArray());
+        Assert.Equal(["eccentric_botanist", "npc_fisher", "npc_spinning_seal", "retired_blacksmith", "traveling_merchant"], db.Npcs.Keys.Order().ToArray());
+        var landmarkNpcs = db.Npcs.Values.Where(n => !string.IsNullOrEmpty(n.Landmark)).ToList();
+        Assert.Equal(["landmark_botanical", "landmark_market", "landmark_smithy"], landmarkNpcs.Select(n => n.Landmark).Order().ToArray());
 
         var favors = db.Contracts.Values.Where(c => c.Giver is not null).ToList();
         Assert.Equal(9, favors.Count);
-        foreach (var npc in db.Npcs.Keys)
+        foreach (var npc in landmarkNpcs.Select(n => n.Id))
         {
             var chain = favors.Where(c => c.Giver == npc).OrderBy(c => c.Order).ToList();
             Assert.Equal([1, 2, 3], chain.Select(c => c.Order!.Value));

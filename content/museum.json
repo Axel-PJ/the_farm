@@ -1,0 +1,59 @@
+{
+  "wings": [
+    {
+      "id": "fossils",
+      "name": "Fossil Wing",
+      "items": ["ammonite_fossil", "trilobite_fossil", "fern_fossil", "amber_fossil"],
+      "milestones": [
+        { "percent": 10, "reward_items": [{ "item": "compost", "n": 5 }], "unlocks": ["fossil_plaque_10"], "trophy_id": null },
+        { "percent": 25, "reward_items": [{ "item": "rich_mulch", "n": 2 }], "unlocks": ["fossil_plaque_25"], "trophy_id": null },
+        { "percent": 50, "reward_items": [{ "item": "bait_rare", "n": 3 }], "unlocks": ["fossil_plaque_50"], "trophy_id": null },
+        { "percent": 75, "reward_items": [{ "item": "mythic_seed", "n": 1 }], "unlocks": ["fossil_plaque_75"], "trophy_id": null },
+        { "percent": 100, "reward_items": [{ "item": "mythic_seed", "n": 2 }], "unlocks": ["fossil_wing_complete"], "trophy_id": "trophy_fossils" }
+      ]
+    },
+    {
+      "id": "insects",
+      "name": "Insect Wing",
+      "items": ["meadow_butterfly", "forest_beetle", "firefly", "lunar_moth", "amber_dragonfly"],
+      "milestones": [
+        { "percent": 10, "reward_items": [{ "item": "compost", "n": 5 }], "unlocks": ["insect_plaque_10"], "trophy_id": null },
+        { "percent": 25, "reward_items": [{ "item": "bait_worm", "n": 5 }], "unlocks": ["insect_plaque_25"], "trophy_id": null },
+        { "percent": 50, "reward_items": [{ "item": "bait_rare", "n": 3 }], "unlocks": ["insect_plaque_50"], "trophy_id": null },
+        { "percent": 75, "reward_items": [{ "item": "mythic_seed", "n": 1 }], "unlocks": ["insect_plaque_75"], "trophy_id": null },
+        { "percent": 100, "reward_items": [{ "item": "mythic_seed", "n": 2 }], "unlocks": ["insect_wing_complete"], "trophy_id": "trophy_insects" }
+      ]
+    },
+    {
+      "id": "fish",
+      "name": "Fish Wing",
+      "items": ["sardine", "pond_trout", "river_carp", "waterfall_salmon", "port_mackerel", "glow_eel"],
+      "milestones": [
+        { "percent": 10, "reward_items": [{ "item": "bait_worm", "n": 5 }], "unlocks": ["fish_plaque_10"], "trophy_id": null },
+        { "percent": 25, "reward_items": [{ "item": "bait_worm", "n": 10 }], "unlocks": ["fish_plaque_25"], "trophy_id": null },
+        { "percent": 50, "reward_items": [{ "item": "bait_rare", "n": 5 }], "unlocks": ["fish_plaque_50"], "trophy_id": null },
+        { "percent": 75, "reward_items": [{ "item": "lure_spinner", "n": 1 }], "unlocks": ["fish_plaque_75"], "trophy_id": null },
+        { "percent": 100, "reward_items": [{ "item": "mythic_seed", "n": 2 }], "unlocks": ["fish_wing_complete"], "trophy_id": "trophy_fish" }
+      ]
+    },
+    {
+      "id": "relics_botanical",
+      "name": "Relics & Botanical Wing",
+      "items": ["marine_relic", "ancient_compass", "sun_orchid", "moon_petal"],
+      "milestones": [
+        { "percent": 10, "reward_items": [{ "item": "compost", "n": 5 }], "unlocks": ["relics_plaque_10"], "trophy_id": null },
+        { "percent": 25, "reward_items": [{ "item": "rich_mulch", "n": 3 }], "unlocks": ["relics_plaque_25"], "trophy_id": null },
+        { "percent": 50, "reward_items": [{ "item": "bait_rare", "n": 3 }], "unlocks": ["relics_plaque_50"], "trophy_id": null },
+        { "percent": 75, "reward_items": [{ "item": "mythic_seed", "n": 1 }], "unlocks": ["relics_plaque_75"], "trophy_id": null },
+        { "percent": 100, "reward_items": [{ "item": "mythic_seed", "n": 3 }], "unlocks": ["relics_botanical_complete"], "trophy_id": "trophy_relics_botanical" }
+      ]
+    }
+  ],
+  "insects": [
+    { "id": "meadow_butterfly", "name": "Meadow Butterfly", "regions": ["village"], "seasons": ["spring", "summer"], "bands": ["day"], "weight": 25 },
+    { "id": "forest_beetle", "name": "Forest Beetle", "regions": ["forest"], "seasons": ["spring", "summer", "autumn"], "bands": ["day"], "weight": 20 },
+    { "id": "firefly", "name": "Firefly", "regions": ["village", "forest"], "seasons": ["summer", "autumn"], "bands": ["night"], "weight": 20 },
+    { "id": "lunar_moth", "name": "Lunar Moth", "regions": ["forest", "mountains"], "seasons": [], "bands": ["night"], "weight": 12 },
+    { "id": "amber_dragonfly", "name": "Amber Dragonfly", "regions": ["port", "village"], "seasons": ["summer", "autumn"], "bands": ["day"], "weight": 15 }
+  ]
+}

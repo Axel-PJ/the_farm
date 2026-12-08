@@ -1,0 +1,41 @@
+{
+  "id": "ammonite_fossil",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "c": "#e8d39a",
+    "d": "#3c3f4a",
+    "h": "#fff4d6",
+    "i": "#211c2b",
+    "m": "#8b8f99",
+    "s": "#5d6170",
+    "t": "#c9a865"
+  },
+  "parts": {
+    "icon": [
+      "..ssssss..",
+      ".smchhcms.",
+      "smchttchms",
+      "schtmctchs",
+      "sctssstchs",
+      "sctsttcchs",
+      ".smchhcms.",
+      "..ddssdd.."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 3,
+            "y": 4
+          }
+        ]
+      }
+    ]
+  }
+}

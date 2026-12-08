@@ -1,0 +1,39 @@
+{
+  "id": "smoked_fish",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "a": "#c66f2c",
+    "b": "#7a3f22",
+    "i": "#211c2b",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "z": "#b98d5e"
+  },
+  "parts": {
+    "icon": [
+      ".......z..",
+      "....aab...",
+      "..aooaab..",
+      ".ayiaabbb.",
+      ".aaaaabbb.",
+      "..bbbbb...",
+      ".z........"
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 3,
+            "y": 4
+          }
+        ]
+      }
+    ]
+  }
+}

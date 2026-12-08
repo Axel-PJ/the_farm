@@ -6,10 +6,13 @@ namespace Farm.Sim.Tests;
 public sealed class MasteryContentTests
 {
     [Fact]
-    public void ShippedMasteries_LoadInStrictMode_WithFiveTracksAndEvenMilestones()
+    public void ShippedMasteries_LoadInStrictMode_WithEightTracksAndEvenMilestones()
     {
         var db = ContentLoader.LoadDirectory(TestPaths.ContentDir, strict: true);
-        Assert.Equal(5, db.Masteries.Count);
+        Assert.Equal(8, db.Masteries.Count);
+        Assert.Equal(
+            ["exploration", "farming", "logging", "mining", "cooking", "fishing", "taming", "husbandry"],
+            MasteryIds.CanonicalOrder);
         foreach (var id in MasteryIds.CanonicalOrder)
         {
             Assert.True(db.Masteries.TryGetValue(id, out var def), $"Missing mastery '{id}'.");

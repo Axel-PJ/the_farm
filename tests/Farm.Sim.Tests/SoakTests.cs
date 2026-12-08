@@ -3,8 +3,12 @@ using System.Text.Json.Nodes;
 using Farm.Protocol;
 using Farm.Server;
 using Farm.Sim.Content;
+using Farm.Sim.Fishing;
+using Farm.Sim.Livestock;
 using Farm.Sim.Logistics;
 using Farm.Sim.Masteries;
+using Farm.Sim.Mounts;
+using Farm.Sim.Museum;
 using Farm.Sim.Stations;
 using Farm.Sim.Tools;
 using Farm.Sim.WorldGen;
@@ -562,6 +566,210 @@ public sealed class SoakTests(ITestOutputHelper output) : IDisposable
         Assert.Equal(expectedRailCount, Rails.AllRails(reloaded.World).Count());
         Assert.Single(Rails.AllCarts(reloaded.World));
         Assert.Equal(initialOre, CountCopperOre(reloaded.World, s1Id, s2Id, stopAId, stopBId, cartId));
+    }
+
+    /// <summary>
+    /// M3b closure soak (#277): 4 bots over real xENet loopback on generated Île 1 (seed 42) exercising Fishing,
+    /// Spinning Seal, Museum &amp; transient insects, Livestock (repatriation, worker feed/collect jobs, production &amp;
+    /// breeding cap), and Mounts. Asserts p99 tick &lt; 25 ms, CheckInvariants clean, heap &lt; 48 MB, and Save v8 reload.
+    /// </summary>
+    [Fact]
+    public void FourBots_Island1_M3bSystems_FishingSealMuseumLivestockMounts_FastTicks_NoLeaks()
+    {
+        const ushort m3bPort = Port + 2;
+        const int m3bTicks = 5 * TicksPerSimMinute; // 6,000 ticks (5 sim-minutes)
+        var savePath = Path.Combine(_dir, "world-m3b");
+
+        ServerHost NewM3bHost()
+        {
+            var config = new ServerConfig
+            {
+                SavePath = savePath,
+                Port = m3bPort,
+                Bind = "127.0.0.1",
+                MaxPlayers = 4,
+                Password = "soak",
+                AutosaveMinutes = 0,
+                DisconnectGraceSeconds = 0,
+            };
+            var opts = new ServerOptions
+            {
+                WorldSeed = 42,
+                StartingTreasury = 5000,
+                StartingItems =
+                [
+                    new ItemStack("fishing_rod_copper", 1),
+                    new ItemStack("bait_worm", 40),
+                    new ItemStack("sardine", 20),
+                    new ItemStack("ammonite_fossil", 2),
+                    new ItemStack("bug_net", 1),
+                    new ItemStack("transport_cage", 1),
+                    new ItemStack("wheat", 20),
+                    new ItemStack("hay", 40),
+                    new ItemStack("call_whistle", 1),
+                ],
+            };
+            return ServerHost.Listen(Db, config, opts);
+        }
+
+        static GameClient ConnectBot(int idx) =>
+            new(new EnetClientTransport("127.0.0.1", m3bPort), Db.Hash, Secret(200 + idx), $"m3b-bot{idx}", "soak");
+
+        var tickMs = new List<double>(m3bTicks);
+        var saveMs = new List<double>();
+        long baselineMem = 0;
+        int expectedLivestockCount;
+        int expectedSealSardines;
+        int expectedMuseumCount;
+
+        using (var host = NewM3bHost())
+        {
+            var w = host.World;
+            var server = host.Server;
+
+            // Rebuild Museum tech flag and place a Coop + Trough stockpile + Worker for livestock feed/collect jobs.
+            w.Tech.Add(MuseumSystem.BuiltTechFlag);
+            var coop = w.Spawn(Farm.Sim.Construction.Construction.BuildingKind, "coop", 118, 128);
+            var trough = Stockpiles.Create(w, Db, 120, 129, 2, 1)!;
+            var ts = Stockpiles.GetState(trough);
+            ts.Items.Add(Db, "hay", 80);
+            Stockpiles.SetState(trough, ts);
+            Workers.Spawn(w, Db, "treant", 121, 129);
+
+            // Seed 2 domesticated chickens in the coop + 1 wild chicken nearby for repatriation.
+            var ch1 = LivestockSystem.SpawnDomesticated(w, Db, "chicken", coop);
+            var ch2 = LivestockSystem.SpawnDomesticated(w, Db, "chicken", coop);
+            var ch1s = LivestockSystem.GetState(ch1); ch1s.Happiness = 90; ch1s.FedTicksRemaining = 500; LivestockSystem.SetState(ch1, ch1s);
+            var ch2s = LivestockSystem.GetState(ch2); ch2s.Happiness = 90; ch2s.FedTicksRemaining = 500; LivestockSystem.SetState(ch2, ch2s);
+
+            // Ensure a fishable water tile right next to spawn for bot 0 fishing soak.
+            w.SetTile(126, 126, new Tile(TerrainKinds.Water, 0));
+
+            var clients = Enumerable.Range(0, 4).Select(ConnectBot).ToArray();
+            var connectDeadline = DateTime.UtcNow.AddSeconds(15);
+            while (clients.Any(c => c.State != ClientState.Connected) && DateTime.UtcNow < connectDeadline)
+            {
+                server.Tick1();
+                foreach (var c in clients) c.Poll();
+                Thread.Sleep(1);
+            }
+            Assert.All(clients, c => Assert.Equal(ClientState.Connected, c.State));
+
+            for (var i = 0; i < 20; i++) { server.Tick1(); foreach (var c in clients) c.Poll(); }
+
+            var players = clients.Select(c => w.Entities.Single(e => e.Id.Value == c.PlayerEntityId)).ToArray();
+            // Grant taming lv 6 to bot 2 so it can buy & ride mounts during soak.
+            PlayerMasteries.AddXp(Db, players[2], MasteryIds.Taming, 1200);
+            var wildChicken = LivestockSystem.SpawnWild(w, Db, "chicken", players[1].X + 1, players[1].Y);
+
+            // Kick off M3b interactions: Seal, Museum, Mount, Taming.
+            clients[0].Send(new FeedSealIntent { Count = 10 });
+            clients[0].Send(new DonateMuseumIntent { ItemId = "ammonite_fossil" });
+            clients[1].Send(new TameLivestockIntent { AnimalId = wildChicken.Id.Value });
+            clients[2].Send(new BuyMountIntent { MountId = "mountain_goat" });
+
+            for (var i = 0; i < 20; i++) { server.Tick1(); foreach (var c in clients) c.Poll(); }
+            clients[1].Send(new ReleaseCagedLivestockIntent { CagedItem = "caged_chicken", PenId = coop.Id.Value });
+            clients[2].Send(new MountIntent { MountId = "mountain_goat" });
+            for (var i = 0; i < 20; i++) { server.Tick1(); foreach (var c in clients) c.Poll(); }
+
+            // Move bot 0 next to fishable tile (126, 126).
+            players[0].X = 126; players[0].Y = 127;
+
+            GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
+            baselineMem = GC.GetTotalMemory(true);
+
+            var sw = new Stopwatch();
+            var fishCaught = 0;
+            bool[]? pendingReel = null;
+            long reelAtTick = 0;
+
+            for (var t = 1; t <= m3bTicks; t++)
+            {
+                // Bot 0: continuous deterministic fishing loop
+                if (clients[0].FishingState is { Active: true } fs)
+                {
+                    if (pendingReel is null)
+                    {
+                        pendingReel = FishingGauge.GenerateOptimalInputs(fs.GaugeSeed, fs.Difficulty, fs.CaptureWindowBonus);
+                        reelAtTick = fs.BiteTick + pendingReel.Length + 2;
+                    }
+                    else if (w.Clock.TickCount >= reelAtTick)
+                    {
+                        clients[0].Send(new ReelFishIntent { Inputs = [.. pendingReel] });
+                        pendingReel = null;
+                        fishCaught++;
+                    }
+                }
+                else if (t % 40 == 0)
+                {
+                    pendingReel = null;
+                    clients[0].Send(new CastLineIntent { WaterX = 126, WaterY = 126, RodId = "fishing_rod_copper", BaitId = "bait_worm" });
+                }
+
+                // Bot 2 & 3: mounted / on-foot movement
+                clients[2].SendMove((t / 120) % 2 == 0 ? 1 : -1, 0);
+                clients[3].SendMove(0, (t / 120) % 2 == 0 ? 1 : -1);
+
+                sw.Restart();
+                server.Tick1();
+                sw.Stop();
+                tickMs.Add(sw.Elapsed.TotalMilliseconds);
+
+                foreach (var c in clients) c.Poll();
+
+                if (t % 2000 == 0)
+                {
+                    sw.Restart();
+                    host.TrySave();
+                    sw.Stop();
+                    saveMs.Add(sw.Elapsed.TotalMilliseconds);
+                }
+            }
+
+            Assert.True(fishCaught > 0, "Expected bot 0 to complete fishing catches during M3b soak.");
+            Assert.True(w.Seal.SardinesGiven >= 10, "Expected Spinning Seal sardines >= 10.");
+            Assert.Contains(5, w.Seal.ClaimedMilestones);
+            Assert.Contains(10, w.Seal.ClaimedMilestones);
+            Assert.Contains("ammonite_fossil", w.Museum.DonatedIds);
+            Assert.Contains("chicken", w.UnlockedLivestock);
+            Assert.Equal("mountain_goat", MountRules.GetMounted(players[2]));
+            Assert.True(LivestockSystem.CountInPen(w, coop.Id.Value) <= LivestockSystem.GetPenCapacity(w, Db, coop),
+                "Livestock count in coop must never exceed pen capacity.");
+            Assert.Empty(host.Logistics.CheckInvariants(w));
+
+            expectedLivestockCount = LivestockSystem.All(w).Count();
+            expectedSealSardines = w.Seal.SardinesGiven;
+            expectedMuseumCount = w.Museum.DonatedIds.Count;
+
+            Assert.Equal(4, server.ConnectedPlayers);
+            Assert.Equal(0, server.MalformedPackets);
+            Assert.Equal(0, server.RejectedHandshakes);
+            Assert.All(clients, c => Assert.Equal(0, c.MalformedPackets));
+
+            GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
+            var endMem = GC.GetTotalMemory(true);
+            Assert.True(endMem - baselineMem < 48L * 1024 * 1024, $"managed heap grew {(endMem - baselineMem) / 1024 / 1024} MB");
+
+            tickMs.Sort();
+            var p50 = tickMs[tickMs.Count / 2];
+            var p99 = tickMs[(int)(tickMs.Count * 0.99)];
+            var max = tickMs[^1];
+            output.WriteLine($"M3b Île 1 soak ({tickMs.Count} ticks): p50 {p50:F3} ms, p99 {p99:F3} ms, max {max:F2} ms; saves {saveMs.Count} (max {saveMs.Max():F1} ms); fish={fishCaught}, livestock={expectedLivestockCount}");
+            Assert.True(p99 < 25, $"M3b soak p99 tick time {p99:F2} ms >= 25 ms");
+
+            host.TrySave();
+            foreach (var c in clients) c.Dispose();
+            for (var i = 0; i < 5; i++) server.Tick1();
+        }
+
+        // ---- Restart from v8 save: verify M3b persisted state & zero saved transient insects
+        using var reloaded = NewM3bHost();
+        Assert.Equal(expectedSealSardines, reloaded.World.Seal.SardinesGiven);
+        Assert.Equal(expectedMuseumCount, reloaded.World.Museum.DonatedIds.Count);
+        Assert.Contains("chicken", reloaded.World.UnlockedLivestock);
+        Assert.Equal(expectedLivestockCount, LivestockSystem.All(reloaded.World).Count());
+        Assert.Empty(reloaded.World.TransientInsects);
     }
 
     private Dictionary<int, (int X, int Y, int Seeds)>? _restartExpect;

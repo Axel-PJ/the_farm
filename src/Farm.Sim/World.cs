@@ -70,6 +70,16 @@ public sealed class World
     public Economy.ContractLog Contracts { get; } = new();
     /// <summary>Partial progress on favors (completions live in <see cref="Contracts"/>).</summary>
     public Economy.FavorLog Favors { get; } = new();
+    /// <summary>Shared Spinning Seal sardine counter and claimed milestones (M3b, ADR-009).</summary>
+    public Fishing.SealState Seal { get; } = new();
+    /// <summary>Shared Museum donated item IDs and claimed rewards (M3b, ADR-009).</summary>
+    public Museum.MuseumState Museum { get; } = new();
+    /// <summary>Livestock species unlocked for purchase via non-violent repatriation (M3b, ADR-009).</summary>
+    public SortedSet<string> UnlockedLivestock { get; } = new(StringComparer.Ordinal);
+    /// <summary>Transient insect spawns in memory only; NEVER persisted in saves (M3b, ADR-009).</summary>
+    public List<Museum.TransientInsect> TransientInsects { get; } = [];
+    private ulong _nextTransientInsectId = 1;
+    public ulong NextTransientInsectId() => _nextTransientInsectId++;
     public List<LedgerEntry> Ledger { get; } = [];
     /// <summary>Index of the first Ledger entry not yet reported in a Morning Town Ledger (advanced while players are online and on report).</summary>
     public int LedgerCursor { get; set; }

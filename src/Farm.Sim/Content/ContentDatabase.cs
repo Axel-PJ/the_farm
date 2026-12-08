@@ -44,6 +44,14 @@ public sealed class ContentDatabase
     public IReadOnlyDictionary<string, MasteryDef> Masteries { get; init; } = new Dictionary<string, MasteryDef>();
     /// <summary>Placeable farm objects (<c>farm_objects.json</c>), keyed by id. Empty when the file is absent.</summary>
     public IReadOnlyDictionary<string, FarmObjectDef> FarmObjects { get; init; } = new Dictionary<string, FarmObjectDef>();
+    /// <summary>Fishable species (<c>fish.json</c>, M3b), keyed by id.</summary>
+    public IReadOnlyDictionary<string, FishDef> Fish { get; init; } = new Dictionary<string, FishDef>();
+    /// <summary>Museum wings and transient insect spawns (<c>museum.json</c>, M3b).</summary>
+    public MuseumDef Museum { get; init; } = new();
+    /// <summary>Farm livestock species (<c>livestock.json</c>, M3b), keyed by id.</summary>
+    public IReadOnlyDictionary<string, LivestockSpeciesDef> Livestock { get; init; } = new Dictionary<string, LivestockSpeciesDef>();
+    /// <summary>Rideable mounts (<c>mounts.json</c>, M3b), keyed by id.</summary>
+    public IReadOnlyDictionary<string, MountDef> Mounts { get; init; } = new Dictionary<string, MountDef>();
     public required MerchantDef Merchant { get; init; }
     public required ConfigDef Config { get; init; }
     /// <summary>Lowercase hex SHA-256 over canonicalised content files.</summary>

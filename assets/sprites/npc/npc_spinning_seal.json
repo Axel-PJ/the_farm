@@ -1,0 +1,148 @@
+{
+  "id": "npc_spinning_seal",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "c": "#e8d39a",
+    "d": "#3c3f4a",
+    "f": "#bcbfc4",
+    "h": "#fff4d6",
+    "i": "#211c2b",
+    "k": "#5e4032",
+    "m": "#8b8f99",
+    "s": "#5d6170",
+    "u": "#3b2a26",
+    "w": "#8a6142",
+    "y": "#ffe08a",
+    "z": "#b98d5e"
+  },
+  "parts": {
+    "barrel": [
+      ".zwwk.",
+      "dddddd",
+      "zwwwwk",
+      ".kuku."
+    ],
+    "seal_front": [
+      "..fmms..",
+      ".ffmmms.",
+      "fihmfihm",
+      "ffmiimff",
+      "mfchhcfm",
+      "smmmmmms",
+      ".ssssss."
+    ],
+    "seal_left": [
+      "..fmms..",
+      ".ffmmms.",
+      "fihmmmss",
+      "immmmssf",
+      ".mmmsffm",
+      "..sssss."
+    ],
+    "seal_back": [
+      "..smms..",
+      ".sssssd.",
+      "ssssssss",
+      "ssddssds",
+      "fssssdsf",
+      ".ffssff."
+    ],
+    "seal_right": [
+      "..smmf..",
+      ".smmmff.",
+      "ssmmmhif",
+      "fssmmmmi",
+      "mffsmmm.",
+      ".sssss.."
+    ],
+    "spark": [
+      "y"
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 150,
+        "layers": [
+          {
+            "part": "barrel",
+            "x": 5,
+            "y": 11
+          },
+          {
+            "part": "seal_front",
+            "x": 4,
+            "y": 4
+          },
+          {
+            "part": "spark",
+            "x": 2,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "ms": 150,
+        "layers": [
+          {
+            "part": "barrel",
+            "x": 5,
+            "y": 11
+          },
+          {
+            "part": "seal_left",
+            "x": 4,
+            "y": 4
+          },
+          {
+            "part": "spark",
+            "x": 13,
+            "y": 4
+          }
+        ]
+      },
+      {
+        "ms": 150,
+        "layers": [
+          {
+            "part": "barrel",
+            "x": 5,
+            "y": 11
+          },
+          {
+            "part": "seal_back",
+            "x": 4,
+            "y": 4
+          },
+          {
+            "part": "spark",
+            "x": 2,
+            "y": 6
+          }
+        ]
+      },
+      {
+        "ms": 150,
+        "layers": [
+          {
+            "part": "barrel",
+            "x": 5,
+            "y": 11
+          },
+          {
+            "part": "seal_right",
+            "x": 4,
+            "y": 4
+          },
+          {
+            "part": "spark",
+            "x": 13,
+            "y": 2
+          }
+        ]
+      }
+    ]
+  }
+}

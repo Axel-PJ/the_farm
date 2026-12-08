@@ -11,9 +11,59 @@ namespace Farm.Sim.WorldGen;
 /// </summary>
 public static class IslandPopulator
 {
-    /// <summary>Spawns the Île 1 nodes into <paramref name="world"/> and returns how many were created.</summary>
-    public static int Populate(World world, ContentDatabase db, ulong seed) =>
-        PopulateForest(world, db, seed) + PopulateQuarry(world, db, seed) + PopulateMine(world, db, seed);
+    /// <summary>Spawns the Île 1 nodes and wild livestock into <paramref name="world"/> and returns how many were created.</summary>
+    public static int Populate(World world, ContentDatabase db, ulong seed)
+    {
+        var nodes = PopulateForest(world, db, seed) + PopulateQuarry(world, db, seed) + PopulateMine(world, db, seed);
+        PopulateWildLivestock(world, db, seed);
+        return nodes;
+    }
+
+    /// <summary>Spawns initial wild chickens &amp; rabbits in Forest and wild goats in Mountains (M3b, ADR-009).</summary>
+    public static int PopulateWildLivestock(World world, ContentDatabase db, ulong seed)
+    {
+        var spawned = 0;
+        if (db.Livestock.ContainsKey("chicken"))
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                var x = 24 + R(seed, 90, (ulong)i, 0, 40);
+                var y = 60 + R(seed, 91, (ulong)i, 0, 80);
+                if (IsKind(world, x, y, TerrainKinds.Grass))
+                {
+                    Farm.Sim.Livestock.LivestockSystem.SpawnWild(world, db, "chicken", x, y);
+                    spawned++;
+                }
+            }
+        }
+        if (db.Livestock.ContainsKey("rabbit"))
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                var x = 24 + R(seed, 92, (ulong)i, 0, 40);
+                var y = 80 + R(seed, 93, (ulong)i, 0, 80);
+                if (IsKind(world, x, y, TerrainKinds.Grass))
+                {
+                    Farm.Sim.Livestock.LivestockSystem.SpawnWild(world, db, "rabbit", x, y);
+                    spawned++;
+                }
+            }
+        }
+        if (db.Livestock.ContainsKey("goat"))
+        {
+            for (var i = 0; i < 2; i++)
+            {
+                var x = 110 + R(seed, 94, (ulong)i, 0, 90);
+                var y = 62 + R(seed, 95, (ulong)i, 0, 8);
+                if (IsSurfaceRock(world, x, y))
+                {
+                    Farm.Sim.Livestock.LivestockSystem.SpawnWild(world, db, "goat", x, y);
+                    spawned++;
+                }
+            }
+        }
+        return spawned;
+    }
 
     /// <summary>Forest: one draw per 8-tile grid cell; a hit places a tree a little off the cell, on grass only.</summary>
     private static int PopulateForest(World world, ContentDatabase db, ulong seed)

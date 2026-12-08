@@ -2,7 +2,7 @@ namespace Farm.Sim.Content;
 
 internal static partial class ContentValidator
 {
-    private static readonly HashSet<string> FarmObjectKinds = ["sprinkler", "decor", "hive", "bridge", "tapper", "drill", "rail", "rail_stop", "minecart"];
+    private static readonly HashSet<string> FarmObjectKinds = ["sprinkler", "decor", "hive", "bridge", "tapper", "drill", "rail", "rail_stop", "minecart", "fish_pond", "auto_collector"];
     private static readonly HashSet<string> SprinklerPatterns = ["cross4", "ring8"];
 
     private static void ValidateFarmObjects(ContentDatabase db, List<ContentIssue> e)
@@ -23,7 +23,7 @@ internal static partial class ContentValidator
                 e.Add(new(f, $"{p}.materials", "needs at least one material."));
             Stacks(db, f, $"{p}.materials", def.Materials, e);
 
-            if (def.Kind is "hive" or "tapper")
+            if (def.Kind is "hive" or "tapper" or "fish_pond")
             {
                 if (def.Outputs.Count == 0)
                     e.Add(new(f, $"{p}.outputs", $"{def.Kind} requires at least one output."));
@@ -32,7 +32,7 @@ internal static partial class ContentValidator
             }
             else if (def.Outputs.Count > 0)
             {
-                e.Add(new(f, $"{p}.outputs", "outputs are only allowed for hive or tapper objects."));
+                e.Add(new(f, $"{p}.outputs", "outputs are only allowed for hive, tapper, or fish_pond objects."));
             }
 
             if (def.Kind == "drill")

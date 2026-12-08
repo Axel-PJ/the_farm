@@ -1,0 +1,40 @@
+{
+  "id": "fern_fossil",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "d": "#3c3f4a",
+    "i": "#211c2b",
+    "l": "#6a9a45",
+    "m": "#8b8f99",
+    "s": "#5d6170",
+    "v": "#a7c763"
+  },
+  "parts": {
+    "icon": [
+      "..ssssss..",
+      ".smvmmvms.",
+      "smvvmmvvms",
+      "smmvllvmms",
+      "smvvllvvms",
+      "smmvllmmsd",
+      ".smmllmsd.",
+      "..dddddd.."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 3,
+            "y": 4
+          }
+        ]
+      }
+    ]
+  }
+}

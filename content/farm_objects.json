@@ -24,5 +24,10 @@
   { "id": "rail_stop", "name": "Rail Stop", "kind": "rail_stop",
     "materials": [{ "item": "plank", "n": 4 }] },
   { "id": "minecart", "name": "Minecart", "kind": "minecart",
-    "materials": [{ "item": "plank", "n": 4 }, { "item": "iron_bar", "n": 2 }] }
+    "materials": [{ "item": "plank", "n": 4 }, { "item": "iron_bar", "n": 2 }] },
+  { "id": "fish_pond", "name": "Fish Pond", "kind": "fish_pond",
+    "materials": [{ "item": "plank", "n": 6 }, { "item": "stone", "n": 10 }],
+    "outputs": [{ "item": "sardine", "n": 1 }, { "item": "pond_trout", "n": 1 }] },
+  { "id": "auto_collector", "name": "Auto-Collector", "kind": "auto_collector",
+    "materials": [{ "item": "plank", "n": 6 }, { "item": "iron_bar", "n": 3 }] }
 ]

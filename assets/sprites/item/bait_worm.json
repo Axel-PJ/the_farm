@@ -1,0 +1,37 @@
+{
+  "id": "bait_worm",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "P": "#f3a0b0",
+    "i": "#211c2b",
+    "p": "#d1586a",
+    "r": "#8e3245"
+  },
+  "parts": {
+    "icon": [
+      "...ppp...",
+      ".pPPppp..",
+      "pPprrrpp.",
+      "ppr..rpp.",
+      ".r...ppp.",
+      "....pPPp.",
+      "...pppr.."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 3,
+            "y": 4
+          }
+        ]
+      }
+    ]
+  }
+}

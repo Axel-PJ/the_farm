@@ -1,0 +1,119 @@
+{
+  "id": "npc_fisher",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "B": "#6a9bb5",
+    "T": "#3a6f8f",
+    "W": "#1f3f57",
+    "a": "#c66f2c",
+    "b": "#7a3f22",
+    "f": "#bcbfc4",
+    "h": "#fff4d6",
+    "i": "#211c2b",
+    "k": "#5e4032",
+    "m": "#8b8f99",
+    "o": "#f2a83b",
+    "u": "#3b2a26",
+    "w": "#8a6142",
+    "y": "#ffe08a"
+  },
+  "parts": {
+    "hat": [
+      "..yoo..",
+      ".yoooo.",
+      "yoooooa",
+      "aaaaaa."
+    ],
+    "head": [
+      "byoooa",
+      "boiooa",
+      "ffmmff",
+      ".ffff."
+    ],
+    "coat": [
+      ".BBBB.",
+      "BBTTBB",
+      "TTTTTT",
+      "TTWWTT",
+      ".WWWW."
+    ],
+    "boots": [
+      "kk..kk",
+      "uu..uu"
+    ],
+    "rod": [
+      "..w",
+      ".wh",
+      "w.h",
+      "w.h",
+      "k.B",
+      "k.."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 550,
+        "layers": [
+          {
+            "part": "boots",
+            "x": 4,
+            "y": 13
+          },
+          {
+            "part": "coat",
+            "x": 4,
+            "y": 9
+          },
+          {
+            "part": "head",
+            "x": 4,
+            "y": 5
+          },
+          {
+            "part": "hat",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "part": "rod",
+            "x": 11,
+            "y": 6
+          }
+        ]
+      },
+      {
+        "ms": 550,
+        "layers": [
+          {
+            "part": "boots",
+            "x": 4,
+            "y": 13
+          },
+          {
+            "part": "coat",
+            "x": 4,
+            "y": 10
+          },
+          {
+            "part": "head",
+            "x": 4,
+            "y": 6
+          },
+          {
+            "part": "hat",
+            "x": 3,
+            "y": 3
+          },
+          {
+            "part": "rod",
+            "x": 11,
+            "y": 7
+          }
+        ]
+      }
+    ]
+  }
+}

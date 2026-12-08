@@ -4,8 +4,8 @@ namespace Farm.Protocol;
 
 public static class ProtocolInfo
 {
-    /// <summary>Bumped on any incompatible wire change. v2: Step 5 message set (union envelope, replication). v3: Step 6 client (entity/structure replication, station/transfer/placement intents, world clock). v4: Step 8 sleep intent, time status, Morning Town Ledger. v5: Step 9 economy (buy/contract/ledger intents, EconomySync). v6: finished buildings in StructureSync, NPC favors in EconomySync, DeliverFavorIntent. v7: cave lights (PlaceLightIntent, TendLightIntent, LightSnapshot in StructureSync). v8: transport routes (RouteSnapshot, route intents, WorkerSnapshot.PinnedRoute). v9: overnight errands (SendErrandIntent, WorkerSnapshot.CanErrand). v10: player masteries XP and culinary quality stacks in InventorySync. v11: farm objects (PlaceFarmObjectIntent, RemoveFarmObjectIntent, FarmObjectSnapshot in StructureSync). v12: island shortcuts (OpenShortcutIntent, ShortcutSnapshot in StructureSync). v13: mining mastery (bombs, rails, stops, minecarts, riding).</summary>
-    public const int Version = 13;
+    /// <summary>Bumped on any incompatible wire change. v14: M3b (fishing, seal, museum, insects, livestock, mounts).</summary>
+    public const int Version = 14;
 
     /// <summary>Channel semantics (ADR-002): reliable ordered for handshake/commands/deltas, unreliable for entity snapshots.</summary>
     public const bool ReliableDefault = true;
@@ -35,6 +35,8 @@ public static class Wire
 [Union(13, typeof(TimeStatus))]
 [Union(14, typeof(MorningLedgerMsg))]
 [Union(15, typeof(EconomySync))]
+[Union(16, typeof(FishingStateMsg))]
+[Union(17, typeof(M3bSync))]
 [MessagePackObject]
 public abstract class NetMessage
 {
@@ -147,6 +149,22 @@ public sealed class Reject : NetMessage
 [Union(82, typeof(BoardCartIntent))]
 [Union(83, typeof(DismountCartIntent))]
 [Union(84, typeof(CallCartIntent))]
+[Union(90, typeof(CastLineIntent))]
+[Union(91, typeof(ReelFishIntent))]
+[Union(92, typeof(CancelFishingIntent))]
+[Union(93, typeof(FeedSealIntent))]
+[Union(94, typeof(DonateMuseumIntent))]
+[Union(95, typeof(CatchInsectIntent))]
+[Union(96, typeof(TameLivestockIntent))]
+[Union(97, typeof(ReleaseCagedLivestockIntent))]
+[Union(98, typeof(CompleteLeashIntent))]
+[Union(99, typeof(BuyLivestockIntent))]
+[Union(100, typeof(PetLivestockIntent))]
+[Union(101, typeof(FeedLivestockIntent))]
+[Union(102, typeof(CollectLivestockIntent))]
+[Union(103, typeof(BuyMountIntent))]
+[Union(104, typeof(MountIntent))]
+[Union(105, typeof(DismountIntent))]
 [MessagePackObject]
 public abstract class Intent { }
 
@@ -251,6 +269,24 @@ public abstract class Intent { }
 [MessagePackObject] public sealed class DismountCartIntent : Intent { }
 /// <summary>Calls an empty parked minecart to the given rail stop.</summary>
 [MessagePackObject] public sealed class CallCartIntent : Intent { [Key(0)] public ulong CartId { get; set; } [Key(1)] public ulong StopId { get; set; } }
+
+// M3b intents (ADR-009)
+[MessagePackObject] public sealed class CastLineIntent : Intent { [Key(0)] public int WaterX { get; set; } [Key(1)] public int WaterY { get; set; } [Key(2)] public string RodId { get; set; } = ""; [Key(3)] public string? BaitId { get; set; } }
+[MessagePackObject] public sealed class ReelFishIntent : Intent { [Key(0)] public List<bool> Inputs { get; set; } = []; }
+[MessagePackObject] public sealed class CancelFishingIntent : Intent { }
+[MessagePackObject] public sealed class FeedSealIntent : Intent { [Key(0)] public int Count { get; set; } = 1; }
+[MessagePackObject] public sealed class DonateMuseumIntent : Intent { [Key(0)] public string ItemId { get; set; } = ""; }
+[MessagePackObject] public sealed class CatchInsectIntent : Intent { [Key(0)] public ulong SpawnId { get; set; } }
+[MessagePackObject] public sealed class TameLivestockIntent : Intent { [Key(0)] public ulong AnimalId { get; set; } }
+[MessagePackObject] public sealed class ReleaseCagedLivestockIntent : Intent { [Key(0)] public string CagedItem { get; set; } = ""; [Key(1)] public ulong PenId { get; set; } }
+[MessagePackObject] public sealed class CompleteLeashIntent : Intent { [Key(0)] public ulong AnimalId { get; set; } [Key(1)] public ulong PenId { get; set; } }
+[MessagePackObject] public sealed class BuyLivestockIntent : Intent { [Key(0)] public string Species { get; set; } = ""; [Key(1)] public ulong PenId { get; set; } }
+[MessagePackObject] public sealed class PetLivestockIntent : Intent { [Key(0)] public ulong AnimalId { get; set; } }
+[MessagePackObject] public sealed class FeedLivestockIntent : Intent { [Key(0)] public ulong AnimalId { get; set; } }
+[MessagePackObject] public sealed class CollectLivestockIntent : Intent { [Key(0)] public ulong AnimalId { get; set; } }
+[MessagePackObject] public sealed class BuyMountIntent : Intent { [Key(0)] public string MountId { get; set; } = ""; }
+[MessagePackObject] public sealed class MountIntent : Intent { [Key(0)] public string MountId { get; set; } = ""; }
+[MessagePackObject] public sealed class DismountIntent : Intent { }
 
 /// <summary>
 /// Per-tick movement input (not an acked command). <see cref="DirX"/>/<see cref="DirY"/> are in -1..1; the server
@@ -365,6 +401,8 @@ public sealed class PlayerSnapshot
     [Key(4)] public uint LastMoveSeq { get; set; }
     /// <summary>Minecart entity id the player is currently riding (0 = on foot; suspends client movement prediction).</summary>
     [Key(5)] public ulong RidingCartId { get; set; }
+    /// <summary>Active mount id ("" = on foot; M3b, ADR-009).</summary>
+    [Key(6)] public string MountedId { get; set; } = "";
 }
 
 [MessagePackObject]
@@ -411,6 +449,60 @@ public sealed class EntitySnapshot : NetMessage
     /// <summary>World clock (drives day/night lighting): calendar day and tick within the day (24,000 per day).</summary>
     [Key(3)] public int Day { get; set; }
     [Key(4)] public int TickOfDay { get; set; }
+    /// <summary>Livestock entities in interest (M3b, ADR-009).</summary>
+    [Key(5)] public List<LivestockSnapshot> Livestock { get; set; } = [];
+    /// <summary>Transient insect spawns in interest (M3b, ADR-009; never persisted).</summary>
+    [Key(6)] public List<InsectSnapshot> Insects { get; set; } = [];
+}
+
+[MessagePackObject]
+public sealed class LivestockSnapshot
+{
+    [Key(0)] public ulong Id { get; set; }
+    [Key(1)] public string Species { get; set; } = "";
+    [Key(2)] public int X { get; set; }
+    [Key(3)] public int Y { get; set; }
+    [Key(4)] public bool Wild { get; set; }
+    [Key(5)] public bool Rare { get; set; }
+    [Key(6)] public ulong PenId { get; set; }
+    [Key(7)] public bool Fed { get; set; }
+    [Key(8)] public int StoredProduce { get; set; }
+    [Key(9)] public ulong LeashedToPlayerId { get; set; }
+}
+
+[MessagePackObject]
+public sealed class InsectSnapshot
+{
+    [Key(0)] public ulong SpawnId { get; set; }
+    [Key(1)] public string InsectId { get; set; } = "";
+    [Key(2)] public int X { get; set; }
+    [Key(3)] public int Y { get; set; }
+}
+
+/// <summary>Server-authoritative fishing state sent to the fishing player so the client can play the deterministic gauge locally.</summary>
+[MessagePackObject]
+public sealed class FishingStateMsg : NetMessage
+{
+    [Key(0)] public bool Active { get; set; }
+    [Key(1)] public long CastTick { get; set; }
+    [Key(2)] public long BiteTick { get; set; }
+    [Key(3)] public ulong GaugeSeed { get; set; }
+    [Key(4)] public int Difficulty { get; set; }
+    [Key(5)] public int CaptureWindowBonus { get; set; }
+    [Key(6)] public int WaterX { get; set; }
+    [Key(7)] public int WaterY { get; set; }
+}
+
+/// <summary>Shared M3b progression state (Spinning Seal, Museum, unlocked livestock species) plus the player's owned mounts.</summary>
+[MessagePackObject]
+public sealed class M3bSync : NetMessage
+{
+    [Key(0)] public int SealSardines { get; set; }
+    [Key(1)] public List<int> SealClaimed { get; set; } = [];
+    [Key(2)] public List<string> MuseumDonated { get; set; } = [];
+    [Key(3)] public List<string> MuseumClaimed { get; set; } = [];
+    [Key(4)] public List<string> UnlockedLivestock { get; set; } = [];
+    [Key(5)] public List<string> UnlockedMounts { get; set; } = [];
 }
 
 [MessagePackObject]

@@ -231,8 +231,10 @@ public sealed class RewardModifierDef : ContentObject
 public sealed class NpcDef : ContentObject
 {
     public string Id { get; set; } = "";
-    /// <summary>Landmark building id (<c>buildings.json</c>) the NPC moves into.</summary>
+    /// <summary>Landmark building id (<c>buildings.json</c>) the NPC moves into. Empty when native to a world region (e.g. Port).</summary>
     public string Landmark { get; set; } = "";
+    /// <summary>Optional native world region (e.g. <c>port</c>) when the NPC is present without a landmark ruin (M3b).</summary>
+    public string? Region { get; set; }
     /// <summary>2–3 arrival vignette lines.</summary>
     public List<string> IntroLines { get; set; } = [];
     /// <summary>Backstory line keys that favor rewards may reveal.</summary>
@@ -334,6 +336,10 @@ public sealed class BuildingDef : ContentObject
     /// <summary>NPC that settles in when a landmark is finished (fires <c>NpcSettled</c>).</summary>
     public string? Npc { get; set; }
     public List<BuildingSpawnDef> Spawns { get; set; } = [];
+    /// <summary>Optional livestock housing type (<c>coop</c> or <c>barn</c>, M3b).</summary>
+    public string? LivestockHousing { get; set; }
+    /// <summary>Base livestock capacity for this pen building (0 = not a livestock pen).</summary>
+    public int LivestockCapacity { get; set; }
 
     public bool IsLandmark => Kind == "landmark";
 }

@@ -42,6 +42,10 @@ internal static partial class ContentValidator
         ValidateErrandLoot(db, errors);
         ValidateMasteries(db, errors);
         ValidateFarmObjects(db, errors);
+        ValidateFish(db, errors);
+        ValidateMuseum(db, errors);
+        ValidateLivestock(db, errors);
+        ValidateMounts(db, errors);
         if (db.Config.DaysPerSeason < 1)
             errors.Add(new(ContentLoader.ConfigFile, "days_per_season", "Must be at least 1."));
         var cfg = db.Config;
@@ -307,11 +311,18 @@ internal static partial class ContentValidator
     {
         var f = ContentLoader.NpcsFile; var p = n.Id;
         CheckId(f, n.Id, e);
-        if (Ref(f, $"{p}.landmark", "building", n.Landmark, db.Buildings, e))
+        if (!string.IsNullOrEmpty(n.Landmark))
         {
-            var b = db.Buildings[n.Landmark];
-            if (!b.IsLandmark) e.Add(new(f, $"{p}.landmark", "must name a landmark building."));
-            else if (b.Npc != n.Id) e.Add(new(f, $"{p}.landmark", $"landmark '{n.Landmark}' does not settle '{n.Id}'."));
+            if (Ref(f, $"{p}.landmark", "building", n.Landmark, db.Buildings, e))
+            {
+                var b = db.Buildings[n.Landmark];
+                if (!b.IsLandmark) e.Add(new(f, $"{p}.landmark", "must name a landmark building."));
+                else if (b.Npc != n.Id) e.Add(new(f, $"{p}.landmark", $"landmark '{n.Landmark}' does not settle '{n.Id}'."));
+            }
+        }
+        else if (string.IsNullOrEmpty(n.Region))
+        {
+            e.Add(new(f, $"{p}.landmark", "must set either landmark or native region."));
         }
         if (n.IntroLines.Count is < 2 or > 3) e.Add(new(f, $"{p}.intro_lines", "needs 2-3 intro lines."));
         if (n.IntroLines.Any(string.IsNullOrWhiteSpace)) e.Add(new(f, $"{p}.intro_lines", "lines must be non-empty."));

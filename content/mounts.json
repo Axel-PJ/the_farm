@@ -1,0 +1,38 @@
+[
+  {
+    "id": "mountain_goat",
+    "name": "Mountain Goat",
+    "speed_multiplier": 1.7,
+    "trail_bonus": 0.15,
+    "offroad_bonus": 0.0,
+    "cave_light_radius": 0,
+    "unlock_mastery": "taming",
+    "unlock_level": 2,
+    "unlock_tech": null,
+    "buy_price": 250
+  },
+  {
+    "id": "moss_deer",
+    "name": "Moss Deer",
+    "speed_multiplier": 1.8,
+    "trail_bonus": 0.0,
+    "offroad_bonus": 0.15,
+    "cave_light_radius": 0,
+    "unlock_mastery": "taming",
+    "unlock_level": 4,
+    "unlock_tech": null,
+    "buy_price": 400
+  },
+  {
+    "id": "lantern_beetle",
+    "name": "Lantern-Beetle",
+    "speed_multiplier": 1.65,
+    "trail_bonus": 0.0,
+    "offroad_bonus": 0.05,
+    "cave_light_radius": 6,
+    "unlock_mastery": "taming",
+    "unlock_level": 6,
+    "unlock_tech": null,
+    "buy_price": 550
+  }
+]

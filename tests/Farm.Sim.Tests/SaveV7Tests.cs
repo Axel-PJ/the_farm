@@ -112,9 +112,16 @@ public sealed class SaveV7Tests : IDisposable
     }
 
     [Fact]
+    public void V7Save_IsRefused_AndLeftUntouched()
+    {
+        WriteSaveAtVersion(SaveDir, 7);
+        AssertRefusedUntouched(7);
+    }
+
+    [Fact]
     public void V6Save_IsRefused_AndStaleStagingSurvives()
     {
-        WriteV6Save(SaveDir);
+        WriteSaveAtVersion(SaveDir, 6);
         Directory.CreateDirectory(SaveDir + ".staging");
         File.WriteAllText(Path.Combine(SaveDir + ".staging", "leftover"), "x");
 
@@ -125,7 +132,7 @@ public sealed class SaveV7Tests : IDisposable
     [Fact]
     public void V6SaveOnlyInOld_IsRefused_AndNotRestored()
     {
-        WriteV6Save(SaveDir);
+        WriteSaveAtVersion(SaveDir, 6);
         Directory.Move(SaveDir, SaveDir + ".old");
 
         AssertRefusedUntouched(6);
@@ -136,7 +143,7 @@ public sealed class SaveV7Tests : IDisposable
     {
         var before = Snapshot();
         var store = new SaveStore(SaveDir);
-        var expected = $"Save at {SaveDir} uses schema v{version}, older than v7, and cannot be loaded. "
+        var expected = $"Save at {SaveDir} uses schema v{version}, older than v{SaveFormat.CurrentVersion}, and cannot be loaded. "
             + "The files were left untouched; choose another save path to start a new world.";
 
         Assert.Equal(expected, Assert.Throws<SaveException>(() => store.Load()).Message);
@@ -151,10 +158,10 @@ public sealed class SaveV7Tests : IDisposable
             .Select(p => Path.GetRelativePath(_dir, p) + (File.Exists(p) ? ":" + Convert.ToHexString(File.ReadAllBytes(p)) : "/"))
             .ToList();
 
-    private static void WriteV6Save(string path)
+    private static void WriteSaveAtVersion(string path, int version)
     {
-        new SaveStore(path, new SaveMigrator(6)).Save(new World(), "h");
-        Assert.Equal(6, ReadWorldJson(path)["schema_version"]!.GetValue<int>());
+        new SaveStore(path, new SaveMigrator(version)).Save(new World(), "h");
+        Assert.Equal(version, ReadWorldJson(path)["schema_version"]!.GetValue<int>());
     }
 
     private static JsonObject ReadWorldJson(string path)

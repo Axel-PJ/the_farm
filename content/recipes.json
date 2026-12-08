@@ -48,5 +48,19 @@
   { "id": "alloy_steel_bar", "station": "advanced_furnace", "work_type": "smelt",
     "inputs": [{ "item": "iron_bar", "n": 2 }, { "item": "coal", "n": 2 }], "outputs": [{ "item": "steel_bar", "n": 1 }], "work_units": 100 },
   { "id": "craft_mining_bomb", "station": "advanced_furnace", "work_type": "smelt",
-    "inputs": [{ "item": "copper_bar", "n": 1 }, { "item": "coal", "n": 2 }], "outputs": [{ "item": "mining_bomb", "n": 2 }], "work_units": 50, "hands_on_only": true }
+    "inputs": [{ "item": "copper_bar", "n": 1 }, { "item": "coal", "n": 2 }], "outputs": [{ "item": "mining_bomb", "n": 2 }], "work_units": 50, "hands_on_only": true },
+  { "id": "smoke_sardine", "station": "smoker", "work_type": "cook",
+    "inputs": [{ "item": "sardine", "n": 1 }], "outputs": [{ "item": "smoked_fish", "n": 1 }], "work_units": 50 },
+  { "id": "smoke_pond_trout", "station": "smoker", "work_type": "cook",
+    "inputs": [{ "item": "pond_trout", "n": 1 }], "outputs": [{ "item": "smoked_fish", "n": 1 }], "work_units": 50 },
+  { "id": "smoke_river_carp", "station": "smoker", "work_type": "cook",
+    "inputs": [{ "item": "river_carp", "n": 1 }], "outputs": [{ "item": "smoked_fish", "n": 1 }], "work_units": 50 },
+  { "id": "smoke_waterfall_salmon", "station": "smoker", "work_type": "cook",
+    "inputs": [{ "item": "waterfall_salmon", "n": 1 }], "outputs": [{ "item": "smoked_fish", "n": 1 }], "work_units": 60 },
+  { "id": "smoke_port_mackerel", "station": "smoker", "work_type": "cook",
+    "inputs": [{ "item": "port_mackerel", "n": 1 }], "outputs": [{ "item": "smoked_fish", "n": 1 }], "work_units": 55 },
+  { "id": "press_cheese", "station": "cheese_press", "work_type": "cook",
+    "inputs": [{ "item": "milk", "n": 2 }], "outputs": [{ "item": "cheese", "n": 1 }], "work_units": 70 },
+  { "id": "spin_yarn", "station": "spinning_wheel", "work_type": "weave",
+    "inputs": [{ "item": "wool", "n": 2 }], "outputs": [{ "item": "yarn", "n": 1 }], "work_units": 60 }
 ]

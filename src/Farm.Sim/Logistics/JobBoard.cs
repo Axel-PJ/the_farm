@@ -90,6 +90,7 @@ internal static partial class JobBoard
         foreach (var o in CropOffers(snap, w, wx, wy)) yield return o;
         foreach (var o in RefuelOffers(snap, w, carry)) yield return o;
         foreach (var o in LightOffers(snap, w)) yield return o;
+        foreach (var o in LivestockOffers(snap, w)) yield return o;
     }
 
     private static IEnumerable<Offer> StationOffers(Snapshot snap, WorkerInfo w, StationInfo s, int carry)

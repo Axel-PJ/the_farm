@@ -100,6 +100,12 @@ public sealed partial class SaveStore(string path, SaveMigrator? migrator = null
             {
                 Favors = world.Favors.Open.ToDictionary(kv => kv.Key, kv => new FavorDto(new(kv.Value.Delivered), [.. kv.Value.Contributors])),
             },
+            M3b = new M3bDto
+            {
+                Seal = new SealDto(world.Seal.SardinesGiven, world.Seal.ClaimedMilestones.ToList()),
+                Museum = new MuseumDto(world.Museum.DonatedIds.ToList(), world.Museum.ClaimedRewards.ToList()),
+                UnlockedLivestock = world.UnlockedLivestock.ToList(),
+            },
         };
         WriteFile(System.IO.Path.Combine(staging, SaveFormat.WorldFile), Gzip(JsonSerializer.SerializeToUtf8Bytes(meta, Json)));
         Check($"staged:{SaveFormat.WorldFile}");
@@ -221,6 +227,14 @@ public sealed partial class SaveStore(string path, SaveMigrator? migrator = null
             foreach (var (item, n) in f.Delivered) progress.Delivered[item] = n;
             progress.Contributors.UnionWith(f.Contributors);
         }
+        if (meta.M3b is { } m3b)
+        {
+            world.Seal.SardinesGiven = Math.Max(0, m3b.Seal.SardinesGiven);
+            foreach (var m in m3b.Seal.ClaimedMilestones) world.Seal.ClaimedMilestones.Add(m);
+            foreach (var d in m3b.Museum.DonatedIds) world.Museum.DonatedIds.Add(d);
+            foreach (var r in m3b.Museum.ClaimedRewards) world.Museum.ClaimedRewards.Add(r);
+            foreach (var sp in m3b.UnlockedLivestock) world.UnlockedLivestock.Add(sp);
+        }
         world.Ledger.AddRange(meta.Ledger);
         world.LedgerCursor = Math.Clamp(meta.LedgerCursor, 0, world.Ledger.Count);
 
@@ -326,6 +340,8 @@ public sealed partial class SaveStore(string path, SaveMigrator? migrator = null
         public List<string> Chunks { get; set; } = [];
         /// <summary>M2 extension slot (schema v4): later M2 steps persist their world-level state here.</summary>
         public M2Dto M2 { get; set; } = new();
+        /// <summary>M3b extension slot (schema v8): seal, museum (donated ids + claimed rewards only), unlocked livestock species.</summary>
+        public M3bDto M3b { get; set; } = new();
     }
 
     private sealed class M2Dto
@@ -333,6 +349,16 @@ public sealed partial class SaveStore(string path, SaveMigrator? migrator = null
         /// <summary>Partial progress per favor id (schema v5).</summary>
         public Dictionary<string, FavorDto> Favors { get; set; } = [];
     }
+
+    private sealed class M3bDto
+    {
+        public SealDto Seal { get; set; } = new(0, []);
+        public MuseumDto Museum { get; set; } = new([], []);
+        public List<string> UnlockedLivestock { get; set; } = [];
+    }
+
+    private sealed record SealDto(int SardinesGiven, List<int> ClaimedMilestones);
+    private sealed record MuseumDto(List<string> DonatedIds, List<string> ClaimedRewards);
 
     private sealed record FavorDto(Dictionary<string, int> Delivered, List<string> Contributors);
 

@@ -1,0 +1,127 @@
+{
+  "id": "mountain_goat",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "a": "#c66f2c",
+    "b": "#7a3f22",
+    "d": "#3c3f4a",
+    "f": "#bcbfc4",
+    "h": "#fff4d6",
+    "i": "#211c2b",
+    "m": "#8b8f99",
+    "o": "#f2a83b",
+    "s": "#5d6170"
+  },
+  "parts": {
+    "horns": [
+      "d......d",
+      ".s....s.",
+      "..m..m.."
+    ],
+    "body": [
+      "..ffffff...",
+      ".hfiffmff..",
+      ".ffffffmm..",
+      "..mfaoaamm.",
+      "..mmaobamm.",
+      "..mmmmmmmm.",
+      "..ss....ss."
+    ],
+    "legs_a": [
+      "m..m..m..m",
+      "d..d..d..d"
+    ],
+    "legs_b": [
+      ".m.m...m..",
+      ".d.d...d.."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 520,
+        "layers": [
+          {
+            "part": "legs_a",
+            "x": 3,
+            "y": 12
+          },
+          {
+            "part": "body",
+            "x": 2,
+            "y": 5
+          },
+          {
+            "part": "horns",
+            "x": 3,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "ms": 520,
+        "layers": [
+          {
+            "part": "legs_a",
+            "x": 3,
+            "y": 12
+          },
+          {
+            "part": "body",
+            "x": 2,
+            "y": 6
+          },
+          {
+            "part": "horns",
+            "x": 3,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "walk": [
+      {
+        "ms": 160,
+        "layers": [
+          {
+            "part": "legs_a",
+            "x": 3,
+            "y": 12
+          },
+          {
+            "part": "body",
+            "x": 2,
+            "y": 5
+          },
+          {
+            "part": "horns",
+            "x": 3,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "ms": 160,
+        "layers": [
+          {
+            "part": "legs_b",
+            "x": 3,
+            "y": 12
+          },
+          {
+            "part": "body",
+            "x": 2,
+            "y": 6
+          },
+          {
+            "part": "horns",
+            "x": 3,
+            "y": 3
+          }
+        ]
+      }
+    ]
+  }
+}

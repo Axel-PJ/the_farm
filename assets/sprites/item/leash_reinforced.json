@@ -1,0 +1,43 @@
+{
+  "id": "leash_reinforced",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "a": "#c66f2c",
+    "d": "#3c3f4a",
+    "f": "#bcbfc4",
+    "h": "#fff4d6",
+    "i": "#211c2b",
+    "m": "#8b8f99",
+    "o": "#f2a83b",
+    "s": "#5d6170"
+  },
+  "parts": {
+    "icon": [
+      "..fmmmm...",
+      ".fmoaomd..",
+      "fm....oad.",
+      "fm.hh..oa.",
+      "fm.ss..oa.",
+      ".fmd..oad.",
+      "..dddddd..",
+      "....fmf...",
+      "....sds..."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 3,
+            "y": 3
+          }
+        ]
+      }
+    ]
+  }
+}

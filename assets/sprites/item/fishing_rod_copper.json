@@ -1,0 +1,42 @@
+{
+  "id": "fishing_rod_copper",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "a": "#c66f2c",
+    "b": "#7a3f22",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "i": "#211c2b",
+    "o": "#f2a83b",
+    "p": "#d1586a"
+  },
+  "parts": {
+    "icon": [
+      "........ao.",
+      ".......aob.",
+      "......ao.c.",
+      ".....ao..c.",
+      "....ao...c.",
+      "...ab....p.",
+      "..aoo....h.",
+      ".aoa.......",
+      "bb........."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 2,
+            "y": 3
+          }
+        ]
+      }
+    ]
+  }
+}

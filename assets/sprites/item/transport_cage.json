@@ -1,0 +1,41 @@
+{
+  "id": "transport_cage",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "f": "#bcbfc4",
+    "i": "#211c2b",
+    "k": "#5e4032",
+    "m": "#8b8f99",
+    "s": "#5d6170",
+    "w": "#8a6142",
+    "z": "#b98d5e"
+  },
+  "parts": {
+    "icon": [
+      "...fmmf...",
+      "..zzzzzz..",
+      ".zwfmmfwk.",
+      ".zwk..kwk.",
+      ".zwksskwk.",
+      ".zwk..kwk.",
+      ".zwwwwwwk.",
+      "..kkkkkk.."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 3,
+            "y": 4
+          }
+        ]
+      }
+    ]
+  }
+}

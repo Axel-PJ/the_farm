@@ -163,7 +163,13 @@ public sealed class GameSession : IDisposable
         if (Predictor is not null)
         {
             SyncPredictorSuspension(Client.IsRidingCart, Client.X, Client.Y);
-            Predictor.SetSpeedMultiplier(PlayerMasteries.ComputeBonuses(_db, Client.MasteryXp).WalkSpeedMultiplier);
+            var ptx = Predictor.X / WorldConstants.SubTile;
+            var pty = Predictor.Y / WorldConstants.SubTile;
+            ushort tileKind = TerrainKinds.Grass;
+            if (Client.Chunks.TryGetValue(ChunkCoord.FromTile(ptx, pty), out var curChunk))
+                tileKind = curChunk.Cells[pty % WorldConstants.ChunkSize * WorldConstants.ChunkSize + ptx % WorldConstants.ChunkSize].Kind;
+            var walkBonus = PlayerMasteries.ComputeBonuses(_db, Client.MasteryXp).WalkSpeedBonus;
+            Predictor.SetSpeedMultiplier(Farm.Sim.Mounts.MountRules.EffectiveSpeedMultiplier(_db, walkBonus, Client.MountedId, tileKind));
             var step = 1.0 / Client.TickRateHz;
             _moveAccum = Math.Min(_moveAccum + dt, step * 5);
             while (_moveAccum >= step)

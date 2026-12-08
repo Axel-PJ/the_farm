@@ -1,0 +1,40 @@
+{
+  "id": "hay",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "a": "#c66f2c",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "i": "#211c2b",
+    "k": "#5e4032",
+    "t": "#c9a865",
+    "w": "#8a6142"
+  },
+  "parts": {
+    "icon": [
+      "..hhccct..",
+      ".hccctctc.",
+      "ccwccccwct",
+      "ccktttcktt",
+      "ttwttttwtt",
+      "ttkaaaakta",
+      ".ttttttta."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 3,
+            "y": 4
+          }
+        ]
+      }
+    ]
+  }
+}

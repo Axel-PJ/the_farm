@@ -45,7 +45,7 @@ public partial class EntityLayer : Node2D
 
     // What the last redraw request saw.
     private bool _ready, _glowing;
-    private object? _stockpiles, _stations, _workers, _players;
+    private object? _stockpiles, _stations, _workers, _players, _livestock, _insects;
     private List<WorkerLook> _workerLooks = [];
     private List<(int Slot, string Name)> _playerLooks = [];
     private List<Vector2> _positions = [], _sampled = [];
@@ -94,6 +94,8 @@ public partial class EntityLayer : Node2D
             changed |= !looks.SequenceEqual(_playerLooks);
             _playerLooks = looks;
         }
+        changed |= !ReferenceEquals(_livestock, c.Livestock) || !ReferenceEquals(_insects, c.Insects);
+        (_livestock, _insects) = (c.Livestock, c.Insects);
 
         var tick = s.Clock?.Tick ?? 0;
         _sampled.Clear();
@@ -198,6 +200,21 @@ public partial class EntityLayer : Node2D
             }
             if (_bursts.TryGetValue(w.Id, out var left)) DrawBurst(pos, left);
         }
+        foreach (var lv in s.Client.Livestock)
+        {
+            var pos = new Vector2((lv.X + 0.5f) * T, (lv.Y + 0.5f) * T);
+            var fp = new Rect2(pos.X - T / 2f, pos.Y - T / 2f, T, T);
+            Sprites?.DrawShadow(this, new Vector2(pos.X, fp.End.Y - 1f));
+            if (Sprites is null || !Sprites.TryDraw(this, $"livestock/{lv.Species}", fp))
+                Sprites?.DrawMarker(this, fp.Position);
+        }
+        foreach (var ins in s.Client.Insects)
+        {
+            var pos = new Vector2((ins.X + 0.5f) * T, (ins.Y + 0.5f) * T);
+            var fp = new Rect2(pos.X - T / 2f, pos.Y - T / 2f, T, T);
+            if (Sprites is null || !Sprites.TryDraw(this, $"item/{ins.InsectId}", fp))
+                Sprites?.DrawMarker(this, fp.Position);
+        }
         foreach (var pl in s.Client.Players)
         {
             if (pl.Slot == s.Client.Slot) continue;
@@ -205,6 +222,8 @@ public partial class EntityLayer : Node2D
             var pos = Pixels(p);
             var fp = new Rect2(pos.X - T / 2f, pos.Y - T / 2f, T, T);
             Sprites?.DrawShadow(this, new Vector2(pos.X, fp.End.Y - 1f));
+            if (!string.IsNullOrEmpty(pl.MountedId))
+                Sprites?.TryDraw(this, $"mount/{pl.MountedId}", fp);
             if (Sprites is null || !Sprites.TryDraw(this, "player/farmer", fp))
             {
                 DrawCircle(pos, 5.5f, new Color(0.9f, 0.5f, 0.2f));
@@ -215,6 +234,8 @@ public partial class EntityLayer : Node2D
         var lp = Pixels(s.LocalPosition);
         var lfp = new Rect2(lp.X - T / 2f, lp.Y - T / 2f, T, T);
         Sprites?.DrawShadow(this, new Vector2(lp.X, lfp.End.Y - 1f));
+        if (!string.IsNullOrEmpty(s.Client.MountedId))
+            Sprites?.TryDraw(this, $"mount/{s.Client.MountedId}", lfp);
         if (Sprites is null || !Sprites.TryDraw(this, "player/farmer", lfp))
         {
             DrawCircle(lp, 5.5f, new Color(0.25f, 0.55f, 0.95f));

@@ -1,0 +1,92 @@
+{
+  "id": "auto_collector",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "d": "#3c3f4a",
+    "f": "#bcbfc4",
+    "i": "#211c2b",
+    "k": "#5e4032",
+    "m": "#8b8f99",
+    "s": "#5d6170",
+    "u": "#3b2a26",
+    "w": "#8a6142",
+    "z": "#b98d5e"
+  },
+  "parts": {
+    "hopper": [
+      ".mmmmmm.",
+      "mfddddfm",
+      ".szzzzs.",
+      "zzzzzzwk",
+      "zwfmmfwk",
+      "zwmssmwk",
+      "kddddddk",
+      "kwkwwkwk",
+      "ukkkkkku",
+      ".uu..uu."
+    ],
+    "arm_up": [
+      ".mf",
+      "ms.",
+      "d.."
+    ],
+    "arm_down": [
+      "d..",
+      "ms.",
+      ".mf"
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 600,
+        "layers": [
+          {
+            "part": "hopper",
+            "x": 4,
+            "y": 4
+          },
+          {
+            "part": "arm_up",
+            "x": 11,
+            "y": 2
+          }
+        ]
+      }
+    ],
+    "work": [
+      {
+        "ms": 240,
+        "layers": [
+          {
+            "part": "hopper",
+            "x": 4,
+            "y": 4
+          },
+          {
+            "part": "arm_up",
+            "x": 11,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "ms": 240,
+        "layers": [
+          {
+            "part": "hopper",
+            "x": 4,
+            "y": 4
+          },
+          {
+            "part": "arm_down",
+            "x": 11,
+            "y": 5
+          }
+        ]
+      }
+    ]
+  }
+}

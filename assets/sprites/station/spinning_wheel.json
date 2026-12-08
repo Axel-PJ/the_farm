@@ -1,0 +1,113 @@
+{
+  "id": "spinning_wheel",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "i": "#211c2b",
+    "k": "#5e4032",
+    "t": "#c9a865",
+    "u": "#3b2a26",
+    "w": "#8a6142",
+    "z": "#b98d5e"
+  },
+  "parts": {
+    "stand": [
+      "zzzzzzzzww",
+      "zw......wk",
+      "ku......uk"
+    ],
+    "wheel_a": [
+      "..zzzz..",
+      ".z.ww.z.",
+      "z.wzzw.z",
+      "zwzhhzwz",
+      "z.wzzw.z",
+      ".z.ww.z.",
+      "..kkkk.."
+    ],
+    "wheel_b": [
+      "..zzzz..",
+      ".zw..wz.",
+      "z..zz..z",
+      "z.zhcz.z",
+      "z..zz..z",
+      ".zw..wz.",
+      "..kkkk.."
+    ],
+    "spindle": [
+      "hc",
+      "ht",
+      "ww",
+      "kk"
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 600,
+        "layers": [
+          {
+            "part": "stand",
+            "x": 3,
+            "y": 11
+          },
+          {
+            "part": "wheel_a",
+            "x": 2,
+            "y": 4
+          },
+          {
+            "part": "spindle",
+            "x": 11,
+            "y": 7
+          }
+        ]
+      }
+    ],
+    "work": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "stand",
+            "x": 3,
+            "y": 11
+          },
+          {
+            "part": "wheel_a",
+            "x": 2,
+            "y": 4
+          },
+          {
+            "part": "spindle",
+            "x": 11,
+            "y": 7
+          }
+        ]
+      },
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "stand",
+            "x": 3,
+            "y": 11
+          },
+          {
+            "part": "wheel_b",
+            "x": 2,
+            "y": 4
+          },
+          {
+            "part": "spindle",
+            "x": 11,
+            "y": 6
+          }
+        ]
+      }
+    ]
+  }
+}

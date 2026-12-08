@@ -1,0 +1,96 @@
+{
+  "id": "cheese_press",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "a": "#c66f2c",
+    "d": "#3c3f4a",
+    "f": "#bcbfc4",
+    "i": "#211c2b",
+    "k": "#5e4032",
+    "m": "#8b8f99",
+    "o": "#f2a83b",
+    "s": "#5d6170",
+    "u": "#3b2a26",
+    "w": "#8a6142",
+    "y": "#ffe08a",
+    "z": "#b98d5e"
+  },
+  "parts": {
+    "frame": [
+      "....mm....",
+      "....ss....",
+      "zzzzzzzzww",
+      "zw......wk",
+      "zw......wk",
+      "zw......wk",
+      "zw......wk",
+      "zwwwwwwwwk",
+      "uk......ku",
+      "uu......uu"
+    ],
+    "plate_hi": [
+      "fmmmsd",
+      ".yyyy.",
+      "yoooyy",
+      "oaaooo"
+    ],
+    "plate_lo": [
+      "fmmmsd",
+      ".yyyy.",
+      "oooyyy"
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 600,
+        "layers": [
+          {
+            "part": "frame",
+            "x": 3,
+            "y": 3
+          },
+          {
+            "part": "plate_hi",
+            "x": 5,
+            "y": 6
+          }
+        ]
+      }
+    ],
+    "work": [
+      {
+        "ms": 260,
+        "layers": [
+          {
+            "part": "frame",
+            "x": 3,
+            "y": 3
+          },
+          {
+            "part": "plate_hi",
+            "x": 5,
+            "y": 6
+          }
+        ]
+      },
+      {
+        "ms": 260,
+        "layers": [
+          {
+            "part": "frame",
+            "x": 3,
+            "y": 3
+          },
+          {
+            "part": "plate_lo",
+            "x": 5,
+            "y": 7
+          }
+        ]
+      }
+    ]
+  }
+}
