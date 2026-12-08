@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using Farm.Protocol;
 using Farm.Server;
 using Farm.Sim.Content;
+using Farm.Sim.Save;
 using Farm.Sim.Time;
 
 // Dedicated server host (ADR-001/002): plain .NET console, no Godot. Hosts Farm.Server over xENet.
@@ -50,7 +51,7 @@ Console.WriteLine(configPath is null ? "config: defaults (no server.toml)" : $"c
 
 ServerHost host;
 try { host = ServerHost.Listen(db, config, log: Console.WriteLine); }
-catch (InvalidOperationException e) { Console.Error.WriteLine($"cannot start: {e.Message}"); return 1; }
+catch (Exception e) when (e is InvalidOperationException or SaveException) { Console.Error.WriteLine($"cannot start: {e.Message}"); return 1; }
 
 using (host)
 {

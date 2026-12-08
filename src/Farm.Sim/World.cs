@@ -60,6 +60,8 @@ public sealed class World
     /// <summary>Raised when a landmark is finished and its NPC settles in (tech flags are already flipped).</summary>
     public event Action<Construction.NpcSettled>? NpcSettled;
     internal void RaiseNpcSettled(Construction.NpcSettled e) => NpcSettled?.Invoke(e);
+    /// <summary>Seed of the deterministic world generation and draws (ADR-008), persisted as <c>world_seed</c>.</summary>
+    public ulong Seed { get; set; }
     public EntityIdAllocator Ids { get; } = new();
     public long Treasury { get; set; }
     public SortedSet<string> Tech { get; } = new(StringComparer.Ordinal);
