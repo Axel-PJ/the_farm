@@ -30,6 +30,7 @@ public static class Habitats
         var (w, h) = (def.Size[0], def.Size[1]);
         if (!World.InBounds(x, y) || !World.InBounds(x + w - 1, y + h - 1)) return null;
         if (Landmarks.Blocks(world, x, y, w, h)) return null;
+        if (Farming.FarmObjects.Blocks(world, x, y, w, h)) return null;
         if (!db.CanBuildOn(world, x, y, w, h)) return null;
         foreach (var o in world.Entities)
         {

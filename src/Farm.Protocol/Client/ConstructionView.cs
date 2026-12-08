@@ -104,7 +104,7 @@ public static class ConstructionView
     }
 }
 
-public enum TargetKind { Station, Stockpile, Bed, Site, Npc }
+public enum TargetKind { Station, Stockpile, Bed, Site, Npc, FarmObject }
 
 public readonly record struct InteractTarget(TargetKind Kind, ulong Id);
 
@@ -114,6 +114,7 @@ public static class Interaction
     /// <summary>Everything that can be opened, with the tiles it covers.</summary>
     public static IEnumerable<(InteractTarget Target, Footprint Area)> All(GameClient c, ContentDatabase db) =>
         c.Stations.Select(s => (new InteractTarget(TargetKind.Station, s.Id), db.Workstations.TryGetValue(s.Def, out var w) ? new Footprint(s.X, s.Y, w.Size[0], w.Size[1]) : new Footprint(s.X, s.Y, 1, 1)))
+            .Concat(c.FarmObjects.Select(f => (new InteractTarget(TargetKind.FarmObject, f.Id), new Footprint(f.X, f.Y, 1, 1))))
             .Concat(c.Stockpiles.Select(z => (new InteractTarget(TargetKind.Stockpile, z.Id), new Footprint(z.X, z.Y, z.W, z.H))))
             .Concat(c.Beds.Select(b => (new InteractTarget(TargetKind.Bed, b.Id), new Footprint(b.X, b.Y, 1, 1))))
             .Concat(c.Sites.Select(s => (new InteractTarget(TargetKind.Site, s.Id), ConstructionView.Area(s))))

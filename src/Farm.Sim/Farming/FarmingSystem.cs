@@ -29,6 +29,7 @@ public sealed class FarmingSystem(ContentDatabase content) : ISimSystem
         if (tile.Indoor) return new(FarmError.Indoor);
         if (tile.Cave || !content.IsBuildable(tile.Kind)) return new(FarmError.BadTerrain);
         if (tile.Tilled) return new(FarmError.AlreadyTilled);
+        if (FarmObjects.Blocks(world, x, y, 1, 1)) return new(FarmError.Occupied);
         world.SetTile(x, y, tile.WithTilled(true));
         return new(FarmError.None);
     }
@@ -41,6 +42,7 @@ public sealed class FarmingSystem(ContentDatabase content) : ISimSystem
         var tile = world.GetTile(x, y);
         if (!tile.Tilled) return new(FarmError.NotTilled);
         if (world.TryGetCrop(x, y, out _)) return new(FarmError.Occupied);
+        if (FarmObjects.Blocks(world, x, y, 1, 1)) return new(FarmError.Occupied);
         if (def.Environments.Count > 0 && !def.Environments.Contains(tile.Environment)) return new(FarmError.WrongEnvironment);
         if (!tile.Indoor && !InSeason(def, world.Clock.Season)) return new(FarmError.OutOfSeason);
         world.SetCrop(x, y, new CropState(cropId, 0, 0));
@@ -124,12 +126,24 @@ public sealed class FarmingSystem(ContentDatabase content) : ISimSystem
 
     // ---- growth (Crops phase) ----
 
+    public static long TicksToNextMorning(int startTickOfDay) =>
+        ((WorldClock.DayBandStartTick - startTickOfDay - 1 + WorldClock.TicksPerDay) % WorldClock.TicksPerDay) + 1;
+
     public void Update(World world, in TickContext ctx)
     {
         if (!ctx.Flags.HasFlag(TimeFlags.TimeOfDay)) return; // no time-of-day movement, no growth
         // The Time phase already advanced the clock; this step covered [tickOfDay - steps, tickOfDay).
         var start = (int)(((world.Clock.TickOfDay - (long)ctx.Steps) % WorldClock.TicksPerDay + WorldClock.TicksPerDay) % WorldClock.TicksPerDay);
-        Grow(world, start, ctx.Steps);
+        var t = start;
+        long left = ctx.Steps;
+        for (var next = TicksToNextMorning(t); next <= left; next = TicksToNextMorning(t))
+        {
+            Grow(world, t, next);
+            FarmObjects.ApplyMorning(world, content, this);
+            t = WorldClock.DayBandStartTick;
+            left -= next;
+        }
+        Grow(world, t, left);
         if (world.Clock.DayChanged) WitherOutOfSeason(world);
     }
 

@@ -37,5 +37,13 @@
   { "id": "moss_treads", "name": "Moss Treads", "stack": 1, "tags": ["golem_part"], "value": 40 },
   { "id": "rune_tank", "name": "Rune Tank", "stack": 1, "tags": ["golem_part"], "value": 50 },
   { "id": "shiny_pebble", "name": "Shiny Pebble", "stack": 99, "tags": ["trinket"], "value": 6 },
-  { "id": "small_fossil", "name": "Small Fossil", "stack": 99, "tags": ["trinket", "fossil"], "value": 15 }
+  { "id": "small_fossil", "name": "Small Fossil", "stack": 99, "tags": ["trinket", "fossil"], "value": 15 },
+  { "id": "honey", "name": "Honey", "stack": 99, "tags": ["food_ingredient"], "value": 12 },
+  { "id": "beeswax", "name": "Beeswax", "stack": 99, "tags": ["material"], "value": 8 },
+  { "id": "honey_cake", "name": "Honey Cake", "stack": 99, "tags": ["food"], "value": 40 },
+  { "id": "wax_sealed_jam", "name": "Wax-Sealed Jam", "stack": 99, "tags": ["food", "preserve"], "value": 44 },
+  { "id": "star_corn", "name": "Star Corn", "stack": 99, "tags": ["crop"], "value": 12 },
+  { "id": "star_corn_seed", "name": "Star Corn Seed", "stack": 99, "tags": ["seed"], "value": 14 },
+  { "id": "snow_leek", "name": "Snow Leek", "stack": 99, "tags": ["crop"], "value": 14 },
+  { "id": "snow_leek_seed", "name": "Snow Leek Seed", "stack": 99, "tags": ["seed"], "value": 12 }
 ]

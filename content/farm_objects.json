@@ -1,0 +1,14 @@
+[
+  { "id": "sprinkler_basic", "name": "Sprinkler", "kind": "sprinkler", "pattern": "cross4",
+    "materials": [{ "item": "copper_bar", "n": 2 }] },
+  { "id": "sprinkler_advanced", "name": "Rune Sprinkler", "kind": "sprinkler", "pattern": "ring8",
+    "materials": [{ "item": "copper_bar", "n": 1 }, { "item": "iron_bar", "n": 2 }] },
+  { "id": "scarecrow", "name": "Scarecrow", "kind": "decor",
+    "materials": [{ "item": "wood", "n": 5 }, { "item": "wheat", "n": 2 }] },
+  { "id": "fence", "name": "Fence", "kind": "decor",
+    "materials": [{ "item": "wood", "n": 1 }] },
+  { "id": "beehive", "name": "Beehive", "kind": "hive",
+    "materials": [{ "item": "wood", "n": 10 }, { "item": "clover_herb", "n": 3 }],
+    "outputs": [{ "item": "honey", "n": 1 }, { "item": "beeswax", "n": 1 }],
+    "seasons": ["spring", "summer", "autumn"] }
+]

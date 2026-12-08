@@ -30,5 +30,9 @@
   { "id": "part_moss_treads", "station": "smelter", "work_type": "smelt",
     "inputs": [{ "item": "copper_bar", "n": 3 }, { "item": "compost", "n": 4 }, { "item": "wood", "n": 4 }], "outputs": [{ "item": "moss_treads", "n": 1 }], "work_units": 90, "hands_on_only": true },
   { "id": "part_rune_tank", "station": "smelter", "work_type": "smelt",
-    "inputs": [{ "item": "iron_bar", "n": 4 }, { "item": "mana_fuel", "n": 4 }], "outputs": [{ "item": "rune_tank", "n": 1 }], "work_units": 110, "hands_on_only": true }
+    "inputs": [{ "item": "iron_bar", "n": 4 }, { "item": "mana_fuel", "n": 4 }], "outputs": [{ "item": "rune_tank", "n": 1 }], "work_units": 110, "hands_on_only": true },
+  { "id": "cake_from_flour_honey", "station": "hearth", "work_type": "cook",
+    "inputs": [{ "item": "flour", "n": 1 }, { "item": "honey", "n": 1 }], "outputs": [{ "item": "honey_cake", "n": 1 }], "work_units": 80 },
+  { "id": "seal_jam_with_wax", "station": "hearth", "work_type": "cook",
+    "inputs": [{ "item": "sunberry_jam", "n": 1 }, { "item": "beeswax", "n": 1 }], "outputs": [{ "item": "wax_sealed_jam", "n": 1 }], "work_units": 70 }
 ]

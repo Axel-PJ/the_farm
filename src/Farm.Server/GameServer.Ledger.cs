@@ -37,6 +37,7 @@ public sealed partial class GameServer
     private void AddBill(Session s, CommandMsg msg, AddBillIntent t)
     {
         if (!TryFindLedgerStation(s, msg, t.StationId, out var st)) return;
+        if (!CheckMasteryUnlock(s.Player!, t.Recipe ?? "", out var lockErr)) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, lockErr); return; }
         if (Workstations.GetState(st).Bills.Count >= _opt.MaxBillsPerStation) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Bill limit reached."); return; }
         if (Bills.Add(World, _db, st, t.Recipe ?? "", t.Mode ?? "", Math.Clamp(t.Target, 0, 9999)) is null) { Ack(s, msg.ClientSeq, CommandStatus.Invalid, "Invalid recipe or mode."); return; }
         Ack(s, msg.ClientSeq, CommandStatus.Ok);

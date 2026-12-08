@@ -14,7 +14,7 @@ public partial class StructureLayer : Node2D
     private static readonly Color Ink = new("211c2b");
 
     private readonly Dictionary<ChunkCoord, (ReplicatedChunk Ref, uint Version)> _chunks = [];
-    private object? _nodes, _buildings, _sites, _beds, _lights;
+    private object? _nodes, _buildings, _sites, _beds, _lights, _lastFarmObjects;
     private bool _ready, _shaking;
 
     public GameSession? Session { get; set; }
@@ -47,8 +47,9 @@ public partial class StructureLayer : Node2D
             // Every StructureSync brings new lists, so a reference check is enough.
             changed |= !ReferenceEquals(_nodes, c.ResourceNodes) || !ReferenceEquals(_buildings, c.Buildings)
                 || !ReferenceEquals(_sites, c.Sites) || !ReferenceEquals(_beds, c.Beds)
-                || !ReferenceEquals(_lights, c.Lights) || ChunksChanged(c.Chunks);
-            (_nodes, _buildings, _sites, _beds, _lights) = (c.ResourceNodes, c.Buildings, c.Sites, c.Beds, c.Lights);
+                || !ReferenceEquals(_lights, c.Lights) || !ReferenceEquals(c.FarmObjects, _lastFarmObjects)
+                || ChunksChanged(c.Chunks);
+            (_nodes, _buildings, _sites, _beds, _lights, _lastFarmObjects) = (c.ResourceNodes, c.Buildings, c.Sites, c.Beds, c.Lights, c.FarmObjects);
         }
         if (changed || Shaking) QueueRedraw();
     }
@@ -107,6 +108,40 @@ public partial class StructureLayer : Node2D
         }
 
         foreach (var light in c.Lights) DrawLight(light);
+        foreach (var fo in c.FarmObjects) DrawFarmObject(s, fo);
+    }
+
+    private void DrawFarmObject(GameSession s, FarmObjectSnapshot fo)
+    {
+        const int T = Atlas.TilePx;
+        var o = new Vector2(fo.X * T, fo.Y * T);
+        var fp = new Rect2(o, new Vector2(T, T));
+        Sprites?.DrawShadow(this, new Vector2(o.X + T / 2f, o.Y + T - 1f));
+        if (Sprites is not null && Sprites.TryDraw(this, $"object/{fo.Def}", fp)) return;
+
+        var kind = s.Db.FarmObjects.TryGetValue(fo.Def, out var def) ? def.Kind : "";
+        var mid = o + new Vector2(T / 2f, T / 2f);
+        if (kind == "sprinkler")
+        {
+            var isAdv = fo.Def == "sprinkler_advanced";
+            var baseCol = isAdv ? new Color(0.36f, 0.44f, 0.72f) : new Color(0.75f, 0.45f, 0.25f);
+            DrawRect(new Rect2(o + new Vector2(4, 5), new Vector2(8, 8)), baseCol);
+            DrawRect(new Rect2(o + new Vector2(4, 5), new Vector2(8, 8)), Ink, false, 1f);
+            DrawCircle(mid, 2.5f, isAdv ? new Color(0.55f, 0.88f, 1f) : new Color(0.45f, 0.78f, 0.95f));
+        }
+        else if (fo.Def == "scarecrow")
+        {
+            DrawLine(o + new Vector2(8, 3), o + new Vector2(8, 14), new Color(0.45f, 0.30f, 0.16f), 2f);
+            DrawLine(o + new Vector2(3, 8), o + new Vector2(13, 8), new Color(0.45f, 0.30f, 0.16f), 2f);
+            DrawCircle(o + new Vector2(8, 4), 2.5f, new Color(0.88f, 0.72f, 0.32f));
+            DrawArc(o + new Vector2(8, 4), 2.5f, 0, Mathf.Tau, 10, Ink, 1f);
+        }
+        else
+        {
+            DrawRect(new Rect2(o + new Vector2(2, 6), new Vector2(12, 6)), new Color(0.58f, 0.40f, 0.22f));
+            DrawRect(new Rect2(o + new Vector2(2, 6), new Vector2(12, 6)), Ink, false, 1f);
+        }
+        Sprites?.DrawMarker(this, o);
     }
 
     private void DrawLight(LightSnapshot l)

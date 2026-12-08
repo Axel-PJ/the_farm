@@ -78,6 +78,8 @@ public sealed class FeedbackTracker
                 return Single(ParticleKind.Soil, SoundId.Place, s.X, s.Y);
             case PlaceSiteIntent s:
                 return Single(ParticleKind.Soil, SoundId.Place, s.X, s.Y);
+            case PlaceFarmObjectIntent f:
+                return Single(ParticleKind.Soil, SoundId.Place, f.X, f.Y);
 
             case UpgradeToolIntent:
                 return new FeedbackCue(ParticleKind.Spark, SoundId.Forge, new[] { playerTile }, null);

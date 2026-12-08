@@ -17,6 +17,18 @@ public sealed partial class GameServer
         Ack(s, msg.ClientSeq, CommandStatus.Ok);
     }
 
+    private void AreaPlant(Session s, CommandMsg msg, AreaPlantIntent t)
+    {
+        if (t.Xs is null || t.Ys is null || t.Xs.Count != t.Ys.Count || t.Xs.Count > AreaShapes.AbsoluteMaxTiles)
+        { Ack(s, msg.ClientSeq, CommandStatus.Invalid, "Bad tile list."); return; }
+        var cropId = t.CropId ?? "";
+        if (!_db.Crops.ContainsKey(cropId))
+        { Ack(s, msg.ClientSeq, CommandStatus.Invalid, "Unknown crop."); return; }
+        if (!CheckMasteryUnlock(s.Player!, cropId, out var lockError))
+        { Ack(s, msg.ClientSeq, CommandStatus.Rejected, lockError); return; }
+        AreaCommand(s, msg, t.Xs, t.Ys, tiles => AreaFarming.Plant(World, _farming, _db, s.Player!, s.Inventory, cropId, tiles, _opt.InteractRange), true, "plant");
+    }
+
     /// <summary>Validates the wire tile list (untrusted) then runs the all-or-nothing area command.</summary>
     private void AreaCommand(Session s, CommandMsg msg, List<int>? xs, List<int>? ys, Func<List<(int X, int Y)>, AreaResult> run, bool spendsInventory, string? masteryAction = null, Func<int>? masteryCount = null)
     {

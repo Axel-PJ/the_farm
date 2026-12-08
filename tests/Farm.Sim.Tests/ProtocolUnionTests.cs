@@ -33,5 +33,7 @@ public sealed class ProtocolUnionTests
         Assert.Equal(73, keys["DeleteRouteIntent"]);
         Assert.Equal(74, keys["PinRouteIntent"]);
         Assert.Equal(75, keys["SendErrandIntent"]);
+        Assert.Equal(76, keys["PlaceFarmObjectIntent"]);
+        Assert.Equal(77, keys["RemoveFarmObjectIntent"]);
     }
 }

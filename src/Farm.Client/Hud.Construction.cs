@@ -1,12 +1,17 @@
 using System.Text;
 using Farm.Protocol;
 using Farm.Protocol.Client;
+using Farm.Sim.Masteries;
+using Godot;
 
 namespace Farm.Client;
 
-/// <summary>Construction site and bed panels.</summary>
+/// <summary>Construction site, bed and farm object panels.</summary>
 public partial class Hud
 {
+    /// <summary>Raised when the player picks a farm object from the placement menu; the scene switches to placing it.</summary>
+    public event Action<string>? FarmObjectPicked;
+
     /// <summary>Returns the button signature, or null when the site is gone (completed, cancelled or out of interest).</summary>
     private string? BuildSitePanel(StringBuilder sb, List<(string Text, Func<Intent> Make, string What)> wanted)
     {
@@ -42,5 +47,76 @@ public partial class Hud
         sb.AppendLine($"In bed: {c.SleepingPlayers}/{Math.Max(1, c.OnlinePlayers)} players");
         wanted.Add((asleep ? "Get up" : "Sleep", () => new SleepIntent { Sleeping = !asleep }, asleep ? "Get up" : "Sleep"));
         return $"B{_targetId}{asleep}";
+    }
+
+    private string BuildFarmObjectsPanel(StringBuilder sb)
+    {
+        sb.AppendLine("Farm Objects");
+        sb.AppendLine("Pick an object to place (left-click in world).");
+        var sigParts = new List<string>();
+        foreach (var fo in _s.Db.FarmObjects.Values.OrderBy(f => f.Id, StringComparer.Ordinal))
+        {
+            var cost = FormatMaterials(fo.Materials);
+            var (unlocked, req) = FarmObjectUnlockStatus(fo.Id);
+            var line = unlocked ? $"{fo.Name} ({cost})" : $"{fo.Name} ({cost}) {req}";
+            sb.AppendLine($"  {line}");
+            sigParts.Add($"{fo.Id}:{(unlocked ? "1" : "0")}:{line}");
+        }
+        return "FOList|" + string.Join("|", sigParts);
+    }
+
+    private void AddFarmObjectsButtons()
+    {
+        foreach (var fo in _s.Db.FarmObjects.Values.OrderBy(f => f.Id, StringComparer.Ordinal))
+        {
+            var cost = FormatMaterials(fo.Materials);
+            var (unlocked, req) = FarmObjectUnlockStatus(fo.Id);
+            var text = unlocked ? $"{fo.Name} ({cost})" : $"{fo.Name} ({cost}) {req}";
+            var button = new Button { Text = text, Disabled = !unlocked };
+            if (!unlocked) button.Modulate = new Color(0.65f, 0.65f, 0.65f, 0.85f);
+            var id = fo.Id;
+            button.Pressed += () => { FarmObjectPicked?.Invoke(id); Close(); };
+            _buttons.AddChild(button);
+        }
+    }
+
+    private string? BuildFarmObjectPanel(StringBuilder sb, List<(string Text, Func<Intent> Make, string What)> wanted)
+    {
+        var c = _s.Client;
+        var obj = c.FarmObjects.FirstOrDefault(x => x.Id == _targetId);
+        if (obj is null) return null;
+        var hasDef = _s.Db.FarmObjects.TryGetValue(obj.Def, out var def);
+        sb.AppendLine($"{def?.Name ?? obj.Def}  ({obj.X},{obj.Y})");
+        if (hasDef && def!.Kind == "sprinkler")
+            sb.AppendLine($"Waters {(def.Pattern == "ring8" ? "8 surrounding tiles" : "4 adjacent tiles")} each morning.");
+        if (hasDef && def!.Materials.Count > 0)
+            sb.AppendLine($"Refund on remove: {FormatMaterials(def.Materials)}");
+        var id = obj.Id;
+        wanted.Add(("Remove", () => new RemoveFarmObjectIntent { Id = id }, "Remove farm object"));
+        return $"FO{id}";
+    }
+
+    private static string FormatMaterials(IReadOnlyList<Farm.Sim.Content.ItemStackDef> materials) =>
+        materials.Count == 0 ? "free" : string.Join(", ", materials.Select(m => $"{m.N} {m.Item}"));
+
+    private (bool Unlocked, string? RequirementLabel) FarmObjectUnlockStatus(string planId)
+    {
+        var c = _s.Client;
+        foreach (var id in PlayerMasteries.OrderedIds(_s.Db))
+        {
+            var def = _s.Db.Masteries[id];
+            var xp = c.MasteryXp.TryGetValue(id, out var v) ? Math.Max(0, v) : 0;
+            var level = PlayerMasteries.LevelForXp(def, xp);
+            var unlocked = PlayerMasteries.UnlockedPlansFor(def, xp);
+            foreach (var ms in def.Milestones.OrderBy(m => m.Level))
+            {
+                if (!ms.Unlocks.Contains(planId)) continue;
+                if (level >= ms.Level || unlocked.Contains(planId))
+                    return (true, null);
+                var name = string.IsNullOrEmpty(def.Name) ? id : def.Name;
+                return (false, $"({name} Lv.{ms.Level})");
+            }
+        }
+        return (true, null);
     }
 }

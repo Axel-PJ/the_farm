@@ -39,6 +39,7 @@ public sealed record ServerOptions
     public int MaxStockpiles { get; init; } = 64;
     public int MaxWorkers { get; init; } = 16;
     public int MaxLights { get; init; } = 256;
+    public int MaxFarmObjects { get; init; } = 512;
     /// <summary>Open construction sites allowed at once (build jobs must not starve the board, ADR-006).</summary>
     public int MaxSites { get; init; } = 8;
     /// <summary>Work units one hands-on build swing adds to a site.</summary>

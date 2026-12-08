@@ -477,6 +477,7 @@ public sealed partial class GameServer : IDisposable
             }
             case PlantIntent t:
                 if (!_db.Crops.TryGetValue(t.CropId ?? "", out var crop)) { Fail("Unknown crop.", CommandStatus.Invalid); return; }
+                if (!CheckMasteryUnlock(p, t.CropId!, out var plantLockError)) { Fail(plantLockError); return; }
                 if (crop.Seed is null || s.Inventory.Count(crop.Seed) < 1) { Fail("No seed in inventory."); return; }
                 Farm(s, msg, t.X, t.Y, w => _farming.Plant(w, t.X, t.Y, t.CropId!), r => { s.Inventory.Remove(r.SeedItem ?? crop.Seed!, 1); }, masteryAction: "plant");
                 return;
@@ -504,7 +505,7 @@ public sealed partial class GameServer : IDisposable
                 return;
             case UpgradeToolIntent t: UpgradeTool(s, msg, t); return;
             case AreaTillIntent t: AreaCommand(s, msg, t.Xs, t.Ys, tiles => AreaFarming.Till(world, _farming, _db, p, tiles, _opt.InteractRange), false, "till"); return;
-            case AreaPlantIntent t: AreaCommand(s, msg, t.Xs, t.Ys, tiles => AreaFarming.Plant(world, _farming, _db, p, s.Inventory, t.CropId ?? "", tiles, _opt.InteractRange), true, "plant"); return;
+            case AreaPlantIntent t: AreaPlant(s, msg, t); return;
             case AreaWaterIntent t:
             {
                 var dryTiles = 0;
@@ -518,7 +519,10 @@ public sealed partial class GameServer : IDisposable
             case GatherNodeIntent t: Gather(s, msg, t); return;
             case PlantSaplingIntent t: PlantSapling(s, msg, t); return;
             case StationLoadIntent t: Station(s, msg, t.StationId, (st, inv) => _stations.LoadInput(st, inv, t.Item ?? "", t.N)); return;
-            case StationStartIntent t: Station(s, msg, t.StationId, (st, _) => _stations.StartRecipe(st, t.Recipe ?? "", p.Id), persist: false); return;
+            case StationStartIntent t:
+                if (!CheckMasteryUnlock(p, t.Recipe ?? "", out var recipeLock)) { Fail(recipeLock); return; }
+                Station(s, msg, t.StationId, (st, _) => _stations.StartRecipe(st, t.Recipe ?? "", p.Id), persist: false);
+                return;
             case StationCollectIntent t: Station(s, msg, t.StationId, (st, inv) => _stations.CollectOutput(st, inv)); return;
             case StationRefuelIntent t: Station(s, msg, t.StationId, (st, inv) => _stations.Refuel(st, inv)); return;
             case FetchWaterIntent t: Station(s, msg, t.StationId, (st, inv) => _stations.FetchWater(st, inv)); return;
@@ -548,6 +552,8 @@ public sealed partial class GameServer : IDisposable
             case FitPartIntent t: FitPart(s, msg, t); return;
             case PlaceLightIntent t: PlaceLight(s, msg, t); return;
             case TendLightIntent t: TendLight(s, msg, t); return;
+            case PlaceFarmObjectIntent t: PlaceFarmObject(s, msg, t); return;
+            case RemoveFarmObjectIntent t: RemoveFarmObject(s, msg, t); return;
             default: Fail("Unknown command.", CommandStatus.Invalid); return;
         }
     }
@@ -605,8 +611,9 @@ public sealed partial class GameServer : IDisposable
     private void PlaceStation(Session s, CommandMsg msg, PlaceStationIntent t)
     {
         if (!_db.Workstations.TryGetValue(t.Def ?? "", out var def) || !World.InBounds(t.X, t.Y)) { Ack(s, msg.ClientSeq, CommandStatus.Invalid, "Unknown station type or bad position."); return; }
+        if (_db.FarmObjects.TryGetValue(t.Def ?? "", out var farmObj) && farmObj.Kind == "hive") { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Must be placed as a farm object."); return; }
         if (DistanceTo(s, t.X, t.Y, def.Size[0], def.Size[1]) > _opt.InteractRange) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Too far away."); return; }
-        if (Workstations.All(World).Count() >= _opt.MaxStations) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Station limit reached."); return; }
+        if (Workstations.All(World).Count(e => !IsHive(e)) >= _opt.MaxStations) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Station limit reached."); return; }
         if (Stockpiles.All(World).Any(z => { var zs = Stockpiles.GetState(z); return Stockpiles.Overlaps(t.X, t.Y, def.Size[0], def.Size[1], z.X, z.Y, zs.W, zs.H); }))
         { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Blocked by a stockpile."); return; }
         if (Workstations.Place(World, _db, t.Def!, t.X, t.Y) is null) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Cannot place here."); return; }
@@ -805,6 +812,7 @@ public sealed partial class GameServer : IDisposable
             Buildings = BuildingSnapshots(interest),
             Lights = LightSnapshots(interest),
             Routes = RouteSnapshots(),
+            FarmObjects = FarmObjectSnapshots(interest),
         };
         var bytes = msg.Serialize(); // Tick is 0 here: it must not make every comparison differ
         if (s.LastStructures is not null && bytes.AsSpan().SequenceEqual(s.LastStructures)) return;
