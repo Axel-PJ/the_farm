@@ -28,7 +28,7 @@ public readonly record struct Tile(ushort Kind, byte Flags)
 /// <summary>Terrain kinds used by the tile <c>Kind</c> field.</summary>
 public static class TerrainKinds
 {
-    public const ushort Grass = 0, Water = 1, River = 2, Rock = 3, Wall = 4, Dock = 5, Waterfall = 6;
+    public const ushort Grass = 0, Water = 1, River = 2, Rock = 3, Wall = 4, Dock = 5, Waterfall = 6, Bridge = 7;
 }
 
 public static class WorldConstants

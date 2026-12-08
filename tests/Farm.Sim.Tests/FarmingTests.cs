@@ -79,9 +79,9 @@ public sealed class FarmingTests : IDisposable
     public void Till_KeepsExistingTileKindAndIndoorFlagsIntact()
     {
         var w = WorldAt(8000);
-        w.SetTile(2, 2, new Tile(7, 0));
+        w.SetTile(2, 2, new Tile(TerrainKinds.Rock, 0));
         _farm.Till(w, 2, 2);
-        Assert.Equal(new Tile(7, Tile.TilledFlag), w.GetTile(2, 2));
+        Assert.Equal(new Tile(TerrainKinds.Rock, Tile.TilledFlag), w.GetTile(2, 2));
     }
 
     [Fact]

@@ -39,7 +39,7 @@ public sealed class TerrainPainterTests
     {
         var visuals = Enum.GetValues<TerrainVisual>();
         var seasons = Enum.GetValues<Season>();
-        Assert.Equal(11, visuals.Length);
+        Assert.Equal(12, visuals.Length);
         Assert.Equal(4, seasons.Length);
 
         foreach (var visual in visuals)

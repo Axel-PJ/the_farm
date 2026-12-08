@@ -34,5 +34,11 @@
   { "id": "cake_from_flour_honey", "station": "hearth", "work_type": "cook",
     "inputs": [{ "item": "flour", "n": 1 }, { "item": "honey", "n": 1 }], "outputs": [{ "item": "honey_cake", "n": 1 }], "work_units": 80 },
   { "id": "seal_jam_with_wax", "station": "hearth", "work_type": "cook",
-    "inputs": [{ "item": "sunberry_jam", "n": 1 }, { "item": "beeswax", "n": 1 }], "outputs": [{ "item": "wax_sealed_jam", "n": 1 }], "work_units": 70 }
+    "inputs": [{ "item": "sunberry_jam", "n": 1 }, { "item": "beeswax", "n": 1 }], "outputs": [{ "item": "wax_sealed_jam", "n": 1 }], "work_units": 70 },
+  { "id": "saw_plank", "station": "sawmill", "work_type": "mill",
+    "inputs": [{ "item": "wood", "n": 4 }], "outputs": [{ "item": "plank", "n": 1 }], "work_units": 40 },
+  { "id": "burn_coal", "station": "charcoal_kiln", "work_type": "smelt",
+    "inputs": [{ "item": "wood", "n": 5 }], "outputs": [{ "item": "coal", "n": 2 }], "work_units": 60 },
+  { "id": "boil_syrup", "station": "hearth", "work_type": "cook",
+    "inputs": [{ "item": "sap", "n": 3 }], "outputs": [{ "item": "syrup", "n": 1 }], "work_units": 70 }
 ]

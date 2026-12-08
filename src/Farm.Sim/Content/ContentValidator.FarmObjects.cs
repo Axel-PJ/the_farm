@@ -2,7 +2,7 @@ namespace Farm.Sim.Content;
 
 internal static partial class ContentValidator
 {
-    private static readonly HashSet<string> FarmObjectKinds = ["sprinkler", "decor", "hive"];
+    private static readonly HashSet<string> FarmObjectKinds = ["sprinkler", "decor", "hive", "bridge", "tapper"];
     private static readonly HashSet<string> SprinklerPatterns = ["cross4", "ring8"];
 
     private static void ValidateFarmObjects(ContentDatabase db, List<ContentIssue> e)
@@ -23,17 +23,20 @@ internal static partial class ContentValidator
                 e.Add(new(f, $"{p}.materials", "needs at least one material."));
             Stacks(db, f, $"{p}.materials", def.Materials, e);
 
-            if (def.Kind == "hive")
+            if (def.Kind is "hive" or "tapper")
             {
                 if (def.Outputs.Count == 0)
-                    e.Add(new(f, $"{p}.outputs", "hive requires at least one output."));
+                    e.Add(new(f, $"{p}.outputs", $"{def.Kind} requires at least one output."));
                 Stacks(db, f, $"{p}.outputs", def.Outputs, e);
                 Ref(f, p, "workstation", def.Id, db.Workstations, e);
             }
             else if (def.Outputs.Count > 0)
             {
-                e.Add(new(f, $"{p}.outputs", "outputs are only allowed for hive objects."));
+                e.Add(new(f, $"{p}.outputs", "outputs are only allowed for hive or tapper objects."));
             }
+
+            if (def.Kind == "bridge" && def.Seasons.Count > 0)
+                e.Add(new(f, $"{p}.seasons", "seasons are not allowed for bridge objects."));
 
             foreach (var s in def.Seasons) Enum(f, $"{p}.seasons", s, Seasons, e);
             if (def.Seasons.Distinct().Count() != def.Seasons.Count)

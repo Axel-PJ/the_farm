@@ -20,3 +20,10 @@ object/sprinkler_basic
 object/sprinkler_advanced
 object/scarecrow
 object/fence
+item/plank
+item/coal
+item/sap
+item/syrup
+station/sawmill
+station/charcoal_kiln
+station/sap_tapper

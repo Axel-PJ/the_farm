@@ -256,8 +256,8 @@ public partial class Hud : CanvasLayer
             wanted.Add(("Collect output", () => new StationCollectIntent { StationId = id }, "Collect"));
             if (def.Power is not null) wanted.Add(($"Refuel ({def.Power.Item})", () => new StationRefuelIntent { StationId = id }, "Refuel"));
             if (def.WorkType == "tend") wanted.Add(("Fetch water", () => new FetchWaterIntent { StationId = id }, "Fetch water"));
-            if (_s.Db.FarmObjects.TryGetValue(st.Def, out var fo) && fo.Kind == "hive")
-                wanted.Add(("Remove beehive", () => new RemoveFarmObjectIntent { Id = id }, "Remove beehive"));
+            if (_s.Db.FarmObjects.TryGetValue(st.Def, out var fo) && fo.Kind is "hive" or "tapper")
+                wanted.Add(($"Remove {fo.Name.ToLowerInvariant()}", () => new RemoveFarmObjectIntent { Id = id }, $"Remove {fo.Name.ToLowerInvariant()}"));
             sig = $"S{st.Def}";
         }
         else if (_kind == PanelKind.Merchant) sig = BuildMerchant(sb, wanted);

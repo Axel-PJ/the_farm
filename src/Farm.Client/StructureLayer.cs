@@ -14,7 +14,7 @@ public partial class StructureLayer : Node2D
     private static readonly Color Ink = new("211c2b");
 
     private readonly Dictionary<ChunkCoord, (ReplicatedChunk Ref, uint Version)> _chunks = [];
-    private object? _nodes, _buildings, _sites, _beds, _lights, _lastFarmObjects;
+    private object? _nodes, _buildings, _sites, _beds, _lights, _lastFarmObjects, _lastShortcuts;
     private bool _ready, _shaking;
 
     public GameSession? Session { get; set; }
@@ -48,8 +48,9 @@ public partial class StructureLayer : Node2D
             changed |= !ReferenceEquals(_nodes, c.ResourceNodes) || !ReferenceEquals(_buildings, c.Buildings)
                 || !ReferenceEquals(_sites, c.Sites) || !ReferenceEquals(_beds, c.Beds)
                 || !ReferenceEquals(_lights, c.Lights) || !ReferenceEquals(c.FarmObjects, _lastFarmObjects)
+                || !ReferenceEquals(c.Shortcuts, _lastShortcuts)
                 || ChunksChanged(c.Chunks);
-            (_nodes, _buildings, _sites, _beds, _lights, _lastFarmObjects) = (c.ResourceNodes, c.Buildings, c.Sites, c.Beds, c.Lights, c.FarmObjects);
+            (_nodes, _buildings, _sites, _beds, _lights, _lastFarmObjects, _lastShortcuts) = (c.ResourceNodes, c.Buildings, c.Sites, c.Beds, c.Lights, c.FarmObjects, c.Shortcuts);
         }
         if (changed || Shaking) QueueRedraw();
     }
@@ -109,6 +110,29 @@ public partial class StructureLayer : Node2D
 
         foreach (var light in c.Lights) DrawLight(light);
         foreach (var fo in c.FarmObjects) DrawFarmObject(s, fo);
+        foreach (var sc in c.Shortcuts) if (!sc.Open) DrawClosedShortcut(s, sc);
+    }
+
+    private void DrawClosedShortcut(GameSession s, ShortcutSnapshot sc)
+    {
+        const int T = Atlas.TilePx;
+        var vertical = sc.Id == Farm.Sim.WorldGen.IslandShortcuts.MineGallery;
+        var r = vertical
+            ? new Rect2(sc.X * T, sc.Y * T, T, T * 3)
+            : new Rect2(sc.X * T, sc.Y * T, T * 3, T);
+        var amber = new Color(0.95f, 0.78f, 0.30f);
+        DrawRect(r, new Color(amber, 0.22f));
+        DrawRect(r, new Color(amber, 0.90f), false, 1f);
+
+        var reqLevel = 0;
+        if (s.Db.Masteries.TryGetValue(Farm.Sim.Masteries.MasteryIds.Exploration, out var expDef))
+        {
+            foreach (var ms in expDef.Milestones)
+                if (ms.Unlocks.Contains(sc.Id)) { reqLevel = ms.Level; break; }
+        }
+        var label = reqLevel > 0 ? $"Exp Lv.{reqLevel}" : "Shortcut";
+        if (ThemeDB.FallbackFont is { } font)
+            DrawString(font, r.Position + new Vector2(1, -2), label, HorizontalAlignment.Left, -1, 7, amber);
     }
 
     private void DrawFarmObject(GameSession s, FarmObjectSnapshot fo)

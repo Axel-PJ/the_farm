@@ -3,7 +3,7 @@ using Farm.Sim;
 namespace Farm.Protocol.Client;
 
 /// <summary>Type visuel d'une tuile, déduit côté client. La sim ne connaît pas les variantes.</summary>
-public enum TerrainVisual { Grass, Tilled, TilledWet, Indoor, Water, River, Waterfall, Rock, CaveFloor, CaveWall, Dock }
+public enum TerrainVisual { Grass, Tilled, TilledWet, Indoor, Water, River, Waterfall, Rock, CaveFloor, CaveWall, Dock, Bridge }
 
 /// <summary>Autotiling client : type visuel d'une tuile et masque de ses 4 voisins (bits N=1, E=2, S=4, O=8).</summary>
 public static class TerrainAutotile
@@ -20,6 +20,7 @@ public static class TerrainAutotile
             case TerrainKinds.River: return TerrainVisual.River;
             case TerrainKinds.Waterfall: return TerrainVisual.Waterfall;
             case TerrainKinds.Dock: return TerrainVisual.Dock;
+            case TerrainKinds.Bridge: return TerrainVisual.Bridge;
         }
         if (tile.Tilled) return wet ? TerrainVisual.TilledWet : TerrainVisual.Tilled;
         if (tile.Indoor) return TerrainVisual.Indoor;
@@ -32,11 +33,12 @@ public static class TerrainAutotile
     public static bool Connects(TerrainVisual self, TerrainVisual neighbour) => self switch
     {
         TerrainVisual.Water or TerrainVisual.River or TerrainVisual.Waterfall =>
-            neighbour is TerrainVisual.Water or TerrainVisual.River or TerrainVisual.Waterfall or TerrainVisual.Dock,
+            neighbour is TerrainVisual.Water or TerrainVisual.River or TerrainVisual.Waterfall or TerrainVisual.Dock or TerrainVisual.Bridge,
         TerrainVisual.Tilled or TerrainVisual.TilledWet =>
             neighbour is TerrainVisual.Tilled or TerrainVisual.TilledWet,
         TerrainVisual.CaveWall => neighbour == TerrainVisual.CaveWall,
         TerrainVisual.Dock => neighbour == TerrainVisual.Dock,
+        TerrainVisual.Bridge => neighbour == TerrainVisual.Bridge,
         // Grass, Indoor, Rock, CaveFloor : aucune bordure.
         _ => true,
     };

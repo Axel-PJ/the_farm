@@ -26,7 +26,7 @@ public sealed class Smoke(GameSession s, Main main, WorldView view, RoofLayer ro
     private const int MinFrames = 150;
     private const double TimeoutSeconds = 60;
 
-    private enum Phase { WaitReady, Moving, Tilling, Settle, Buying, Unlocking, Entering, Panels, Sleeping, Delivering, Respawning, Leaving, Arriving, Shopping, Upgrading, Favor, GivingFavor, Equipping, Tapping, ChargeTilling, ChargePlanting, ChargeWatering, ToShrine, ShrineSeeding, ShrinePanel, Evolving, Fitting, ShrineSettle, PlacingFarmObject, FarmObjectSettle }
+    private enum Phase { WaitReady, Moving, Tilling, Settle, Buying, Unlocking, Entering, Panels, Sleeping, Delivering, Respawning, Leaving, Arriving, Shopping, Upgrading, Favor, GivingFavor, Equipping, Tapping, ChargeTilling, ChargePlanting, ChargeWatering, ToShrine, ShrineSeeding, ShrinePanel, Evolving, Fitting, ShrineSettle, PlacingFarmObject, FarmObjectSettle, PlacingBridge }
     private Phase _phase;
     private int _frames;
     private double _elapsed;
@@ -44,6 +44,7 @@ public sealed class Smoke(GameSession s, Main main, WorldView view, RoofLayer ro
     private bool _holding;
     private (ulong Treant, ulong Golem) _ritual;
     private (int X, int Y) _farmObjectTile;
+    private (int X, int Y) _bridgeTile;
 
     /// <summary>Stands in for the mouse once the area-tool phases have picked a tile.</summary>
     public (int X, int Y)? Aim { get; private set; }
@@ -288,8 +289,25 @@ public sealed class Smoke(GameSession s, Main main, WorldView view, RoofLayer ro
                     return Fail("sprinkler_basic button missing or disabled at Farming Lv4");
                 if (!hud.PanelButtons.Any(b => b.Text.StartsWith("Rune Sprinkler") && b.Disabled))
                     return Fail("sprinkler_advanced button should be disabled at Farming Lv4");
+                if (!hud.PanelButtons.Any(b => b.Text.StartsWith("Sawmill") && b.Disabled))
+                    return Fail("sawmill station button should be disabled at Logging Lv1");
                 hud.Close();
-                GD.Print($"SMOKE OK (season {view.CurrentSeason}, frames={_frames}, tilled {_tillTile}, bought seeds, unlocked town_ledger, farmhouse roof lifted and closed, bed respawn, blacksmith arrived, shop and favor card answered, area tools tapped/tilled/planted/watered at {Aim}, merchant HUD, shrine evolve and fit, placed sprinkler_basic at {_farmObjectTile}, {c.Sites.Count} sites, {c.ResourceNodes.Count} nodes)");
+                if (s.SoloWorld is not { } bridgeWorld || !bridgeWorld.TryGetEntity(new EntityId(c.PlayerEntityId), out var bridgePlayer))
+                    return Fail("smoke needs a solo player entity for bridge");
+                PlayerMasteries.AddXp(s.Db, bridgePlayer, MasteryIds.Logging, 450);
+                if (PickFarmObjectTile() is not { } brTile) return Fail("no free tile for bridge");
+                _bridgeTile = brTile;
+                bridgeWorld.SetTile(brTile.X, brTile.Y, new Tile(TerrainKinds.River, 0));
+                _seq = s.Send(new PlaceFarmObjectIntent { Def = "bridge", X = brTile.X, Y = brTile.Y }, "Place bridge");
+                _phase = Phase.PlacingBridge;
+                break;
+            case Phase.PlacingBridge:
+                if (!c.Acks.TryGetValue(_seq, out var bridgeAck)) break;
+                if (bridgeAck.Status != CommandStatus.Ok) return Fail($"place bridge rejected: {bridgeAck.Status} {bridgeAck.Error}");
+                if (!c.Chunks.TryGetValue(ChunkCoord.FromTile(_bridgeTile.X, _bridgeTile.Y), out var brChunk)) break;
+                var brIdx = (_bridgeTile.Y % WorldConstants.ChunkSize) * WorldConstants.ChunkSize + (_bridgeTile.X % WorldConstants.ChunkSize);
+                if (brChunk.Cells[brIdx].Kind != TerrainKinds.Bridge) break;
+                GD.Print($"SMOKE OK (season {view.CurrentSeason}, frames={_frames}, tilled {_tillTile}, bought seeds, unlocked town_ledger, farmhouse roof lifted and closed, bed respawn, blacksmith arrived, shop and favor card answered, area tools tapped/tilled/planted/watered at {Aim}, merchant HUD, shrine evolve and fit, placed sprinkler_basic at {_farmObjectTile}, placed bridge at {_bridgeTile}, {c.Sites.Count} sites, {c.ResourceNodes.Count} nodes)");
                 return 0;
         }
         return null;

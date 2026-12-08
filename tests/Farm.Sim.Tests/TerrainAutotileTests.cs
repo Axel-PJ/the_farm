@@ -14,6 +14,7 @@ public sealed class TerrainAutotileTests
     [InlineData(TerrainKinds.River, TerrainVisual.River)]
     [InlineData(TerrainKinds.Waterfall, TerrainVisual.Waterfall)]
     [InlineData(TerrainKinds.Dock, TerrainVisual.Dock)]
+    [InlineData(TerrainKinds.Bridge, TerrainVisual.Bridge)]
     public void Classify_terrain_kinds_map_directly(ushort kind, TerrainVisual expected)
     {
         Assert.Equal(expected, TerrainAutotile.Classify(new Tile(kind, 0), wet: false));
@@ -66,6 +67,7 @@ public sealed class TerrainAutotileTests
         {
             foreach (var other in water) Assert.True(TerrainAutotile.Connects(self, other));
             Assert.True(TerrainAutotile.Connects(self, TerrainVisual.Dock));
+            Assert.True(TerrainAutotile.Connects(self, TerrainVisual.Bridge));
             Assert.False(TerrainAutotile.Connects(self, TerrainVisual.Grass));
         }
     }
@@ -86,6 +88,8 @@ public sealed class TerrainAutotileTests
         Assert.False(TerrainAutotile.Connects(TerrainVisual.CaveWall, TerrainVisual.CaveFloor));
         Assert.True(TerrainAutotile.Connects(TerrainVisual.Dock, TerrainVisual.Dock));
         Assert.False(TerrainAutotile.Connects(TerrainVisual.Dock, TerrainVisual.Water));
+        Assert.True(TerrainAutotile.Connects(TerrainVisual.Bridge, TerrainVisual.Bridge));
+        Assert.False(TerrainAutotile.Connects(TerrainVisual.Bridge, TerrainVisual.River));
     }
 
     [Fact]

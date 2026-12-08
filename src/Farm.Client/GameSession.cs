@@ -91,7 +91,7 @@ public sealed class GameSession : IDisposable
         SaveStore? store = savePath is null ? null : new SaveStore(savePath);
         var items = new List<ItemStack> { new("wheat_seed", 12), new("sunberry_seed", 12), new("mana_bloom_seed", 12) };
         if (dev) items.AddRange([new("wheat", 20), new("sunberry", 20), new("mana_bloom", 20), new("flour", 5), new("sunberry_jam", 5), new("mana_fuel", 10)]);
-        if (smoke) items.AddRange([new("rich_mulch", 1), new("brass_core", 1), new("copper_bar", 2)]);
+        if (smoke) items.AddRange([new("rich_mulch", 1), new("brass_core", 1), new("copper_bar", 2), new("plank", 2)]);
         var options = new ServerOptions { MaxPlayers = 1, StartingItems = items, StartingTreasury = 500 };
         var world = store is { Exists: true }
             ? store.Load(db.Config.DaysPerSeason).World

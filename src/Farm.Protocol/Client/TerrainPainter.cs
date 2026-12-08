@@ -60,6 +60,9 @@ public static class TerrainPainter
             case TerrainVisual.Dock:
                 ApplyDockBorders(pixels, openN, openE, openS, openW);
                 break;
+            case TerrainVisual.Bridge:
+                ApplyBridgeBorders(pixels, v, openN, openE, openS, openW);
+                break;
         }
 
         return pixels;
@@ -87,6 +90,7 @@ public static class TerrainPainter
         TerrainVisual.CaveFloor => (x * 5 + y * 11) % 17 == 0 ? CaveDark : (v == 1 ? Scale(RockDark, 94) : RockDark),
         TerrainVisual.CaveWall => (x * 3 + y * 7 + v) % 13 == 0 ? RockDark : CaveDark,
         TerrainVisual.Dock => x % 4 == 3 ? DockPlank : DockBase,
+        TerrainVisual.Bridge => x % 4 == 3 ? DockPlank : DockBase,
         _ => throw new ArgumentOutOfRangeException(nameof(visual), visual, null),
     };
 
@@ -163,6 +167,31 @@ public static class TerrainPainter
             for (int x = 0; x < Size; x++) pixels[(Size - 1) * Size + x] = DockRim;
         if (openW)
             for (int y = 0; y < Size; y++) pixels[y * Size] = DockRim;
+    }
+
+    private static void ApplyBridgeBorders(uint[] pixels, int v, bool openN, bool openE, bool openS, bool openW)
+    {
+        // Wooden planks over river water: show 1px of river along open N/S banks and DockRim railings inside.
+        if (openN)
+        {
+            for (int x = 0; x < Size; x++)
+            {
+                pixels[x] = x % 5 == 2 && (v * 4) % 8 < 4 ? WaterMid : WaterDeep;
+                pixels[Size + x] = DockRim;
+            }
+        }
+        if (openS)
+        {
+            for (int x = 0; x < Size; x++)
+            {
+                pixels[(Size - 1) * Size + x] = x % 5 == 2 && ((Size - 1) + v * 4) % 8 < 4 ? WaterMid : WaterDeep;
+                pixels[(Size - 2) * Size + x] = DockRim;
+            }
+        }
+        if (openE)
+            for (int y = openN ? 1 : 0; y < (openS ? Size - 1 : Size); y++) pixels[y * Size + (Size - 1)] = DockRim;
+        if (openW)
+            for (int y = openN ? 1 : 0; y < (openS ? Size - 1 : Size); y++) pixels[y * Size] = DockRim;
     }
 
     private static uint Scale(uint rgba, int percent)

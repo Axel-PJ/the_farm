@@ -554,6 +554,7 @@ public sealed partial class GameServer : IDisposable
             case TendLightIntent t: TendLight(s, msg, t); return;
             case PlaceFarmObjectIntent t: PlaceFarmObject(s, msg, t); return;
             case RemoveFarmObjectIntent t: RemoveFarmObject(s, msg, t); return;
+            case OpenShortcutIntent t: OpenShortcut(s, msg, t); return;
             default: Fail("Unknown command.", CommandStatus.Invalid); return;
         }
     }
@@ -611,9 +612,10 @@ public sealed partial class GameServer : IDisposable
     private void PlaceStation(Session s, CommandMsg msg, PlaceStationIntent t)
     {
         if (!_db.Workstations.TryGetValue(t.Def ?? "", out var def) || !World.InBounds(t.X, t.Y)) { Ack(s, msg.ClientSeq, CommandStatus.Invalid, "Unknown station type or bad position."); return; }
-        if (_db.FarmObjects.TryGetValue(t.Def ?? "", out var farmObj) && farmObj.Kind == "hive") { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Must be placed as a farm object."); return; }
+        if (_db.FarmObjects.TryGetValue(t.Def ?? "", out var farmObj) && farmObj.Kind is "hive" or "tapper") { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Must be placed as a farm object."); return; }
         if (DistanceTo(s, t.X, t.Y, def.Size[0], def.Size[1]) > _opt.InteractRange) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Too far away."); return; }
-        if (Workstations.All(World).Count(e => !IsHive(e)) >= _opt.MaxStations) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Station limit reached."); return; }
+        if (!CheckMasteryUnlock(s.Player!, t.Def!, out var lockError)) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, lockError); return; }
+        if (Workstations.All(World).Count(e => !IsStationFarmObject(e)) >= _opt.MaxStations) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Station limit reached."); return; }
         if (Stockpiles.All(World).Any(z => { var zs = Stockpiles.GetState(z); return Stockpiles.Overlaps(t.X, t.Y, def.Size[0], def.Size[1], z.X, z.Y, zs.W, zs.H); }))
         { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Blocked by a stockpile."); return; }
         if (Workstations.Place(World, _db, t.Def!, t.X, t.Y) is null) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Cannot place here."); return; }
@@ -813,6 +815,7 @@ public sealed partial class GameServer : IDisposable
             Lights = LightSnapshots(interest),
             Routes = RouteSnapshots(),
             FarmObjects = FarmObjectSnapshots(interest),
+            Shortcuts = ShortcutSnapshots(),
         };
         var bytes = msg.Serialize(); // Tick is 0 here: it must not make every comparison differ
         if (s.LastStructures is not null && bytes.AsSpan().SequenceEqual(s.LastStructures)) return;

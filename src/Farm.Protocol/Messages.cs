@@ -4,8 +4,8 @@ namespace Farm.Protocol;
 
 public static class ProtocolInfo
 {
-    /// <summary>Bumped on any incompatible wire change. v2: Step 5 message set (union envelope, replication). v3: Step 6 client (entity/structure replication, station/transfer/placement intents, world clock). v4: Step 8 sleep intent, time status, Morning Town Ledger. v5: Step 9 economy (buy/contract/ledger intents, EconomySync). v6: finished buildings in StructureSync, NPC favors in EconomySync, DeliverFavorIntent. v7: cave lights (PlaceLightIntent, TendLightIntent, LightSnapshot in StructureSync). v8: transport routes (RouteSnapshot, route intents, WorkerSnapshot.PinnedRoute). v9: overnight errands (SendErrandIntent, WorkerSnapshot.CanErrand). v10: player masteries XP and culinary quality stacks in InventorySync. v11: farm objects (PlaceFarmObjectIntent, RemoveFarmObjectIntent, FarmObjectSnapshot in StructureSync).</summary>
-    public const int Version = 11;
+    /// <summary>Bumped on any incompatible wire change. v2: Step 5 message set (union envelope, replication). v3: Step 6 client (entity/structure replication, station/transfer/placement intents, world clock). v4: Step 8 sleep intent, time status, Morning Town Ledger. v5: Step 9 economy (buy/contract/ledger intents, EconomySync). v6: finished buildings in StructureSync, NPC favors in EconomySync, DeliverFavorIntent. v7: cave lights (PlaceLightIntent, TendLightIntent, LightSnapshot in StructureSync). v8: transport routes (RouteSnapshot, route intents, WorkerSnapshot.PinnedRoute). v9: overnight errands (SendErrandIntent, WorkerSnapshot.CanErrand). v10: player masteries XP and culinary quality stacks in InventorySync. v11: farm objects (PlaceFarmObjectIntent, RemoveFarmObjectIntent, FarmObjectSnapshot in StructureSync). v12: island shortcuts (OpenShortcutIntent, ShortcutSnapshot in StructureSync).</summary>
+    public const int Version = 12;
 
     /// <summary>Channel semantics (ADR-002): reliable ordered for handshake/commands/deltas, unreliable for entity snapshots.</summary>
     public const bool ReliableDefault = true;
@@ -140,6 +140,7 @@ public sealed class Reject : NetMessage
 [Union(75, typeof(SendErrandIntent))]
 [Union(76, typeof(PlaceFarmObjectIntent))]
 [Union(77, typeof(RemoveFarmObjectIntent))]
+[Union(78, typeof(OpenShortcutIntent))]
 [MessagePackObject]
 public abstract class Intent { }
 
@@ -230,6 +231,8 @@ public abstract class Intent { }
 [MessagePackObject] public sealed class PlaceFarmObjectIntent : Intent { [Key(0)] public string Def { get; set; } = ""; [Key(1)] public int X { get; set; } [Key(2)] public int Y { get; set; } }
 /// <summary>Removes a placed farm object (sprinkler, decor, or empty beehive) and refunds its materials.</summary>
 [MessagePackObject] public sealed class RemoveFarmObjectIntent : Intent { [Key(0)] public ulong Id { get; set; } }
+/// <summary>Opens a natural Island 1 shortcut once its exploration mastery plan is unlocked.</summary>
+[MessagePackObject] public sealed class OpenShortcutIntent : Intent { [Key(0)] public string Id { get; set; } = ""; }
 
 /// <summary>
 /// Per-tick movement input (not an acked command). <see cref="DirX"/>/<see cref="DirY"/> are in -1..1; the server
@@ -460,8 +463,19 @@ public sealed class StructureSync : NetMessage
     [Key(30)] public List<LightSnapshot> Lights { get; set; } = [];
     /// <summary>Town-wide transport routes, sorted by id.</summary>
     [Key(31)] public List<RouteSnapshot> Routes { get; set; } = [];
-    /// <summary>Placed farm objects (sprinklers and decor; beehives replicate via <see cref="Stations"/>) in interest.</summary>
+    /// <summary>Placed farm objects (sprinklers and decor; beehives and tappers replicate via <see cref="Stations"/>) in interest.</summary>
     [Key(32)] public List<FarmObjectSnapshot> FarmObjects { get; set; } = [];
+    /// <summary>Island 1 natural shortcuts and their open state.</summary>
+    [Key(33)] public List<ShortcutSnapshot> Shortcuts { get; set; } = [];
+}
+
+[MessagePackObject]
+public sealed class ShortcutSnapshot
+{
+    [Key(0)] public string Id { get; set; } = "";
+    [Key(1)] public int X { get; set; }
+    [Key(2)] public int Y { get; set; }
+    [Key(3)] public bool Open { get; set; }
 }
 
 [MessagePackObject]

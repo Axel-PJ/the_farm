@@ -11,6 +11,8 @@ public partial class Hud
 {
     /// <summary>Raised when the player picks a farm object from the placement menu; the scene switches to placing it.</summary>
     public event Action<string>? FarmObjectPicked;
+    /// <summary>Raised when the player picks a station from the placement menu; the scene switches to placing it.</summary>
+    public event Action<string>? StationPicked;
 
     /// <summary>Returns the button signature, or null when the site is gone (completed, cancelled or out of interest).</summary>
     private string? BuildSitePanel(StringBuilder sb, List<(string Text, Func<Intent> Make, string What)> wanted)
@@ -51,8 +53,8 @@ public partial class Hud
 
     private string BuildFarmObjectsPanel(StringBuilder sb)
     {
-        sb.AppendLine("Farm Objects");
-        sb.AppendLine("Pick an object to place (left-click in world).");
+        sb.AppendLine("Farm Objects & Mastery Stations");
+        sb.AppendLine("Pick an item to place (left-click in world).");
         var sigParts = new List<string>();
         foreach (var fo in _s.Db.FarmObjects.Values.OrderBy(f => f.Id, StringComparer.Ordinal))
         {
@@ -61,6 +63,13 @@ public partial class Hud
             var line = unlocked ? $"{fo.Name} ({cost})" : $"{fo.Name} ({cost}) {req}";
             sb.AppendLine($"  {line}");
             sigParts.Add($"{fo.Id}:{(unlocked ? "1" : "0")}:{line}");
+        }
+        foreach (var ws in MasteryGatedStations())
+        {
+            var (unlocked, req) = FarmObjectUnlockStatus(ws.Id);
+            var line = unlocked ? $"{ws.Name} (station)" : $"{ws.Name} (station) {req}";
+            sb.AppendLine($"  {line}");
+            sigParts.Add($"st:{ws.Id}:{(unlocked ? "1" : "0")}:{line}");
         }
         return "FOList|" + string.Join("|", sigParts);
     }
@@ -78,6 +87,27 @@ public partial class Hud
             button.Pressed += () => { FarmObjectPicked?.Invoke(id); Close(); };
             _buttons.AddChild(button);
         }
+        foreach (var ws in MasteryGatedStations())
+        {
+            var (unlocked, req) = FarmObjectUnlockStatus(ws.Id);
+            var text = unlocked ? $"{ws.Name} (station)" : $"{ws.Name} (station) {req}";
+            var button = new Button { Text = text, Disabled = !unlocked };
+            if (!unlocked) button.Modulate = new Color(0.65f, 0.65f, 0.65f, 0.85f);
+            var id = ws.Id;
+            button.Pressed += () => { StationPicked?.Invoke(id); Close(); };
+            _buttons.AddChild(button);
+        }
+    }
+
+    private IEnumerable<Farm.Sim.Content.WorkstationDef> MasteryGatedStations()
+    {
+        var unlockedPlanIds = _s.Db.Masteries.Values
+            .SelectMany(m => m.Milestones)
+            .SelectMany(ms => ms.Unlocks)
+            .ToHashSet(StringComparer.Ordinal);
+        return _s.Db.Workstations.Values
+            .Where(ws => unlockedPlanIds.Contains(ws.Id) && !_s.Db.FarmObjects.ContainsKey(ws.Id))
+            .OrderBy(ws => ws.Id, StringComparer.Ordinal);
     }
 
     private string? BuildFarmObjectPanel(StringBuilder sb, List<(string Text, Func<Intent> Make, string What)> wanted)

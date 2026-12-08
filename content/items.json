@@ -45,5 +45,9 @@
   { "id": "star_corn", "name": "Star Corn", "stack": 99, "tags": ["crop"], "value": 12 },
   { "id": "star_corn_seed", "name": "Star Corn Seed", "stack": 99, "tags": ["seed"], "value": 14 },
   { "id": "snow_leek", "name": "Snow Leek", "stack": 99, "tags": ["crop"], "value": 14 },
-  { "id": "snow_leek_seed", "name": "Snow Leek Seed", "stack": 99, "tags": ["seed"], "value": 12 }
+  { "id": "snow_leek_seed", "name": "Snow Leek Seed", "stack": 99, "tags": ["seed"], "value": 12 },
+  { "id": "plank", "name": "Fine Plank", "stack": 99, "tags": ["material"], "value": 8 },
+  { "id": "coal", "name": "Coal", "stack": 99, "tags": ["material", "fuel"], "value": 4 },
+  { "id": "sap", "name": "Tree Sap", "stack": 99, "tags": ["food_ingredient"], "value": 4 },
+  { "id": "syrup", "name": "Tree Syrup", "stack": 99, "tags": ["food", "preserve"], "value": 20 }
 ]

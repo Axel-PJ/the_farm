@@ -109,8 +109,8 @@ public class ContentLoaderTests
         var db = ContentLoader.LoadDirectory(TestPaths.ContentDir, strict: true);
         Assert.Equal(["cobble_golem", "lantern_moth", "treant"], db.Species.Keys.Order().ToArray());
         Assert.Equal(["amber_pumpkin", "clover_herb", "frost_mint", "golden_melon", "mana_bloom", "snow_leek", "star_corn", "sunberry", "wheat"], db.Crops.Keys.Order().ToArray());
-        Assert.Equal(9, db.Workstations.Count);  // M1 (5) + M2 (3: smelter, brewer, loom) + beehive
-        Assert.Equal(18, db.Recipes.Count);     // M1 (4) + M2 (12 recipes) + 2 hearth recipes
+        Assert.Equal(12, db.Workstations.Count); // M1 (5) + M2 (3: smelter, brewer, loom) + beehive + sawmill + charcoal_kiln + sap_tapper
+        Assert.Equal(21, db.Recipes.Count);      // M1 (4) + M2 (12 recipes) + 2 hearth recipes + 3 logging/syrup recipes
         Assert.Equal(2, db.Habitats.Count);
         Assert.Equal(2, db.LureRules.Count);
         Assert.Equal(21, db.Contracts.Count);   // 3 original + 9 seasonal pool contracts + 9 roster favors
