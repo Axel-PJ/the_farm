@@ -642,28 +642,21 @@ public partial class Main : Node
             return true;
         }
 
-        // Cast fishing line if clicking any fishable tile (water, river, waterfall) while carrying a fishing rod.
+        // Cast fishing line if clicking any fishable tile (water, river, waterfall) while carrying a fishing rod,
+        // unless placing a bridge over a river.
         if (c.Chunks.TryGetValue(ChunkCoord.FromTile(h.X, h.Y), out var ch))
         {
             var kind = ch.Cells[Math.Clamp(h.Y % WorldConstants.ChunkSize, 0, WorldConstants.ChunkSize - 1) * WorldConstants.ChunkSize
                                 + Math.Clamp(h.X % WorldConstants.ChunkSize, 0, WorldConstants.ChunkSize - 1)].Kind;
-            if (_s.Db.IsFishable(kind))
+            var selectedFarmObjectKind = _tool == Tool.FarmObject
+                && _farmObjects.Length > 0
+                && _s.Db.FarmObjects.TryGetValue(_farmObjects[_farmObjectPick], out var fo)
+                ? fo.Kind
+                : null;
+            if (FishingController.TrySelectCast(_s.Db, kind, c.Inventory, selectedFarmObjectKind) is { } cast)
             {
-                var rod = c.Inventory.GetValueOrDefault("fishing_rod_iron") > 0 ? "fishing_rod_iron"
-                    : c.Inventory.GetValueOrDefault("fishing_rod_copper") > 0 ? "fishing_rod_copper"
-                    : c.Inventory.GetValueOrDefault("fishing_rod_wood") > 0 ? "fishing_rod_wood"
-                    : null;
-                if (rod is not null)
-                {
-                    string? bait = null;
-                    if (rod != "fishing_rod_wood")
-                    {
-                        if (c.Inventory.GetValueOrDefault("bait_rare") > 0) bait = "bait_rare";
-                        else if (c.Inventory.GetValueOrDefault("bait_worm") > 0) bait = "bait_worm";
-                    }
-                    _s.Send(new CastLineIntent { WaterX = h.X, WaterY = h.Y, RodId = rod, BaitId = bait }, "Cast fishing line");
-                    return true;
-                }
+                _s.Send(new CastLineIntent { WaterX = h.X, WaterY = h.Y, RodId = cast.RodId, BaitId = cast.BaitId }, "Cast fishing line");
+                return true;
             }
         }
         return false;

@@ -702,4 +702,98 @@ public sealed class M3bReviewFixesTests
         Assert.Equal(1, inv.Count(session.FishId));
         Assert.True(PlayerMasteries.GetXp(player, MasteryIds.Fishing) > 0);
     }
+
+    // Tour 3 #1: Clicking river with a rod casts normally, but does NOT cast when placing a bridge (Tool.FarmObject, Kind == "bridge")
+    [Fact]
+    public void TrySelectCast_BridgeOnRiver_DoesNotCast_OtherToolsCast()
+    {
+        var inv = new Dictionary<string, int>
+        {
+            ["fishing_rod_copper"] = 1,
+            ["bait_worm"] = 2,
+        };
+
+        var bridgeOnRiver = FishingController.TrySelectCast(Db, TerrainKinds.River, inv, selectedFarmObjectKind: "bridge");
+        Assert.Null(bridgeOnRiver);
+
+        var otherToolOnRiver = FishingController.TrySelectCast(Db, TerrainKinds.River, inv, selectedFarmObjectKind: null);
+        Assert.NotNull(otherToolOnRiver);
+        Assert.Equal("fishing_rod_copper", otherToolOnRiver.Value.RodId);
+        Assert.Equal("bait_worm", otherToolOnRiver.Value.BaitId);
+
+        var otherFarmObjectOnRiver = FishingController.TrySelectCast(Db, TerrainKinds.River, inv, selectedFarmObjectKind: "fence");
+        Assert.NotNull(otherFarmObjectOnRiver);
+        Assert.Equal("fishing_rod_copper", otherFarmObjectOnRiver.Value.RodId);
+    }
+
+    // Tour 3 #2: Real GameServer + FishingController: inventory full -> rejection -> InventoryFull phase -> free slot -> RetryReel -> fish in inventory
+    [Fact]
+    public void FishingController_WithRealServer_InventoryFull_RetryAfterFreeingSlot_CatchesFish()
+    {
+        using var rig = new NetRig(
+            options: new ServerOptions
+            {
+                InventorySlots = 2,
+                StartingItems = [new("fishing_rod_wood", 1), new("wheat", 1)],
+                StartingTreasury = 2000,
+            },
+            prep: w =>
+            {
+                w.SetTile(129, 128, new Tile(TerrainKinds.Water, 0));
+                w.SetTile(126, 127, new Tile(TerrainKinds.Grass, 0));
+                w.SetTile(127, 127, new Tile(TerrainKinds.Grass, 0));
+                w.SetTile(126, 128, new Tile(TerrainKinds.Grass, 0));
+                w.SetTile(127, 128, new Tile(TerrainKinds.Grass, 0));
+            });
+
+        // Place a stockpile within interact range so the player can free an inventory slot legitimately.
+        var spAck = rig.Do(new PlaceStockpileIntent { X = 126, Y = 127, W = 2, H = 2 });
+        Assert.Equal(CommandStatus.Ok, spAck.Status);
+        for (var i = 0; i < 20 && rig.Client.Stockpiles.Count == 0; i++) rig.Step();
+        var stockpileId = rig.Client.Stockpiles.Single().Id;
+
+        var controller = new FishingController();
+        rig.Client.AckReceived += controller.OnAck;
+
+        var castAck = rig.Do(new CastLineIntent { WaterX = 129, WaterY = 128, RodId = "fishing_rod_wood" });
+        Assert.Equal(CommandStatus.Ok, castAck.Status);
+
+        const double dt = 1.0 / 60.0;
+        var serverAccum = 0.0;
+        for (var f = 0; f < 60 * 25 && controller.Phase != FishingPhase.InventoryFull; f++)
+        {
+            var held = controller.Phase == FishingPhase.Biting && controller.Gauge.FishPos > controller.Gauge.CursorPos;
+            controller.Update(rig.Client.FishingState, dt, held, intent => rig.Client.Send(intent));
+
+            serverAccum += dt;
+            while (serverAccum >= FishingController.StepSeconds)
+            {
+                serverAccum -= FishingController.StepSeconds;
+                rig.Step();
+            }
+        }
+
+        Assert.Equal(FishingPhase.InventoryFull, controller.Phase);
+        Assert.True(rig.Client.FishingState is { Active: true }, "Server must keep the fishing session active after inventory-full rejection.");
+        Assert.Equal(0, Db.Fish.Keys.Sum(id => rig.Client.Inventory.GetValueOrDefault(id)));
+
+        // Free one inventory slot by depositing wheat into the stockpile.
+        var depAck = rig.Do(new StockpileTransferIntent { StockpileId = stockpileId, Item = "wheat", N = 1, Deposit = true });
+        Assert.Equal(CommandStatus.Ok, depAck.Status);
+
+        // Retry reeling in with the exact same recorded inputs.
+        Assert.True(controller.RetryReel(intent => rig.Client.Send(intent)));
+        Assert.Equal(FishingPhase.Sent, controller.Phase);
+
+        for (var i = 0; i < 40 && rig.Client.FishingState is not null; i++)
+        {
+            rig.Step();
+            controller.Update(rig.Client.FishingState, FishingController.StepSeconds, false, intent => rig.Client.Send(intent));
+        }
+
+        Assert.Null(rig.Client.FishingState);
+        Assert.Equal(FishingPhase.Idle, controller.Phase);
+        var totalFish = Db.Fish.Keys.Sum(id => rig.Client.Inventory.GetValueOrDefault(id));
+        Assert.True(totalFish >= 1, $"Expected caught fish in client inventory after retry, got {totalFish}.");
+    }
 }

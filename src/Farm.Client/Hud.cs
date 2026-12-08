@@ -332,6 +332,7 @@ public partial class Hud : CanvasLayer
             b.Pressed += () => _s.Send(make(), what);
             _buttons.AddChild(b);
         }
+        if (_kind == PanelKind.Fishing) AddFishingButtons();
         if (_kind == PanelKind.Npc) AddNpcButtons();
         if (_kind == PanelKind.Ledger) AddRouteDraftButtons();
         if (_kind == PanelKind.FarmObjects) AddFarmObjectsButtons();

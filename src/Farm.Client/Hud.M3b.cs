@@ -37,6 +37,10 @@ public partial class Hud
             var waitSec = _s.Fishing.WaitRemainingSeconds(fs);
             sb.AppendLine($"Waiting for a bite... ({waitSec:F1}s)");
         }
+        else if (_s.Fishing.Phase == FishingPhase.InventoryFull)
+        {
+            sb.AppendLine("Inventory is full! Free a slot and click 'Reel in again'.");
+        }
         else
         {
             var gauge = _s.Fishing.Gauge;
@@ -57,7 +61,15 @@ public partial class Hud
         }
 
         wanted.Add(("Cancel fishing", () => new CancelFishingIntent(), "Cancel fishing"));
-        return "F1";
+        return $"F1:{_s.Fishing.Phase}";
+    }
+
+    private void AddFishingButtons()
+    {
+        if (_s.Fishing.Phase != FishingPhase.InventoryFull) return;
+        var retry = new Button { Text = "Reel in again" };
+        retry.Pressed += () => _s.Fishing.RetryReel(intent => _s.Send(intent, "Reel fish"));
+        _buttons.AddChild(retry);
     }
 
     private string BuildSealPanel(StringBuilder sb, List<(string Text, Func<Intent> Make, string What)> wanted)

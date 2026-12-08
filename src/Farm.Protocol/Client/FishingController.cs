@@ -1,3 +1,4 @@
+using Farm.Sim.Content;
 using Farm.Sim.Fishing;
 
 namespace Farm.Protocol.Client;
@@ -9,6 +10,7 @@ public enum FishingPhase
     Biting,
     WaitingToSend,
     Sent,
+    InventoryFull,
 }
 
 /// <summary>
@@ -41,6 +43,38 @@ public sealed class FishingController
     public IReadOnlyList<bool> Inputs => _inputs;
     public double WaitElapsedSeconds => _waitElapsed;
     public int RetryCount => _retryCount;
+
+    /// <summary>
+    /// Decides whether a left-click on a tile of <paramref name="tileKind"/> should cast a fishing line,
+    /// returning the selected rod and optional bait, or <c>null</c> when casting should be skipped
+    /// (for example when placing a bridge over a river).
+    /// </summary>
+    public static (string RodId, string? BaitId)? TrySelectCast(
+        ContentDatabase db,
+        ushort tileKind,
+        IReadOnlyDictionary<string, int> inventory,
+        string? selectedFarmObjectKind)
+    {
+        if (string.Equals(selectedFarmObjectKind, "bridge", StringComparison.Ordinal))
+            return null;
+        if (!db.IsFishable(tileKind))
+            return null;
+
+        var rod = inventory.GetValueOrDefault("fishing_rod_iron") > 0 ? "fishing_rod_iron"
+            : inventory.GetValueOrDefault("fishing_rod_copper") > 0 ? "fishing_rod_copper"
+            : inventory.GetValueOrDefault("fishing_rod_wood") > 0 ? "fishing_rod_wood"
+            : null;
+        if (rod is null)
+            return null;
+
+        string? bait = null;
+        if (rod != "fishing_rod_wood")
+        {
+            if (inventory.GetValueOrDefault("bait_rare") > 0) bait = "bait_rare";
+            else if (inventory.GetValueOrDefault("bait_worm") > 0) bait = "bait_worm";
+        }
+        return (rod, bait);
+    }
 
     public double WaitRemainingSeconds(FishingStateMsg? state)
     {
@@ -128,26 +162,46 @@ public sealed class FishingController
                 return false;
 
             case FishingPhase.Sent:
+            case FishingPhase.InventoryFull:
             default:
                 return false;
         }
     }
 
-    /// <summary>Observes server command acknowledgements to retry if <see cref="ReelFishIntent"/> arrived too early.</summary>
+    /// <summary>
+    /// Re-sends the recorded gauge inputs after an <see cref="FishingPhase.InventoryFull"/> rejection.
+    /// Returns <c>true</c> if the reel intent was sent.
+    /// </summary>
+    public bool RetryReel(Func<ReelFishIntent, uint> sendReel)
+    {
+        if (Phase != FishingPhase.InventoryFull || _inputs.Count == 0)
+            return false;
+
+        _pendingSeq = sendReel(new ReelFishIntent { Inputs = _inputs.ToList() });
+        Phase = FishingPhase.Sent;
+        return true;
+    }
+
+    /// <summary>Observes server command acknowledgements to retry if <see cref="ReelFishIntent"/> arrived too early or inventory was full.</summary>
     public void OnAck(CommandAck ack)
     {
         if (Phase != FishingPhase.Sent || _pendingSeq == 0 || ack.ClientSeq != _pendingSeq)
             return;
 
         _pendingSeq = 0;
-        if (ack.Status == CommandStatus.Rejected
-            && !string.IsNullOrEmpty(ack.Error)
-            && ack.Error.Contains("too early", StringComparison.OrdinalIgnoreCase)
-            && _retryCount < MaxEarlyRetries)
+        if (ack.Status == CommandStatus.Rejected && !string.IsNullOrEmpty(ack.Error))
         {
-            _retryCount++;
-            _sendDelay = DefaultRetryDelayTicks * StepSeconds;
-            Phase = FishingPhase.WaitingToSend;
+            if (ack.Error.Contains("too early", StringComparison.OrdinalIgnoreCase)
+                && _retryCount < MaxEarlyRetries)
+            {
+                _retryCount++;
+                _sendDelay = DefaultRetryDelayTicks * StepSeconds;
+                Phase = FishingPhase.WaitingToSend;
+            }
+            else if (ack.Error.Contains("inventory is full", StringComparison.OrdinalIgnoreCase))
+            {
+                Phase = FishingPhase.InventoryFull;
+            }
         }
     }
 
