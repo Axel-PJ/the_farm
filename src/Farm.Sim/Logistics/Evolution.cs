@@ -34,7 +34,7 @@ public sealed class EvolutionSystem(ContentDatabase db) : ISimSystem
             }
             if (turned) EvaluateSeason(world, e, sp, s);
 
-            var env = world.GetTile(e.X, e.Y).Indoor ? "indoor" : "outdoor";
+            var env = world.GetTile(e.X, e.Y).Environment;
             s.EnvTicksThisSeason[env] = s.EnvTicksThisSeason.GetValueOrDefault(env) + ctx.Steps;
             Workers.SetState(e, s);
         }

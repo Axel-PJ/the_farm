@@ -32,7 +32,7 @@ internal static partial class JobBoard
         _ => true,
     };
 
-    public static string EnvAt(World world, int x, int y) => world.GetTile(x, y).Indoor ? "indoor" : "outdoor";
+    public static string EnvAt(World world, int x, int y) => world.GetTile(x, y).Environment;
 
     /// <summary>Hard eligibility (ADR-003/004): capability, priority, schedule, environment, powered. Checked only when picking.</summary>
     public static bool Eligible(Snapshot snap, WorkerInfo w, Offer o)
