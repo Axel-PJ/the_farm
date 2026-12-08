@@ -4,6 +4,7 @@ using Farm.Sim.Content;
 using Farm.Sim.Farming;
 using Farm.Sim.Logistics;
 using Farm.Sim.Save;
+using Farm.Sim.WorldGen;
 
 namespace Farm.Server;
 
@@ -32,19 +33,20 @@ public sealed class ServerHost : IDisposable
         _store = config.SavePath is null ? null : new SaveStore(config.SavePath);
         if (_store is { Exists: true })
         {
-            var loaded = _store.Load(db.Config.DaysPerSeason);
+            LoadedSave loaded;
+            try { loaded = _store.Load(db.Config.DaysPerSeason); }
+            catch { transport.Dispose(); throw; } // the host owns the transport: a refused save must not keep the port open
             if (loaded.ContentHash != db.Hash) Log("warning: save was written with different content");
             World = loaded.World;
             Log($"loaded save {config.SavePath}");
         }
         else
         {
-            World = new World(db.Config.DaysPerSeason);
-            Farm.Sim.Construction.WorldSeeder.Seed(World, db); // run-down Farmhouse + Landmark ruins
+            World = WorldFactory.CreateNew(db, baseOptions?.WorldSeed ?? (ulong)Random.Shared.NextInt64());
             Log(_store is null ? "no save_path: world is not persisted" : $"new world at {config.SavePath}");
+            Log($"world seed {World.Seed}");
         }
 
-        Farm.Sim.WorldGen.ResourceNodeSeeder.Seed(World, db); // new worlds, and saves from before M2 Step 4 (no-op once any node exists)
         Farming = new FarmingSystem(db);
         Loop = new TickLoop(World, config.TickRate);
         Loop.AddSystem(Farming);
