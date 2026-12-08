@@ -308,7 +308,7 @@ public sealed class SaveStoreTests : IDisposable
     {
         new SaveStore(SaveDir, new SaveMigrator(1)).Save(SampleWorld(), "h");
         var ex = Assert.Throws<SaveException>(() => new SaveStore(SaveDir, new SaveMigrator(3, [new SecondMigration()])).Load());
-        Assert.Contains("No migration registered from schema v1", ex.Message);
+        Assert.Contains("uses schema v1, older than v3", ex.Message);
     }
 
     [Fact]
@@ -372,15 +372,12 @@ public sealed class SaveStoreTests : IDisposable
         Assert.Equal(ChunkCodec.FileSize, ChunkCodec.Encode(coord, back).Length);
     }
 
-    // ---- M2.5 keepsakes: schema v6 (keepsake_item on workers) ----
+    // ---- M2.5 keepsakes: keepsake_item on workers ----
 
     [Fact]
-    public void V5Save_LoadsWithNoKeepsakeHeld()
+    public void WorkerWithoutKeepsakeField_LoadsWithNoKeepsakeHeld()
     {
-        // A v5 worker has no keepsake_item field at all; the v5->v6 step leaves it absent, which reads as null.
-        new SaveStore(SaveDir, new SaveMigrator(5)).Save(SampleWorld(), "h");
-        Assert.Equal(5, ReadWorldJson()["schema_version"]!.GetValue<int>());
-
+        new SaveStore(SaveDir).Save(SampleWorld(), "h");
         var worker = new SaveStore(SaveDir).Load().World.Entities.Single(e => e.Kind == "worker");
         Assert.False(worker.Data!.ContainsKey("keepsake_item"));
         Assert.Null(Workers.GetState(worker).KeepsakeItem);

@@ -32,6 +32,10 @@ public sealed record LoadedSave(World World, string ContentHash);
 /// <para>
 /// The previous save is first copied into the rolling backups at <c>&lt;path&gt;.backups/NNNNNN/</c> (a sibling, so it survives the swap).
 /// </para>
+/// <para>
+/// A save older than the current version with no migration path is refused by both <see cref="Load"/> and <see cref="Save"/>
+/// before anything on disk is renamed, deleted or written (ADR-008 §7).
+/// </para>
 /// </summary>
 public sealed partial class SaveStore(string path, SaveMigrator? migrator = null, SaveStoreOptions? options = null)
 {
@@ -54,6 +58,7 @@ public sealed partial class SaveStore(string path, SaveMigrator? migrator = null
 
     public void Save(World world, string contentHash)
     {
+        RefuseObsoleteSave();
         RecoverInterruptedSwap();
         var staging = StagingPath;
         if (Directory.Exists(staging)) Directory.Delete(staging, true);
@@ -81,6 +86,7 @@ public sealed partial class SaveStore(string path, SaveMigrator? migrator = null
         {
             SchemaVersion = _migrator.CurrentVersion,
             ContentHash = contentHash,
+            WorldSeed = world.Seed,
             Clock = new ClockDto(world.Clock.Day, world.Clock.TickOfDay, world.Clock.TickCount),
             DaysPerSeason = world.Clock.DaysPerSeason,
             Treasury = world.Treasury,
@@ -117,6 +123,31 @@ public sealed partial class SaveStore(string path, SaveMigrator? migrator = null
     private void Check(string stage) => _options.Checkpoint?.Invoke(stage);
 
     /// <summary>
+    /// Read-only: must run before <see cref="RecoverInterruptedSwap"/>, which renames and deletes directories.
+    /// An unreadable version is left to the normal load/save paths.
+    /// </summary>
+    private void RefuseObsoleteSave()
+    {
+        var file = System.IO.Path.Combine(Path, SaveFormat.WorldFile);
+        if (!File.Exists(file)) file = System.IO.Path.Combine(OldPath, SaveFormat.WorldFile);
+        if (!File.Exists(file)) return;
+
+        int version;
+        try
+        {
+            if (ReadJson(file)["schema_version"] is not { } node) return;
+            version = node.GetValue<int>();
+        }
+        catch (Exception ex) when (ex is SaveException or JsonException or InvalidDataException or InvalidOperationException or FormatException)
+        {
+            return;
+        }
+
+        if (version < _migrator.CurrentVersion && !_migrator.CanMigrate(version))
+            throw new SaveException($"Save at {Path} uses schema v{version}, older than v{_migrator.CurrentVersion}, and cannot be loaded. The files were left untouched; choose another save path to start a new world.");
+    }
+
+    /// <summary>
     /// Heals leftovers of an interrupted <see cref="Save"/>: live missing + <c>.old</c> present => restore <c>.old</c>;
     /// both present => swap completed, drop <c>.old</c>. A stale staging directory is always discarded.
     /// </summary>
@@ -140,6 +171,7 @@ public sealed partial class SaveStore(string path, SaveMigrator? migrator = null
     /// <param name="daysPerSeason">Content-provided season length; overrides the value stored in the save when given.</param>
     public LoadedSave Load(int? daysPerSeason = null)
     {
+        RefuseObsoleteSave();
         RecoverInterruptedSwap();
         if (!Exists) throw new FileNotFoundException($"No save found at {Path}.");
         try
@@ -179,6 +211,7 @@ public sealed partial class SaveStore(string path, SaveMigrator? migrator = null
 
         var world = new World(daysPerSeasonOverride ?? meta.DaysPerSeason);
         world.Clock.Restore(meta.Clock.Day, meta.Clock.TickOfDay, meta.Clock.TickCount);
+        world.Seed = meta.WorldSeed;
         world.Treasury = meta.Treasury;
         foreach (var t in meta.Tech) world.Tech.Add(t);
         foreach (var c in meta.Contracts) world.Contracts.Completed.Add(c);
@@ -279,6 +312,8 @@ public sealed partial class SaveStore(string path, SaveMigrator? migrator = null
     {
         public int SchemaVersion { get; set; }
         public string ContentHash { get; set; } = "";
+        /// <summary>World generation seed (schema v7).</summary>
+        public ulong WorldSeed { get; set; }
         public ClockDto Clock { get; set; } = new(1, 0, 0);
         public int DaysPerSeason { get; set; } = WorldClock.DefaultDaysPerSeason;
         public long Treasury { get; set; }

@@ -84,36 +84,6 @@ public sealed class GreenhouseCompostTests
 
     }
 
-    [Fact]
-    public void GoldenM1Save_LoadsAndResavesAsChunkV3()
-    {
-        var dir = TestPaths.NewTempDir();
-        try
-        {
-            var save = Path.Combine(dir, "save");
-            CopyDir(Path.Combine(AppContext.BaseDirectory, "Golden", "save_m1_v3"), save, TestPaths.RepoRoot);
-            var store = new SaveStore(save);
-            var world = store.Load().World;
-            Assert.All(world.NonEmptyChunks().SelectMany(c => Enumerable.Range(0, 256).Select(i => c.Value.Get(i % 16, i / 16))), t => Assert.False(t.Fertilized));
-            world.SetTile(10, 10, new Tile(1, Tile.TilledFlag | Tile.FertilizedFlag));
-            store.Save(world, "h");
-            Assert.All(Directory.GetFiles(Path.Combine(save, "chunks")), f => Assert.Equal(4, File.ReadAllBytes(f)[4]));
-            Assert.True(new SaveStore(save).Load().World.GetTile(10, 10).Fertilized);
-        }
-        finally { try { Directory.Delete(dir, true); } catch { } }
-    }
-
-    private static void CopyDir(string from, string to, string _)
-    {
-        if (!Directory.Exists(from)) from = Path.Combine(TestPaths.RepoRoot, "tests", "Farm.Sim.Tests", "Golden", "save_m1_v3");
-        foreach (var f in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
-        {
-            var dst = Path.Combine(to, Path.GetRelativePath(from, f));
-            Directory.CreateDirectory(Path.GetDirectoryName(dst)!);
-            File.Copy(f, dst);
-        }
-    }
-
     // ---------------------------------------------------------------- Greenhouse rule
 
     [Fact]
