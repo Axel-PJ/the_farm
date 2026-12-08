@@ -1,0 +1,168 @@
+{
+  "id": "mana_bloom",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763",
+    "w": "#8a6142",
+    "s": "#5d6170",
+    "p": "#d1586a",
+    "n": "#7d8fc4",
+    "e": "#46e6e0"
+  },
+  "parts": {
+    "soil": [
+      "..wwwwww..",
+      "wwwwwwwwbb",
+      ".bbbbbbbb."
+    ],
+    "bulb": [
+      "..e...",
+      "..n...",
+      ".nnns.",
+      "nhnnss",
+      ".nnss."
+    ],
+    "sprout": [
+      ".....nn.....",
+      ".....ns.....",
+      ".nn..ns..nn.",
+      "nnnn.ns.nnss",
+      ".snnnnsnnss.",
+      "...snnnnss..",
+      ".....ss....."
+    ],
+    "leaves": [
+      ".nn......nn.",
+      "nnnn....nnss",
+      ".snnn..nnss.",
+      "...snnnnss.."
+    ],
+    "bud": [
+      "..nn..",
+      ".nnns.",
+      "nhnnss",
+      "nnenss",
+      ".nnss.",
+      "..ns..",
+      "..ns..",
+      "..ns..",
+      "..ns.."
+    ],
+    "stem": [
+      "ns",
+      "ns",
+      "ns"
+    ],
+    "half_flower": [
+      "....ee....",
+      ".e.ehhe.e.",
+      "ee.ehhe.ee",
+      "eneehheene",
+      "nneeeeeenn",
+      ".nneeeenn.",
+      "...nnnn..."
+    ],
+    "bloom_a": [
+      "......ee......",
+      ".....ehhe.....",
+      "..ee.ehhe.ee..",
+      "..ehheeeehhe..",
+      "...ehhhhhhe...",
+      ".eeehheehheee.",
+      "ehhhhheehhhhhe",
+      ".eeeehhhheeee.",
+      "..ehheeeehhe..",
+      "..nee.ee.een.."
+    ],
+    "bloom_b": [
+      "......ee......",
+      ".....eeee.....",
+      "..ee.ehhe.ee..",
+      "..eeeehheeee..",
+      "...eehhhhee...",
+      ".eeehhhhhheee.",
+      "eeeehhhhhheeee",
+      ".eeeehhhheeee.",
+      "..eeeehheeee..",
+      "..nee.ee.een.."
+    ],
+    "spark": [
+      "h"
+    ]
+  },
+  "animations": {
+    "stage0": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "soil", "x": 3, "y": 12 },
+          { "part": "bulb", "x": 5, "y": 8 }
+        ]
+      }
+    ],
+    "stage1": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "soil", "x": 3, "y": 12 },
+          { "part": "sprout", "x": 2, "y": 6 }
+        ]
+      }
+    ],
+    "stage2": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "soil", "x": 3, "y": 12 },
+          { "part": "leaves", "x": 2, "y": 9 },
+          { "part": "bud", "x": 5, "y": 3 }
+        ]
+      }
+    ],
+    "stage3": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "soil", "x": 3, "y": 12 },
+          { "part": "leaves", "x": 2, "y": 9 },
+          { "part": "stem", "x": 7, "y": 9 },
+          { "part": "half_flower", "x": 3, "y": 2 }
+        ]
+      }
+    ],
+    "ready": [
+      {
+        "ms": 360,
+        "layers": [
+          { "part": "soil", "x": 3, "y": 12 },
+          { "part": "leaves", "x": 2, "y": 9 },
+          { "part": "stem", "x": 7, "y": 9 },
+          { "part": "bloom_a", "x": 1, "y": 1 },
+          { "part": "spark", "x": 2, "y": 1 }
+        ]
+      },
+      {
+        "ms": 360,
+        "layers": [
+          { "part": "soil", "x": 3, "y": 12 },
+          { "part": "leaves", "x": 2, "y": 9 },
+          { "part": "stem", "x": 7, "y": 9 },
+          { "part": "bloom_b", "x": 1, "y": 1 },
+          { "part": "spark", "x": 13, "y": 2 }
+        ]
+      }
+    ]
+  }
+}

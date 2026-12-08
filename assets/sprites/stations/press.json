@@ -1,0 +1,109 @@
+{
+  "id": "press",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763",
+    "w": "#8a6142",
+    "s": "#5d6170",
+    "p": "#d1586a",
+    "n": "#7d8fc4",
+    "e": "#46e6e0"
+  },
+  "parts": {
+    "tub": [
+      "..bbbbbb..",
+      ".twppppwb.",
+      "tpoppppppb",
+      "ttwwwwwwbb",
+      "nsssssssss",
+      "twwbwwbwbb",
+      "nsssssssss",
+      ".bbbbbbbb."
+    ],
+    "handle": [
+      "ttwwwwbb"
+    ],
+    "screw": [
+      "ns",
+      "si",
+      "ns",
+      "si"
+    ],
+    "plate": [
+      "ttwwwb",
+      "bbbbbb"
+    ],
+    "spout": [
+      "ns"
+    ],
+    "bowl": [
+      "opp",
+      "twb",
+      "wbb"
+    ],
+    "drop_small": [
+      "p"
+    ],
+    "drop_long": [
+      "o",
+      "p"
+    ],
+    "splash": [
+      "y....p"
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 500,
+        "layers": [
+          { "part": "tub", "x": 2, "y": 7 },
+          { "part": "screw", "x": 6, "y": 2 },
+          { "part": "handle", "x": 3, "y": 1 },
+          { "part": "plate", "x": 4, "y": 6 },
+          { "part": "spout", "x": 12, "y": 10 },
+          { "part": "bowl", "x": 12, "y": 12 }
+        ]
+      }
+    ],
+    "work": [
+      {
+        "ms": 220,
+        "layers": [
+          { "part": "tub", "x": 2, "y": 7 },
+          { "part": "screw", "x": 6, "y": 3 },
+          { "part": "handle", "x": 3, "y": 2 },
+          { "part": "plate", "x": 4, "y": 7 },
+          { "part": "spout", "x": 12, "y": 10 },
+          { "part": "drop_small", "x": 13, "y": 10 },
+          { "part": "bowl", "x": 12, "y": 12 }
+        ]
+      },
+      {
+        "ms": 220,
+        "layers": [
+          { "part": "tub", "x": 2, "y": 7 },
+          { "part": "screw", "x": 6, "y": 4 },
+          { "part": "handle", "x": 3, "y": 3 },
+          { "part": "plate", "x": 4, "y": 8 },
+          { "part": "splash", "x": 4, "y": 8 },
+          { "part": "spout", "x": 12, "y": 10 },
+          { "part": "drop_long", "x": 13, "y": 10 },
+          { "part": "bowl", "x": 12, "y": 12 }
+        ]
+      }
+    ]
+  }
+}

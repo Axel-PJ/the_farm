@@ -1,0 +1,122 @@
+{
+  "id": "well",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763",
+    "w": "#8a6142",
+    "s": "#5d6170",
+    "p": "#d1586a",
+    "n": "#7d8fc4",
+    "e": "#46e6e0"
+  },
+  "parts": {
+    "roof": [
+      "....ttwwwb....",
+      "..ttwwwwwwbb..",
+      ".twwbwwwbwwbb.",
+      "twwwwwwwwwbbbb",
+      "bbbbbbbbbbbbbb"
+    ],
+    "post_l": [
+      "w",
+      "w",
+      "w"
+    ],
+    "post_r": [
+      "b",
+      "b",
+      "b"
+    ],
+    "axle": [
+      "twwwwwwwwb"
+    ],
+    "basin": [
+      "...ccssssss...",
+      ".ccsiiiiiisss.",
+      "ccinnhnnnnniss",
+      "cssnnnnnnnnsss",
+      "sssssssssssssi",
+      "scsisscsississ",
+      ".sssisssisssi."
+    ],
+    "rope_short": [
+      "t"
+    ],
+    "rope_long": [
+      "t",
+      "t",
+      "t"
+    ],
+    "bucket": [
+      "hnnn",
+      "twwb",
+      ".wb."
+    ],
+    "drops_a": [
+      "n..",
+      "...",
+      "..h"
+    ],
+    "drops_b": [
+      "..h",
+      "n..",
+      "..."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 600,
+        "layers": [
+          { "part": "post_l", "x": 2, "y": 6 },
+          { "part": "post_r", "x": 13, "y": 6 },
+          { "part": "basin", "x": 1, "y": 8 },
+          { "part": "axle", "x": 3, "y": 6 },
+          { "part": "rope_short", "x": 7, "y": 7 },
+          { "part": "bucket", "x": 6, "y": 8 },
+          { "part": "roof", "x": 1, "y": 1 }
+        ]
+      }
+    ],
+    "work": [
+      {
+        "ms": 240,
+        "layers": [
+          { "part": "post_l", "x": 2, "y": 6 },
+          { "part": "post_r", "x": 13, "y": 6 },
+          { "part": "basin", "x": 1, "y": 8 },
+          { "part": "axle", "x": 3, "y": 6 },
+          { "part": "rope_long", "x": 7, "y": 7 },
+          { "part": "bucket", "x": 6, "y": 10 },
+          { "part": "drops_a", "x": 10, "y": 10 },
+          { "part": "roof", "x": 1, "y": 1 }
+        ]
+      },
+      {
+        "ms": 240,
+        "layers": [
+          { "part": "post_l", "x": 2, "y": 6 },
+          { "part": "post_r", "x": 13, "y": 6 },
+          { "part": "basin", "x": 1, "y": 8 },
+          { "part": "axle", "x": 3, "y": 6 },
+          { "part": "rope_short", "x": 7, "y": 7 },
+          { "part": "bucket", "x": 6, "y": 8 },
+          { "part": "drops_b", "x": 6, "y": 11 },
+          { "part": "roof", "x": 1, "y": 1 }
+        ]
+      }
+    ]
+  }
+}

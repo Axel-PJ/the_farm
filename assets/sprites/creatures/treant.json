@@ -1,0 +1,182 @@
+{
+  "id": "treant",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763",
+    "w": "#8a6142",
+    "s": "#5d6170",
+    "p": "#d1586a",
+    "n": "#7d8fc4",
+    "e": "#46e6e0"
+  },
+  "parts": {
+    "tuft": [
+      "...vv.",
+      "vv.vl.",
+      ".vlg..",
+      "..g...",
+      "..g..."
+    ],
+    "ear_l": [
+      "vv..",
+      "vvl.",
+      ".llg",
+      "..gg"
+    ],
+    "ear_r": [
+      "..vl",
+      ".vlg",
+      "llg.",
+      "gg.."
+    ],
+    "droop_l": [
+      "..lg",
+      ".llg",
+      "vvg.",
+      "vv.."
+    ],
+    "droop_r": [
+      "gl..",
+      "gll.",
+      ".gvl",
+      "..ll"
+    ],
+    "body": [
+      "..vvll..",
+      ".vvllll.",
+      "vvlllllg",
+      "vlllllgg",
+      "llllllgg",
+      ".llllgg.",
+      "..gggg.."
+    ],
+    "eyes": [
+      "i..i"
+    ],
+    "eyes_closed": [
+      "ii..ii"
+    ],
+    "foot": [
+      "ww",
+      "wb"
+    ],
+    "roots": [
+      "..wwwwwwww..",
+      "wwb.wb.wb.bb"
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 500,
+        "layers": [
+          { "part": "ear_l", "x": 1, "y": 4 },
+          { "part": "ear_r", "x": 11, "y": 4 },
+          { "part": "tuft", "x": 5, "y": 1 },
+          { "part": "foot", "x": 5, "y": 13 },
+          { "part": "foot", "x": 9, "y": 13 },
+          { "part": "body", "x": 4, "y": 6 },
+          { "part": "eyes", "x": 6, "y": 9 }
+        ]
+      },
+      {
+        "ms": 500,
+        "layers": [
+          { "part": "ear_l", "x": 1, "y": 5 },
+          { "part": "ear_r", "x": 11, "y": 5 },
+          { "part": "tuft", "x": 5, "y": 2 },
+          { "part": "foot", "x": 5, "y": 13 },
+          { "part": "foot", "x": 9, "y": 13 },
+          { "part": "body", "x": 4, "y": 7 },
+          { "part": "eyes", "x": 6, "y": 10 }
+        ]
+      }
+    ],
+    "walk": [
+      {
+        "ms": 140,
+        "layers": [
+          { "part": "ear_l", "x": 1, "y": 4 },
+          { "part": "ear_r", "x": 11, "y": 4 },
+          { "part": "tuft", "x": 5, "y": 1 },
+          { "part": "foot", "x": 5, "y": 12 },
+          { "part": "foot", "x": 9, "y": 13 },
+          { "part": "body", "x": 4, "y": 6 },
+          { "part": "eyes", "x": 6, "y": 9 }
+        ]
+      },
+      {
+        "ms": 140,
+        "layers": [
+          { "part": "ear_l", "x": 1, "y": 4 },
+          { "part": "ear_r", "x": 11, "y": 4 },
+          { "part": "tuft", "x": 4, "y": 2 },
+          { "part": "foot", "x": 5, "y": 13 },
+          { "part": "foot", "x": 9, "y": 13 },
+          { "part": "body", "x": 4, "y": 7 },
+          { "part": "eyes", "x": 6, "y": 10 }
+        ]
+      },
+      {
+        "ms": 140,
+        "layers": [
+          { "part": "ear_l", "x": 1, "y": 4 },
+          { "part": "ear_r", "x": 11, "y": 4 },
+          { "part": "tuft", "x": 5, "y": 1 },
+          { "part": "foot", "x": 5, "y": 13 },
+          { "part": "foot", "x": 9, "y": 12 },
+          { "part": "body", "x": 4, "y": 6 },
+          { "part": "eyes", "x": 6, "y": 9 }
+        ]
+      },
+      {
+        "ms": 140,
+        "layers": [
+          { "part": "ear_l", "x": 1, "y": 4 },
+          { "part": "ear_r", "x": 11, "y": 4 },
+          { "part": "tuft", "x": 6, "y": 2 },
+          { "part": "foot", "x": 5, "y": 13 },
+          { "part": "foot", "x": 9, "y": 13 },
+          { "part": "body", "x": 4, "y": 7 },
+          { "part": "eyes", "x": 6, "y": 10 }
+        ]
+      }
+    ],
+    "sleep": [
+      {
+        "ms": 800,
+        "layers": [
+          { "part": "roots", "x": 2, "y": 13 },
+          { "part": "droop_l", "x": 1, "y": 9 },
+          { "part": "droop_r", "x": 11, "y": 9 },
+          { "part": "tuft", "x": 5, "y": 3 },
+          { "part": "body", "x": 4, "y": 7 },
+          { "part": "eyes_closed", "x": 5, "y": 10 }
+        ]
+      },
+      {
+        "ms": 800,
+        "layers": [
+          { "part": "roots", "x": 2, "y": 13 },
+          { "part": "droop_l", "x": 1, "y": 10 },
+          { "part": "droop_r", "x": 11, "y": 10 },
+          { "part": "tuft", "x": 5, "y": 4 },
+          { "part": "body", "x": 4, "y": 8 },
+          { "part": "eyes_closed", "x": 5, "y": 11 }
+        ]
+      }
+    ]
+  }
+}
