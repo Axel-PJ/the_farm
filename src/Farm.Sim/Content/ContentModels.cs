@@ -337,3 +337,17 @@ public sealed class BuildingDef : ContentObject
 
     public bool IsLandmark => Kind == "landmark";
 }
+
+/// <summary>
+/// A terrain type (<c>terrain.json</c>, M3a). <see cref="Kind"/> is the value stored in <c>Tile.Kind</c>; the flags drive
+/// pathing (<see cref="Walkable"/>), fishing (<see cref="Fishable"/>) and construction (<see cref="Buildable"/>).
+/// </summary>
+public sealed class TerrainDef : ContentObject
+{
+    public string Id { get; set; } = "";
+    public int Kind { get; set; }
+    public string Name { get; set; } = "";
+    public bool Walkable { get; set; }
+    public bool Fishable { get; set; }
+    public bool Buildable { get; set; }
+}

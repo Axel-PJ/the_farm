@@ -32,6 +32,8 @@ public sealed class ContentDatabase
     public IReadOnlyDictionary<string, NpcDef> Npcs { get; init; } = new Dictionary<string, NpcDef>();
     /// <summary>Golem parts (<c>parts.json</c>). Empty when the file is absent.</summary>
     public IReadOnlyDictionary<string, PartDef> Parts { get; init; } = new Dictionary<string, PartDef>();
+    /// <summary>Terrain types (<c>terrain.json</c>, M3a), keyed by id. Empty when the file is absent.</summary>
+    public IReadOnlyDictionary<string, TerrainDef> Terrain { get; init; } = new Dictionary<string, TerrainDef>();
     public required MerchantDef Merchant { get; init; }
     public required ConfigDef Config { get; init; }
     /// <summary>Lowercase hex SHA-256 over canonicalised content files.</summary>
@@ -44,4 +46,33 @@ public sealed class ContentDatabase
     /// <summary>The species as it behaves at <paramref name="stageId"/> (stage capabilities and stats merged in); cached.</summary>
     public SpeciesDef EffectiveSpecies(string speciesId, string stageId) =>
         _effective.GetOrAdd((speciesId, stageId), k => SpeciesEvolution.Effective(Species[k.Species], k.Stage));
+
+    /// <summary><see cref="Terrain"/> indexed by <c>Tile.Kind</c>, built once on first use (no LINQ on the pathfinding path).</summary>
+    private readonly Lazy<TerrainDef?[]> _terrainByKind;
+
+    public ContentDatabase() => _terrainByKind = new(() => IndexTerrain(Terrain));
+
+    /// <summary>Walkable unless the kind is a known non-walkable terrain. Unknown kinds (or no <c>terrain.json</c>) are walkable.</summary>
+    public bool IsWalkable(ushort kind) => TerrainAt(kind) is not { } t || t.Walkable;
+
+    /// <summary>Fishable only when the kind is a known terrain marked fishable. Unknown kinds are not fishable.</summary>
+    public bool IsFishable(ushort kind) => TerrainAt(kind) is { } t && t.Fishable;
+
+    /// <summary>Buildable unless the kind is a known non-buildable terrain. Unknown kinds (or no <c>terrain.json</c>) are buildable.</summary>
+    public bool IsBuildable(ushort kind) => TerrainAt(kind) is not { } t || t.Buildable;
+
+    private TerrainDef? TerrainAt(ushort kind)
+    {
+        var table = _terrainByKind.Value;
+        return kind < table.Length ? table[kind] : null;
+    }
+
+    private static TerrainDef?[] IndexTerrain(IReadOnlyDictionary<string, TerrainDef> terrain)
+    {
+        var kinds = terrain.Values.Where(t => t.Kind is >= 0 and <= ushort.MaxValue).ToList();
+        if (kinds.Count == 0) return [];
+        var table = new TerrainDef?[kinds.Max(t => t.Kind) + 1];
+        foreach (var t in kinds) table[t.Kind] ??= t;
+        return table;
+    }
 }

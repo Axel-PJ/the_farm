@@ -1,0 +1,9 @@
+[
+  { "id": "grass",     "kind": 0, "name": "Herbe",      "walkable": true,  "fishable": false, "buildable": true },
+  { "id": "water",     "kind": 1, "name": "Eau",        "walkable": false, "fishable": true,  "buildable": false },
+  { "id": "river",     "kind": 2, "name": "Rivière",    "walkable": false, "fishable": true,  "buildable": false },
+  { "id": "rock",      "kind": 3, "name": "Roche",      "walkable": true,  "fishable": false, "buildable": true },
+  { "id": "wall",      "kind": 4, "name": "Paroi",      "walkable": false, "fishable": false, "buildable": false },
+  { "id": "dock",      "kind": 5, "name": "Ponton",     "walkable": true,  "fishable": false, "buildable": false },
+  { "id": "waterfall", "kind": 6, "name": "Cascade",    "walkable": false, "fishable": false, "buildable": false }
+]
