@@ -5,6 +5,6 @@
   { "id": "rock",      "kind": 3, "name": "Roche",      "walkable": true,  "fishable": false, "buildable": true },
   { "id": "wall",      "kind": 4, "name": "Paroi",      "walkable": false, "fishable": false, "buildable": false },
   { "id": "dock",      "kind": 5, "name": "Ponton",     "walkable": true,  "fishable": false, "buildable": false },
-  { "id": "waterfall", "kind": 6, "name": "Cascade",    "walkable": false, "fishable": false, "buildable": false },
+  { "id": "waterfall", "kind": 6, "name": "Cascade",    "walkable": false, "fishable": true,  "buildable": false },
   { "id": "bridge",    "kind": 7, "name": "Bridge",     "walkable": true,  "fishable": false, "buildable": false }
 ]

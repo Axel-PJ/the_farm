@@ -16,6 +16,11 @@ internal static partial class ContentValidator
         "double_ore_chance",
         "fine_quality_chance",
         "masterwork_quality_chance",
+        "bite_wait_reduction",
+        "capture_window_bonus",
+        "rare_livestock_chance",
+        "livestock_yield_bonus",
+        "pen_capacity_bonus",
     ];
 
     private static readonly HashSet<string> ChanceMasteryBonuses =
@@ -25,6 +30,9 @@ internal static partial class ContentValidator
         "double_ore_chance",
         "fine_quality_chance",
         "masterwork_quality_chance",
+        "bite_wait_reduction",
+        "rare_livestock_chance",
+        "livestock_yield_bonus",
     ];
 
     private static void ValidateMasteries(ContentDatabase db, List<ContentIssue> e)

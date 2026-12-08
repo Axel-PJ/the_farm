@@ -1,0 +1,39 @@
+{
+  "id": "waterfall_salmon",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "B": "#6a9bb5",
+    "P": "#f3a0b0",
+    "T": "#3a6f8f",
+    "h": "#fff4d6",
+    "i": "#211c2b",
+    "p": "#d1586a"
+  },
+  "parts": {
+    "icon": [
+      ".....TT....",
+      "..BTTTTB...",
+      ".TTiTpppT.T",
+      "TTTppppppTT",
+      ".TPhhhhhpp.",
+      "..BBppppB..",
+      ".....TT...."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 2,
+            "y": 4
+          }
+        ]
+      }
+    ]
+  }
+}

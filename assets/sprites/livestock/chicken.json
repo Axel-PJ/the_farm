@@ -1,0 +1,125 @@
+{
+  "id": "chicken",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "a": "#c66f2c",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "i": "#211c2b",
+    "o": "#f2a83b",
+    "p": "#d1586a",
+    "r": "#8e3245",
+    "t": "#c9a865"
+  },
+  "parts": {
+    "comb": [
+      ".pr.",
+      "ppr."
+    ],
+    "body": [
+      "...hhhc...",
+      "..hhihhc..",
+      "oohhchchh.",
+      ".rhhccccc.",
+      "..hcccttc.",
+      "..cccccc..",
+      "...tttt..."
+    ],
+    "feet_a": [
+      "o..o",
+      "a..a"
+    ],
+    "feet_b": [
+      ".oo.",
+      "a..a"
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 500,
+        "layers": [
+          {
+            "part": "feet_a",
+            "x": 6,
+            "y": 12
+          },
+          {
+            "part": "body",
+            "x": 3,
+            "y": 5
+          },
+          {
+            "part": "comb",
+            "x": 6,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "ms": 500,
+        "layers": [
+          {
+            "part": "feet_a",
+            "x": 6,
+            "y": 12
+          },
+          {
+            "part": "body",
+            "x": 3,
+            "y": 6
+          },
+          {
+            "part": "comb",
+            "x": 6,
+            "y": 4
+          }
+        ]
+      }
+    ],
+    "walk": [
+      {
+        "ms": 180,
+        "layers": [
+          {
+            "part": "feet_a",
+            "x": 6,
+            "y": 12
+          },
+          {
+            "part": "body",
+            "x": 3,
+            "y": 5
+          },
+          {
+            "part": "comb",
+            "x": 6,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "ms": 180,
+        "layers": [
+          {
+            "part": "feet_b",
+            "x": 6,
+            "y": 12
+          },
+          {
+            "part": "body",
+            "x": 3,
+            "y": 6
+          },
+          {
+            "part": "comb",
+            "x": 6,
+            "y": 4
+          }
+        ]
+      }
+    ]
+  }
+}

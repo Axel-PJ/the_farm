@@ -15,6 +15,7 @@ public partial class StructureLayer : Node2D
 
     private readonly Dictionary<ChunkCoord, (ReplicatedChunk Ref, uint Version)> _chunks = [];
     private object? _nodes, _buildings, _sites, _beds, _lights, _lastFarmObjects, _lastShortcuts, _lastRails, _lastRailStops, _lastMinecarts;
+    private int _lastMuseumCount = -1;
     private bool _ready, _shaking;
 
     public GameSession? Session { get; set; }
@@ -52,7 +53,9 @@ public partial class StructureLayer : Node2D
                 || !ReferenceEquals(c.Rails, _lastRails) || !ReferenceEquals(c.RailStops, _lastRailStops)
                 || !ReferenceEquals(c.Minecarts, _lastMinecarts)
                 || c.Minecarts.Any(mc => mc.DestinationId != 0)
+                || _lastMuseumCount != c.MuseumDonated.Count
                 || ChunksChanged(c.Chunks);
+            _lastMuseumCount = c.MuseumDonated.Count;
             (_nodes, _buildings, _sites, _beds, _lights, _lastFarmObjects, _lastShortcuts, _lastRails, _lastRailStops, _lastMinecarts) =
                 (c.ResourceNodes, c.Buildings, c.Sites, c.Beds, c.Lights, c.FarmObjects, c.Shortcuts, c.Rails, c.RailStops, c.Minecarts);
         }
@@ -83,7 +86,13 @@ public partial class StructureLayer : Node2D
         foreach (var n in c.ResourceNodes) DrawResourceNode(s, n);
 
         foreach (var b in c.Buildings)
-            if (ConstructionView.Area(b, s.Db) is { } area) DrawWalls(s, b.Def, area, runDown: false);
+        {
+            if (ConstructionView.Area(b, s.Db) is { } area)
+            {
+                DrawWalls(s, b.Def, area, runDown: false);
+                if (b.Def == "museum") DrawMuseumShowcases(s, area);
+            }
+        }
 
         foreach (var site in c.Sites)
         {
@@ -373,5 +382,46 @@ public partial class StructureLayer : Node2D
         // Damage pips once a node has been hit.
         if (s.Db.ResourceNodes.TryGetValue(n.Def, out var def) && n.Hp > 0 && n.Hp < def.Hp)
             DrawRect(new Rect2(o + new Vector2(2, 14), new Vector2(12f * n.Hp / def.Hp, 2)), Colors.Orange);
+    }
+
+    /// <summary>Draws the 4 Museum wing showcases derived from <see cref="Farm.Sim.Museum.MuseumSystem.DeriveWings"/> inside the built Museum.</summary>
+    private void DrawMuseumShowcases(GameSession s, Footprint area)
+    {
+        const int T = Atlas.TilePx;
+        var ms = new Farm.Sim.Museum.MuseumState();
+        ms.DonatedIds.UnionWith(s.Client.MuseumDonated);
+        ms.ClaimedRewards.UnionWith(s.Client.MuseumClaimed);
+        var wings = Farm.Sim.Museum.MuseumSystem.DeriveWings(s.Db, ms);
+        var innerX = area.X + 1;
+        var innerY = area.Y + 1;
+        var halfW = Math.Max(1, (area.W - 2) / 2);
+        var halfH = Math.Max(1, (area.H - 2) / 2);
+        var font = ThemeDB.FallbackFont;
+
+        for (var w = 0; w < wings.Count && w < 4; w++)
+        {
+            var wing = wings[w];
+            var col = w % 2;
+            var row = w / 2;
+            var wx = innerX + col * halfW;
+            var wy = innerY + row * halfH;
+            var wingRect = new Rect2(wx * T, wy * T, halfW * T, halfH * T);
+            DrawRect(wingRect.Grow(-1f), new Color(0.86f, 0.78f, 0.62f, 0.25f));
+            DrawRect(wingRect.Grow(-1f), new Color(0.55f, 0.42f, 0.25f, 0.7f), false, 1f);
+            if (font is not null)
+                DrawString(font, wingRect.Position + new Vector2(2, 7), $"{wing.Percent}%", HorizontalAlignment.Left, -1, 6, Colors.White);
+
+            var filled = wing.Vitrines.Where(v => v.Filled).ToList();
+            for (var i = 0; i < filled.Count; i++)
+            {
+                var itemId = filled[i].ItemId;
+                var sx = wx * T + 2 + (i % Math.Max(1, halfW)) * T;
+                var sy = wy * T + 8 + (i / Math.Max(1, halfW)) * T;
+                var caseRect = new Rect2(sx, sy, T - 4, T - 4);
+                DrawRect(caseRect, new Color(0.28f, 0.22f, 0.16f, 0.65f));
+                if (Sprites is null || !Sprites.TryDraw(this, $"item/{itemId}", caseRect))
+                    DrawCircle(caseRect.GetCenter(), 3.5f, new Color(0.95f, 0.85f, 0.35f));
+            }
+        }
     }
 }

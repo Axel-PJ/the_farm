@@ -1,0 +1,127 @@
+{
+  "id": "moss_deer",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "g": "#3f6b3a",
+    "i": "#211c2b",
+    "k": "#5e4032",
+    "l": "#6a9a45",
+    "q": "#2d4a34",
+    "u": "#3b2a26",
+    "v": "#a7c763",
+    "w": "#8a6142",
+    "z": "#b98d5e"
+  },
+  "parts": {
+    "antlers": [
+      "v.l..l.v",
+      ".g.gg.g.",
+      "..q..q.."
+    ],
+    "body": [
+      "...zzzz...",
+      "..zizziz..",
+      "..zzzzzw..",
+      "...zllzww.",
+      "..zzggzww.",
+      "..zwwwwww.",
+      "..k.....k."
+    ],
+    "legs_a": [
+      "w..w..w..w",
+      "u..u..u..u"
+    ],
+    "legs_b": [
+      ".w.w...w..",
+      ".u.u...u.."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 520,
+        "layers": [
+          {
+            "part": "legs_a",
+            "x": 3,
+            "y": 12
+          },
+          {
+            "part": "body",
+            "x": 3,
+            "y": 5
+          },
+          {
+            "part": "antlers",
+            "x": 4,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "ms": 520,
+        "layers": [
+          {
+            "part": "legs_a",
+            "x": 3,
+            "y": 12
+          },
+          {
+            "part": "body",
+            "x": 3,
+            "y": 6
+          },
+          {
+            "part": "antlers",
+            "x": 4,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "walk": [
+      {
+        "ms": 160,
+        "layers": [
+          {
+            "part": "legs_a",
+            "x": 3,
+            "y": 12
+          },
+          {
+            "part": "body",
+            "x": 3,
+            "y": 5
+          },
+          {
+            "part": "antlers",
+            "x": 4,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "ms": 160,
+        "layers": [
+          {
+            "part": "legs_b",
+            "x": 3,
+            "y": 12
+          },
+          {
+            "part": "body",
+            "x": 3,
+            "y": 6
+          },
+          {
+            "part": "antlers",
+            "x": 4,
+            "y": 3
+          }
+        ]
+      }
+    ]
+  }
+}

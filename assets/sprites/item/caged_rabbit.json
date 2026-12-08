@@ -1,0 +1,40 @@
+{
+  "id": "caged_rabbit",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "P": "#f3a0b0",
+    "i": "#211c2b",
+    "k": "#5e4032",
+    "m": "#8b8f99",
+    "w": "#8a6142",
+    "z": "#b98d5e"
+  },
+  "parts": {
+    "icon": [
+      "...z..z...",
+      "..zPzzPz..",
+      ".zzzzzzzz.",
+      ".zwizzzwk.",
+      ".zwzPzzwk.",
+      ".zwzzmzwk.",
+      ".zwwwwwwk.",
+      "..kkkkkk.."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 3,
+            "y": 4
+          }
+        ]
+      }
+    ]
+  }
+}

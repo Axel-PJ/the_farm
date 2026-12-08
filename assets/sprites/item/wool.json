@@ -1,0 +1,36 @@
+{
+  "id": "wool",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "i": "#211c2b",
+    "t": "#c9a865"
+  },
+  "parts": {
+    "icon": [
+      "..hhhh....",
+      ".hhhhhhc..",
+      "hhhchhhhc.",
+      "hchcchccct",
+      "ccctcccttt",
+      ".tttttttt."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 3,
+            "y": 5
+          }
+        ]
+      }
+    ]
+  }
+}

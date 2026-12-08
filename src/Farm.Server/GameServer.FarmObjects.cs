@@ -32,6 +32,11 @@ public sealed partial class GameServer
 
     private bool CheckMasteryUnlock(Entity player, string planId, out string error)
     {
+        if (World.Tech.Contains($"plan_{planId}"))
+        {
+            error = "";
+            return true;
+        }
         if (TryGetRequiredMasteryUnlock(planId, out var masteryId, out var level)
             && !PlayerMasteries.HasUnlock(_db, player, planId))
         {
@@ -47,7 +52,7 @@ public sealed partial class GameServer
 
     private bool IsStationFarmObject(Entity e) =>
         Workstations.IsStation(e) && e.Def is not null
-        && _db.FarmObjects.TryGetValue(e.Def, out var fd) && fd.Kind is "hive" or "tapper" or "drill";
+        && _db.FarmObjects.TryGetValue(e.Def, out var fd) && fd.Kind is "hive" or "tapper" or "drill" or "fish_pond";
 
     private int CountFarmObjects() =>
         World.Entities.Count(e => FarmObjects.IsFarmObject(e) || IsStationFarmObject(e));

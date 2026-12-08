@@ -42,7 +42,7 @@ public sealed class SaveMigrator
             if (!_byFrom.TryAdd(m.FromVersion, m)) throw new ArgumentException($"Duplicate migration from v{m.FromVersion}.", nameof(migrations));
     }
 
-    /// <summary>Migrator for the shipped format. No migration: saves older than v7 are refused (ADR-008 §7).</summary>
+    /// <summary>Migrator for the shipped format. No migration: saves older than v8 are refused (ADR-009).</summary>
     public static SaveMigrator Default { get; } = new(SaveFormat.CurrentVersion);
 
     public int CurrentVersion { get; }
@@ -76,7 +76,7 @@ public sealed class SaveMigrator
 public static class SaveFormat
 {
     /// <summary>Bump together with a new <see cref="ISaveMigration"/> whenever any persisted shape changes.</summary>
-    public const int CurrentVersion = 7; // v7: world_seed (M3a, ADR-008); no migration from v6 or earlier
+    public const int CurrentVersion = 8; // v8: M3b (seal, museum, unlocked_livestock, livestock/mounts); no migration from v7 or earlier (ADR-009)
     public const string WorldFile = "world.json.gz";
     public const string EntitiesFile = "entities.json.gz";
     public const string ChunksDir = "chunks";

@@ -5,6 +5,9 @@ using System.Text.Json.Nodes;
 using Farm.Protocol;
 using Farm.Sim;
 using Farm.Sim.Content;
+using Farm.Sim.Livestock;
+using Farm.Sim.Mounts;
+using Farm.Sim.Museum;
 using Farm.Sim.Farming;
 using Farm.Sim.Logistics;
 using Farm.Sim.Masteries;
@@ -137,6 +140,7 @@ public sealed partial class GameServer : IDisposable
         foreach (var s in _sessions.Values.Where(s => !s.Authed && !s.Closing && Tick - s.ConnectedTick > _opt.HandshakeTimeoutTicks).ToList())
             RejectAndClose(s, RejectReason.Timeout, "Handshake timed out.");
         StepWorld();
+        UpdateFishingBites();
         foreach (var s in _sessions.Values.Where(s => s.Authed).ToList()) Replicate(s);
     }
 
@@ -174,6 +178,7 @@ public sealed partial class GameServer : IDisposable
         {
             _loop.Enqueue(new ServerCommand(_ => { IntegrateMovement(); WorkHandsOn(); }));
             _loop.Step();
+            InsectSystem.Tick(World, _db);
             SyncCartRiders();
         }
         World.LedgerCursor = World.Ledger.Count; // only offline events belong in the Morning Town Ledger
@@ -197,6 +202,7 @@ public sealed partial class GameServer : IDisposable
 
     private void OnDisconnected(PeerId peer)
     {
+        ClearM3bSession(peer);
         if (!_sessions.Remove(peer, out var s)) return;
         if (!s.Authed) return;
         DismountSessionCart(s);
@@ -441,7 +447,10 @@ public sealed partial class GameServer : IDisposable
             s.LastMoveSeq = m.Seq;
             if (s.RidingCartId.IsValid) continue; // riding a cart: ack seq, ignore move input
             if (m.DirX == 0 && m.DirY == 0) continue;
-            var speedMult = PlayerMasteries.ComputeBonuses(_db, s.Player).WalkSpeedMultiplier;
+            var walkBonus = PlayerMasteries.ComputeBonuses(_db, s.Player).WalkSpeedBonus;
+            var mountId = MountRules.GetMounted(s.Player);
+            var tileKind = World.GetTile(s.Player.X, s.Player.Y).Kind;
+            var speedMult = MountRules.EffectiveSpeedMultiplier(_db, walkBonus, mountId, tileKind);
             var unitsPerTick = baseUnitsPerTick * speedMult;
             var len = Math.Sqrt(m.DirX * m.DirX + m.DirY * m.DirY);
             s.FracX += m.DirX / len * unitsPerTick;
@@ -567,7 +576,10 @@ public sealed partial class GameServer : IDisposable
             case BoardCartIntent t: BoardCart(s, msg, t); return;
             case DismountCartIntent: DismountCart(s, msg); return;
             case CallCartIntent t: CallCart(s, msg, t); return;
-            default: Fail("Unknown command.", CommandStatus.Invalid); return;
+            default:
+                if (ApplyM3bIntent(world, s, msg)) return;
+                Fail("Unknown command.", CommandStatus.Invalid);
+                return;
         }
     }
 
@@ -624,7 +636,7 @@ public sealed partial class GameServer : IDisposable
     private void PlaceStation(Session s, CommandMsg msg, PlaceStationIntent t)
     {
         if (!_db.Workstations.TryGetValue(t.Def ?? "", out var def) || !World.InBounds(t.X, t.Y)) { Ack(s, msg.ClientSeq, CommandStatus.Invalid, "Unknown station type or bad position."); return; }
-        if (_db.FarmObjects.TryGetValue(t.Def ?? "", out var farmObj) && farmObj.Kind is "hive" or "tapper" or "drill") { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Must be placed as a farm object."); return; }
+        if (_db.FarmObjects.TryGetValue(t.Def ?? "", out var farmObj) && farmObj.Kind is "hive" or "tapper" or "drill" or "fish_pond") { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Must be placed as a farm object."); return; }
         if (DistanceTo(s, t.X, t.Y, def.Size[0], def.Size[1]) > _opt.InteractRange) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Too far away."); return; }
         if (!CheckMasteryUnlock(s.Player!, t.Def!, out var lockError)) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, lockError); return; }
         if (Workstations.All(World).Count(e => !IsStationFarmObject(e)) >= _opt.MaxStations) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Station limit reached."); return; }
@@ -723,6 +735,7 @@ public sealed partial class GameServer : IDisposable
     {
         var interest = Interest(s);
         SendEconomy(s);
+        SendM3b(s);
         foreach (var gone in s.Known.Keys.Where(k => !interest.Contains(k)).ToList())
         {
             s.Known.Remove(gone);
@@ -758,7 +771,7 @@ public sealed partial class GameServer : IDisposable
             {
                 var oc = ChunkCoord.FromTile(o.Player!.X, o.Player.Y);
                 if (Math.Max(Math.Abs(oc.X - center.X), Math.Abs(oc.Y - center.Y)) > _opt.InterestRadius) continue;
-                snap.Players.Add(new PlayerSnapshot { Slot = o.Slot, Name = o.Name, X = o.PosX, Y = o.PosY, LastMoveSeq = o.LastMoveSeq, RidingCartId = o.RidingCartId.Value });
+                snap.Players.Add(new PlayerSnapshot { Slot = o.Slot, Name = o.Name, X = o.PosX, Y = o.PosY, LastMoveSeq = o.LastMoveSeq, RidingCartId = o.RidingCartId.Value, MountedId = MountRules.GetMounted(o.Player) ?? "" });
             }
             foreach (var g in _ghosts.Values)
             {
@@ -774,6 +787,19 @@ public sealed partial class GameServer : IDisposable
                 if (Math.Max(Math.Abs(wc.X - center.X), Math.Abs(wc.Y - center.Y)) > _opt.InterestRadius) continue;
                 var ws = Workers.GetState(w);
                 snap.Workers.Add(new WorkerSnapshot { Id = w.Id.Value, Species = w.Def ?? "", Name = ws.Name, X = w.X, Y = w.Y, Activity = ws.Activity, CarryItem = ws.Carry?.Item ?? "", CarryN = ws.Carry?.N ?? 0, Priorities = PriorityCounts(ws), Stage = ws.StageId, EligibleStage = ws.EligibleStage, LeadingBranch = ws.LeadingBranch, Parts = PartSnapshot(w.Def ?? "", ws), KeepsakeItem = ws.KeepsakeItem ?? "", PinnedRoute = ws.PinnedRoute.Value, CanErrand = Errands.Check(World, _db, w) == ErrandError.None });
+            }
+            foreach (var lv in LivestockSystem.All(World))
+            {
+                var lc = ChunkCoord.FromTile(lv.X, lv.Y);
+                if (Math.Max(Math.Abs(lc.X - center.X), Math.Abs(lc.Y - center.Y)) > _opt.InterestRadius) continue;
+                var ls = LivestockSystem.GetState(lv);
+                snap.Livestock.Add(new LivestockSnapshot { Id = lv.Id.Value, Species = ls.Species, X = lv.X, Y = lv.Y, Wild = ls.Wild, Rare = ls.Rare, PenId = ls.PenId, Fed = ls.FedTicksRemaining > 0, StoredProduce = ls.StoredProduce, LeashedToPlayerId = ls.LeashedToPlayerId });
+            }
+            foreach (var ins in World.TransientInsects)
+            {
+                var ic = ChunkCoord.FromTile(ins.X, ins.Y);
+                if (Math.Max(Math.Abs(ic.X - center.X), Math.Abs(ic.Y - center.Y)) > _opt.InterestRadius) continue;
+                snap.Insects.Add(new InsectSnapshot { SpawnId = ins.SpawnId, InsectId = ins.InsectId, X = ins.X, Y = ins.Y });
             }
             _transport.Send(s.Peer, snap.Serialize(), reliable: false);
             SendStructures(s, interest);

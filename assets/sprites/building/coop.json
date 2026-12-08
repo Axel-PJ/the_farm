@@ -1,0 +1,82 @@
+{
+  "id": "coop",
+  "width": 16,
+  "height": 16,
+  "outline": false,
+  "palette": {
+    "a": "#c66f2c",
+    "b": "#7a3f22",
+    "c": "#e8d39a",
+    "i": "#211c2b",
+    "k": "#5e4032",
+    "t": "#c9a865",
+    "u": "#3b2a26",
+    "w": "#8a6142",
+    "y": "#ffe08a",
+    "z": "#b98d5e"
+  },
+  "parts": {
+    "wall": [
+      "kzzzzzzzzzzzzzzk",
+      "kwwwwwwwwwwwwwwk",
+      "ukkkkkkkkkkkkkku",
+      "zwwwwcczzccwwwwz",
+      "zwwwckkwwkkcwwwz",
+      "kwwwkiiiiiiikwwk",
+      "kwwwkiiiiiiikwwk",
+      "ukwwkuiiiiuikwku",
+      "zwwwwwwwwwwwwwwz",
+      "kzzwzzzzzzzzwzzk",
+      "kwwwwwwwwwwwwwwk",
+      "ukkkkkkkkkkkkkku",
+      "ktctctctctctctck",
+      "kwwwwwwwwwwwwwwk",
+      "ukkkkkkkkkkkkkku",
+      "uuuuuuuuuuuuuuuu"
+    ],
+    "roof": [
+      "tccytccytccytccy",
+      "tctatctatctatcta",
+      "kttbkttbkttbkttb",
+      "uukkuukkuukkuuku",
+      "cytccytccytccytc",
+      "tatctatctatctatc",
+      "tbkttbkttbkttbkt",
+      "kkuukkuukkuukkuu",
+      "tccytccytccytccy",
+      "tctatctatctatcta",
+      "kttbkttbkttbkttb",
+      "uukkuukkuukkuuku",
+      "cytccytccytccytc",
+      "tatctatctatctatc",
+      "tbkttbkttbkttbkt",
+      "kkkkkkkkkkkkkkkk"
+    ]
+  },
+  "animations": {
+    "wall": [
+      {
+        "ms": 1000,
+        "layers": [
+          {
+            "part": "wall",
+            "x": 0,
+            "y": 0
+          }
+        ]
+      }
+    ],
+    "roof": [
+      {
+        "ms": 1000,
+        "layers": [
+          {
+            "part": "roof",
+            "x": 0,
+            "y": 0
+          }
+        ]
+      }
+    ]
+  }
+}

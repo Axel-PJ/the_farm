@@ -1,0 +1,126 @@
+{
+  "id": "lantern_beetle",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "a": "#c66f2c",
+    "b": "#7a3f22",
+    "h": "#fff4d6",
+    "i": "#211c2b",
+    "k": "#5e4032",
+    "o": "#f2a83b",
+    "u": "#3b2a26",
+    "y": "#ffe08a"
+  },
+  "parts": {
+    "lantern": [
+      ".hy.",
+      "yooy",
+      ".ab."
+    ],
+    "shell": [
+      "...b..b...",
+      "..baooab..",
+      ".baoooabb.",
+      ".baukkuab.",
+      "buukkkkuub",
+      "uuukkkkuuu",
+      ".uukkkkuu."
+    ],
+    "legs_a": [
+      "b........b",
+      "u..u..u..u"
+    ],
+    "legs_b": [
+      ".b......b.",
+      ".u.u..u.u."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 480,
+        "layers": [
+          {
+            "part": "legs_a",
+            "x": 3,
+            "y": 12
+          },
+          {
+            "part": "shell",
+            "x": 3,
+            "y": 5
+          },
+          {
+            "part": "lantern",
+            "x": 6,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "ms": 480,
+        "layers": [
+          {
+            "part": "legs_a",
+            "x": 3,
+            "y": 12
+          },
+          {
+            "part": "shell",
+            "x": 3,
+            "y": 6
+          },
+          {
+            "part": "lantern",
+            "x": 6,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "walk": [
+      {
+        "ms": 160,
+        "layers": [
+          {
+            "part": "legs_a",
+            "x": 3,
+            "y": 12
+          },
+          {
+            "part": "shell",
+            "x": 3,
+            "y": 5
+          },
+          {
+            "part": "lantern",
+            "x": 6,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "ms": 160,
+        "layers": [
+          {
+            "part": "legs_b",
+            "x": 3,
+            "y": 12
+          },
+          {
+            "part": "shell",
+            "x": 3,
+            "y": 6
+          },
+          {
+            "part": "lantern",
+            "x": 6,
+            "y": 3
+          }
+        ]
+      }
+    ]
+  }
+}

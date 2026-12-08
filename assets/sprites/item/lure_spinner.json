@@ -1,0 +1,44 @@
+{
+  "id": "lure_spinner",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "a": "#c66f2c",
+    "b": "#7a3f22",
+    "h": "#fff4d6",
+    "i": "#211c2b",
+    "m": "#8b8f99",
+    "o": "#f2a83b",
+    "p": "#d1586a",
+    "r": "#8e3245",
+    "y": "#ffe08a"
+  },
+  "parts": {
+    "icon": [
+      "....mm....",
+      "...yooa...",
+      "..yhoooa..",
+      "..yoooaa..",
+      "...aoab...",
+      "....m.....",
+      "...ppr....",
+      "..pr.m.m..",
+      ".....mm..."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 3,
+            "y": 3
+          }
+        ]
+      }
+    ]
+  }
+}

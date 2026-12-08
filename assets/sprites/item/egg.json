@@ -1,0 +1,37 @@
+{
+  "id": "egg",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "i": "#211c2b",
+    "t": "#c9a865"
+  },
+  "parts": {
+    "icon": [
+      "...hh...",
+      "..hhch..",
+      ".hhccch.",
+      ".hcccct.",
+      ".ccctct.",
+      ".cctttt.",
+      "..tttt.."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 4,
+            "y": 4
+          }
+        ]
+      }
+    ]
+  }
+}

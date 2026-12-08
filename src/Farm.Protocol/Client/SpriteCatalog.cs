@@ -39,6 +39,12 @@ public static class SpriteCatalog
         foreach (var id in db.Lights.Keys)
             Add($"light/{id}", LightAnimations);
 
+        foreach (var id in db.Livestock.Keys)
+            Add($"livestock/{id}");
+
+        foreach (var id in db.Mounts.Keys)
+            Add($"mount/{id}");
+
         foreach (var sp in db.Species.Values)
         {
             Add($"species/{sp.Id}");
@@ -55,7 +61,7 @@ public static class SpriteCatalog
         Add("object/bed");
         foreach (var fo in db.FarmObjects.Values)
             if (fo.Kind is "rail" or "rail_stop") Add($"object/{fo.Id}", RailAnimations);
-            else if (fo.Kind is not ("hive" or "tapper" or "bridge" or "drill")) Add($"object/{fo.Id}");
+            else if (fo.Kind is not ("hive" or "tapper" or "bridge" or "drill" or "fish_pond")) Add($"object/{fo.Id}");
 
         return map.Values.OrderBy(r => r.Key, StringComparer.Ordinal).ToList();
     }

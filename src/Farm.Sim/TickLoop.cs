@@ -14,8 +14,8 @@ public enum SimPhase
     BuildSnapshot,
 }
 
-/// <summary>Per-step context. <see cref="Steps"/> is 1 for a normal tick; larger for coarse steps (fast-forward / offline).</summary>
-public readonly record struct TickContext(int Steps, TimeFlags Flags);
+/// <summary>Per-step context. <see cref="Steps"/> is 1 for a normal tick; larger for coarse steps (fast-forward / offline). <see cref="IsLive"/> is false during offline sim and fast-forward.</summary>
+public readonly record struct TickContext(int Steps, TimeFlags Flags, bool IsLive = true);
 
 /// <summary>A sim system: plain class over the <see cref="World"/>, run once per step in its phase.</summary>
 public interface ISimSystem
@@ -63,10 +63,10 @@ public sealed class TickLoop
     public void Enqueue(ISimCommand command) => _commands.Enqueue(command ?? throw new ArgumentNullException(nameof(command)));
 
     /// <summary>Runs one step of <paramref name="steps"/> ticks (1 = normal tick, &gt;1 = coarse step).</summary>
-    public void Step(int steps = 1, TimeFlags flags = TimeFlags.All)
+    public void Step(int steps = 1, TimeFlags flags = TimeFlags.All, bool isLive = true)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(steps, 1);
-        var ctx = new TickContext(steps, flags);
+        var ctx = new TickContext(steps, flags, isLive);
         foreach (var (_, _, system) in _systems.OrderBy(s => s.Phase).ThenBy(s => s.Order))
             system.Update(World, ctx);
     }

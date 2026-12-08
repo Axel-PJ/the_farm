@@ -1,0 +1,40 @@
+{
+  "id": "trilobite_fossil",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "c": "#e8d39a",
+    "d": "#3c3f4a",
+    "h": "#fff4d6",
+    "i": "#211c2b",
+    "s": "#5d6170",
+    "t": "#c9a865"
+  },
+  "parts": {
+    "icon": [
+      "..dddddd..",
+      ".dschhcsd.",
+      "dsctttctsd",
+      "dscchhccsd",
+      "dsctttctsd",
+      "dscchhccsd",
+      ".dsctctsd.",
+      "..dddddd.."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 3,
+            "y": 4
+          }
+        ]
+      }
+    ]
+  }
+}

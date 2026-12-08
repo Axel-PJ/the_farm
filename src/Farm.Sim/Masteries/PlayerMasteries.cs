@@ -12,9 +12,12 @@ public static class MasteryIds
     public const string Logging = "logging";
     public const string Mining = "mining";
     public const string Cooking = "cooking";
+    public const string Fishing = "fishing";
+    public const string Taming = "taming";
+    public const string Husbandry = "husbandry";
 
     public static readonly IReadOnlyList<string> CanonicalOrder =
-        [Exploration, Farming, Logging, Mining, Cooking];
+        [Exploration, Farming, Logging, Mining, Cooking, Fishing, Taming, Husbandry];
 }
 
 /// <summary>Domain salts so independent rolls never collide even if called in different systems.</summary>
@@ -24,6 +27,9 @@ public static class MasteryRollSalts
     public const ulong DoubleWood = 0x4C4F47475F574F44UL;    // "LOGG_WOD"
     public const ulong DoubleOre = 0x4D494E455F4F5245UL;     // "MINE_ORE"
     public const ulong CookingQuality = 0x434F4F4B5F514C54UL; // "COOK_QLT"
+    public const ulong FishingDraw = 0x464953485F445257UL;    // "FISH_DRW"
+    public const ulong RareLivestock = 0x4C5653545F524152UL;  // "LVST_RAR"
+    public const ulong LivestockYield = 0x4C5653545F594C44UL; // "LVST_YLD"
 }
 
 /// <summary>
@@ -37,7 +43,12 @@ public readonly record struct MasteryBonuses(
     double DoubleWoodChance,
     double DoubleOreChance,
     double FineQualityChance,
-    double MasterworkQualityChance)
+    double MasterworkQualityChance,
+    double BiteWaitReduction = 0,
+    double CaptureWindowBonus = 0,
+    double RareLivestockChance = 0,
+    double LivestockYieldBonus = 0,
+    int PenCapacityBonus = 0)
 {
     public static MasteryBonuses None => default;
 
@@ -124,7 +135,7 @@ public static class PlayerMasteries
     {
         if (!IsPlayer(entity) || db.Masteries.Count == 0) return MasteryBonuses.None;
         double walk = 0, doubleHarvest = 0, doubleWood = 0, doubleOre = 0, fine = 0, masterwork = 0;
-        double chopPower = 0;
+        double chopPower = 0, biteWait = 0, captureWindow = 0, rareLivestock = 0, livestockYield = 0, penCap = 0;
         foreach (var (id, def) in db.Masteries)
         {
             var level = LevelForXp(def, GetXp(entity, id));
@@ -143,6 +154,11 @@ public static class PlayerMasteries
                         case "double_ore_chance": doubleOre += val; break;
                         case "fine_quality_chance": fine += val; break;
                         case "masterwork_quality_chance": masterwork += val; break;
+                        case "bite_wait_reduction": biteWait += val; break;
+                        case "capture_window_bonus": captureWindow += val; break;
+                        case "rare_livestock_chance": rareLivestock += val; break;
+                        case "livestock_yield_bonus": livestockYield += val; break;
+                        case "pen_capacity_bonus": penCap += val; break;
                     }
                 }
             }
@@ -154,7 +170,12 @@ public static class PlayerMasteries
             DoubleWoodChance: Math.Clamp(doubleWood, 0, 1),
             DoubleOreChance: Math.Clamp(doubleOre, 0, 1),
             FineQualityChance: Math.Clamp(fine, 0, 1),
-            MasterworkQualityChance: Math.Clamp(masterwork, 0, 1));
+            MasterworkQualityChance: Math.Clamp(masterwork, 0, 1),
+            BiteWaitReduction: Math.Clamp(biteWait, 0, 0.8),
+            CaptureWindowBonus: Math.Max(0, captureWindow),
+            RareLivestockChance: Math.Clamp(rareLivestock, 0, 1),
+            LivestockYieldBonus: Math.Clamp(livestockYield, 0, 1),
+            PenCapacityBonus: Math.Max(0, (int)Math.Round(penCap)));
     }
 
     /// <summary>Derives all passive bonuses from a raw XP map (used by client HUD without an <see cref="Entity"/>).</summary>
@@ -162,7 +183,7 @@ public static class PlayerMasteries
     {
         if (db.Masteries.Count == 0) return MasteryBonuses.None;
         double walk = 0, doubleHarvest = 0, doubleWood = 0, doubleOre = 0, fine = 0, masterwork = 0;
-        double chopPower = 0;
+        double chopPower = 0, biteWait = 0, captureWindow = 0, rareLivestock = 0, livestockYield = 0, penCap = 0;
         foreach (var (id, def) in db.Masteries)
         {
             var xp = xpByMastery.TryGetValue(id, out var v) ? Math.Max(0, v) : 0;
@@ -182,6 +203,11 @@ public static class PlayerMasteries
                         case "double_ore_chance": doubleOre += val; break;
                         case "fine_quality_chance": fine += val; break;
                         case "masterwork_quality_chance": masterwork += val; break;
+                        case "bite_wait_reduction": biteWait += val; break;
+                        case "capture_window_bonus": captureWindow += val; break;
+                        case "rare_livestock_chance": rareLivestock += val; break;
+                        case "livestock_yield_bonus": livestockYield += val; break;
+                        case "pen_capacity_bonus": penCap += val; break;
                     }
                 }
             }
@@ -193,7 +219,12 @@ public static class PlayerMasteries
             DoubleWoodChance: Math.Clamp(doubleWood, 0, 1),
             DoubleOreChance: Math.Clamp(doubleOre, 0, 1),
             FineQualityChance: Math.Clamp(fine, 0, 1),
-            MasterworkQualityChance: Math.Clamp(masterwork, 0, 1));
+            MasterworkQualityChance: Math.Clamp(masterwork, 0, 1),
+            BiteWaitReduction: Math.Clamp(biteWait, 0, 0.8),
+            CaptureWindowBonus: Math.Max(0, captureWindow),
+            RareLivestockChance: Math.Clamp(rareLivestock, 0, 1),
+            LivestockYieldBonus: Math.Clamp(livestockYield, 0, 1),
+            PenCapacityBonus: Math.Max(0, (int)Math.Round(penCap)));
     }
 
     /// <summary>Returns all unlocked blueprint/recipe IDs derived from a mastery definition and XP.</summary>

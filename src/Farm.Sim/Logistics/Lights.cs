@@ -43,8 +43,16 @@ public static class Lights
     {
         var list = new List<LightSource>();
         foreach (var e in world.Entities)
+        {
             if (IsLight(e) && db.Lights.TryGetValue(e.Def!, out var def))
                 list.Add(new LightSource(e, def, GetState(e).TendedTick));
+            else if (e.Kind == "player")
+            {
+                var mountRadius = Farm.Sim.Mounts.MountRules.ActiveCaveLightRadius(db, e);
+                if (mountRadius > 0)
+                    list.Add(new LightSource(e, new LightDef { Id = "mount_light", Name = "Mount Light", Radius = mountRadius, BurnTicks = int.MaxValue, TendThreshold = 0, WorkUnits = 0 }, world.Clock.TickCount));
+            }
+        }
         return list;
     }
 

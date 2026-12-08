@@ -1,0 +1,39 @@
+{
+  "id": "port_mackerel",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "B": "#6a9bb5",
+    "I": "#a9c9d8",
+    "T": "#3a6f8f",
+    "W": "#1f3f57",
+    "f": "#bcbfc4",
+    "i": "#211c2b"
+  },
+  "parts": {
+    "icon": [
+      ".....WW....",
+      "..TTWTWWT..",
+      ".TTiWTWTWTW",
+      "TTIfIfIfIfW",
+      ".TTfffffTT.",
+      "..TTBBBTT..",
+      "....WW....."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 2,
+            "y": 4
+          }
+        ]
+      }
+    ]
+  }
+}

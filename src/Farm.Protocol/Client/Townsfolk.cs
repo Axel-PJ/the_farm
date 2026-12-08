@@ -23,6 +23,25 @@ public static class Townsfolk
             if (db.Buildings.TryGetValue(b.Def, out var def) && def.Npc is not null) yield return (b, def);
     }
 
+    /// <summary>Region-bound Port NPCs (<c>npc_fisher</c>, <c>npc_spinning_seal</c>) at their deterministic dock tiles.</summary>
+    public static IEnumerable<(NpcDef Def, int X, int Y)> PortNpcs(GameClient c, ContentDatabase db)
+    {
+        foreach (var npc in db.Npcs.Values.OrderBy(n => n.Id, StringComparer.Ordinal))
+        {
+            if (npc.Region != "port") continue;
+            if (Farm.Sim.WorldGen.IslandGenerator.PortNpcSpot(c.WorldSeed, npc.Id) is { } spot)
+                yield return (npc, spot.X, spot.Y);
+        }
+    }
+
+    /// <summary>Returns the Port NPC whose 2-tile sprite covers <paramref name="x"/>,<paramref name="y"/>, if any.</summary>
+    public static NpcDef? PortNpcAt(GameClient c, ContentDatabase db, int x, int y)
+    {
+        foreach (var (def, nx, ny) in PortNpcs(c, db))
+            if (x == nx && (y == ny || y == ny - 1)) return def;
+        return null;
+    }
+
     /// <summary>The NPC whose sprite covers a clicked tile (it is two tiles tall), if any.</summary>
     public static InteractTarget? At(GameClient c, ContentDatabase db, int x, int y)
     {

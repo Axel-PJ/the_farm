@@ -1,0 +1,77 @@
+{
+  "id": "silo",
+  "width": 16,
+  "height": 16,
+  "outline": false,
+  "palette": {
+    "d": "#3c3f4a",
+    "f": "#bcbfc4",
+    "i": "#211c2b",
+    "m": "#8b8f99",
+    "s": "#5d6170"
+  },
+  "parts": {
+    "wall": [
+      "fmmssmmffmmssmmf",
+      "mssddssmmssddssm",
+      "dddddddddddddddd",
+      "fmmmmssssssmmmmf",
+      "dddddddddddddddd",
+      "mfssmmffmmssmmff",
+      "ssddssmmssddssmm",
+      "dddddddddddddddd",
+      "fmmssmmffmmssmmf",
+      "mssddssmmssddssm",
+      "dddddddddddddddd",
+      "fmmmmssssssmmmmf",
+      "dddddddddddddddd",
+      "mfssmmffmmssmmff",
+      "ssddssmmssddssmm",
+      "dddddddddddddddd"
+    ],
+    "roof": [
+      "fmfmfmfmfmfmfmfm",
+      "mfmsmfmsmfmsmfms",
+      "smsssmsssmsssmss",
+      "dsdddsdddsdddsdd",
+      "fmfmfmfmfmfmfmfm",
+      "mfmsmfmsmfmsmfms",
+      "smsssmsssmsssmss",
+      "dsdddsdddsdddsdd",
+      "fmfmfmfmfmfmfmfm",
+      "mfmsmfmsmfmsmfms",
+      "smsssmsssmsssmss",
+      "dsdddsdddsdddsdd",
+      "fmmmmmmmmmmmmmmf",
+      "ssssssssssssssss",
+      "dddddddddddddddd",
+      "iiiiiiiiiiiiiiii"
+    ]
+  },
+  "animations": {
+    "wall": [
+      {
+        "ms": 1000,
+        "layers": [
+          {
+            "part": "wall",
+            "x": 0,
+            "y": 0
+          }
+        ]
+      }
+    ],
+    "roof": [
+      {
+        "ms": 1000,
+        "layers": [
+          {
+            "part": "roof",
+            "x": 0,
+            "y": 0
+          }
+        ]
+      }
+    ]
+  }
+}

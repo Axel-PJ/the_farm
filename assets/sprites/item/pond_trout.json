@@ -1,0 +1,40 @@
+{
+  "id": "pond_trout",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "P": "#f3a0b0",
+    "c": "#e8d39a",
+    "g": "#3f6b3a",
+    "h": "#fff4d6",
+    "i": "#211c2b",
+    "l": "#6a9a45",
+    "q": "#2d4a34"
+  },
+  "parts": {
+    "icon": [
+      ".....ll....",
+      "..gllggl...",
+      ".gliqggqll.",
+      "gllPPPPllll",
+      "gqcchcccglg",
+      ".qccccccqg.",
+      "....qq....."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 2,
+            "y": 4
+          }
+        ]
+      }
+    ]
+  }
+}

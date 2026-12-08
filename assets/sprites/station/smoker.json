@@ -1,0 +1,102 @@
+{
+  "id": "smoker",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "a": "#c66f2c",
+    "d": "#3c3f4a",
+    "f": "#bcbfc4",
+    "i": "#211c2b",
+    "k": "#5e4032",
+    "m": "#8b8f99",
+    "o": "#f2a83b",
+    "s": "#5d6170",
+    "u": "#3b2a26",
+    "w": "#8a6142",
+    "y": "#ffe08a",
+    "z": "#b98d5e"
+  },
+  "parts": {
+    "box": [
+      "....dd....",
+      "..zwwwwk..",
+      ".zzwwwwkk.",
+      "zzwwwwwwkk",
+      ".zwwzzwwk.",
+      ".zwkzzkwk.",
+      ".zwkzzkwk.",
+      ".zwkzzkwk.",
+      ".kssssssk.",
+      ".sddddddk.",
+      ".uk....ku."
+    ],
+    "smoke1": [
+      ".m.",
+      "f.."
+    ],
+    "smoke2": [
+      "f..",
+      ".m."
+    ],
+    "embers": [
+      "aoyo"
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 600,
+        "layers": [
+          {
+            "part": "box",
+            "x": 3,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "work": [
+      {
+        "ms": 220,
+        "layers": [
+          {
+            "part": "box",
+            "x": 3,
+            "y": 3
+          },
+          {
+            "part": "embers",
+            "x": 6,
+            "y": 12
+          },
+          {
+            "part": "smoke1",
+            "x": 6,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "ms": 220,
+        "layers": [
+          {
+            "part": "box",
+            "x": 3,
+            "y": 3
+          },
+          {
+            "part": "embers",
+            "x": 6,
+            "y": 12
+          },
+          {
+            "part": "smoke2",
+            "x": 7,
+            "y": 1
+          }
+        ]
+      }
+    ]
+  }
+}

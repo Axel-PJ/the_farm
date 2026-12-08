@@ -1,0 +1,41 @@
+{
+  "id": "amber_dragonfly",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "B": "#6a9bb5",
+    "I": "#a9c9d8",
+    "a": "#c66f2c",
+    "b": "#7a3f22",
+    "h": "#fff4d6",
+    "i": "#211c2b",
+    "o": "#f2a83b"
+  },
+  "parts": {
+    "icon": [
+      ".II....II.",
+      "IBhIoohBhI",
+      ".IIiooiII.",
+      "..IBooBI..",
+      "...iooi...",
+      "....ao....",
+      "....ab....",
+      "....b....."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 3,
+            "y": 4
+          }
+        ]
+      }
+    ]
+  }
+}

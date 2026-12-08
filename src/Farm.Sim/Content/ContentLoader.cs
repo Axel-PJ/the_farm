@@ -31,10 +31,14 @@ public static class ContentLoader
     public const string ErrandLootFile = "errand_loot.json";
     public const string MasteriesFile = "masteries.json";
     public const string FarmObjectsFile = "farm_objects.json";
+    public const string FishFile = "fish.json";
+    public const string MuseumFile = "museum.json";
+    public const string LivestockFile = "livestock.json";
+    public const string MountsFile = "mounts.json";
 
     /// <summary>All known files in canonical (hash) order.</summary>
     public static readonly IReadOnlyList<string> KnownFiles =
-        [ItemsFile, CropsFile, WorkstationsFile, RecipesFile, SpeciesFile, HabitatsFile, LureRulesFile, ContractsFile, MerchantFile, ConfigFile, ToolsFile, ResourceNodesFile, BuildingsFile, PartsFile, NpcsFile, TerrainFile, LightsFile, ErrandLootFile, MasteriesFile, FarmObjectsFile];
+        [ItemsFile, CropsFile, WorkstationsFile, RecipesFile, SpeciesFile, HabitatsFile, LureRulesFile, ContractsFile, MerchantFile, ConfigFile, ToolsFile, ResourceNodesFile, BuildingsFile, PartsFile, NpcsFile, TerrainFile, LightsFile, ErrandLootFile, MasteriesFile, FarmObjectsFile, FishFile, MuseumFile, LivestockFile, MountsFile];
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -82,6 +86,10 @@ public static class ContentLoader
         var errandLoot = ReadList<ErrandLootDef>(sources, ErrandLootFile, errors, warnings, strict);
         var masteries = ReadList<MasteryDef>(sources, MasteriesFile, errors, warnings, strict);
         var farmObjects = ReadList<FarmObjectDef>(sources, FarmObjectsFile, errors, warnings, strict);
+        var fish = ReadList<FishDef>(sources, FishFile, errors, warnings, strict);
+        var museum = ReadObject<MuseumDef>(sources, MuseumFile, errors, warnings, strict) ?? new MuseumDef();
+        var livestock = ReadList<LivestockSpeciesDef>(sources, LivestockFile, errors, warnings, strict);
+        var mounts = ReadList<MountDef>(sources, MountsFile, errors, warnings, strict);
         var merchant = ReadObject<MerchantDef>(sources, MerchantFile, errors, warnings, strict) ?? new MerchantDef();
 
         var config = ReadObject<ConfigDef>(sources, ConfigFile, errors, warnings, strict) ?? new ConfigDef();
@@ -106,6 +114,10 @@ public static class ContentLoader
             ErrandLoot = errandLoot,
             Masteries = Index(masteries, m => m.Id, MasteriesFile, errors),
             FarmObjects = Index(farmObjects, o => o.Id, FarmObjectsFile, errors),
+            Fish = Index(fish, f => f.Id, FishFile, errors),
+            Museum = museum,
+            Livestock = Index(livestock, l => l.Id, LivestockFile, errors),
+            Mounts = Index(mounts, m => m.Id, MountsFile, errors),
             Merchant = merchant,
             Config = config,
             Hash = ComputeHash(sources),

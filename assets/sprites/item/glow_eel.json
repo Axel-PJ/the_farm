@@ -1,0 +1,38 @@
+{
+  "id": "glow_eel",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "M": "#33406b",
+    "N": "#1d2440",
+    "i": "#211c2b",
+    "o": "#f2a83b",
+    "y": "#ffe08a"
+  },
+  "parts": {
+    "icon": [
+      "....MMM....",
+      "..MMNyoMM..",
+      ".MiNM..MM..",
+      ".MMN....MM.",
+      "..MMyo..yMM",
+      "...MMMMoMM.",
+      ".....MMMM.."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 2,
+            "y": 4
+          }
+        ]
+      }
+    ]
+  }
+}

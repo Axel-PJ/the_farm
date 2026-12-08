@@ -47,7 +47,7 @@ public sealed class ConstructionTests : IDisposable
     [Fact]
     public void Content_LoadsTheSixM2Buildings()
     {
-        Assert.Equal(["anvil", "farmhouse_repair", "greenhouse", "landmark_botanical", "landmark_market", "landmark_smithy", "workshop_shed"], Db.Buildings.Keys.Order());
+        Assert.Equal(["anvil", "barn", "coop", "farmhouse_repair", "greenhouse", "landmark_botanical", "landmark_market", "landmark_smithy", "museum", "silo", "workshop_shed"], Db.Buildings.Keys.Order());
         var farm = Db.Buildings["farmhouse_repair"];
         Assert.Equal([6, 5], farm.Footprint);
         Assert.Equal([1, 1, 4, 3], farm.Interior);

@@ -1,0 +1,40 @@
+{
+  "id": "forest_beetle",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "g": "#3f6b3a",
+    "i": "#211c2b",
+    "j": "#5f9a5c",
+    "l": "#6a9a45",
+    "q": "#2d4a34",
+    "v": "#a7c763"
+  },
+  "parts": {
+    "icon": [
+      "..q....q..",
+      "...q..q...",
+      "..gllllg..",
+      ".gjvllvjg.",
+      "qgjjlljjgq",
+      "qgjjggjjgq",
+      ".qgqggqgq.",
+      "..q....q.."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 3,
+            "y": 4
+          }
+        ]
+      }
+    ]
+  }
+}

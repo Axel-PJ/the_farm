@@ -16,5 +16,17 @@
       "The Eccentric Botanist arrives with forty-one potted plants, three of them talking. Nobody asks which three.",
       "\"Compost. Bring me compost. For science. Do not ask what happened to the last batch.\""
     ],
+    "backstory_keys": [] },
+  { "id": "npc_fisher", "landmark": "", "region": "port",
+    "intro_lines": [
+      "An old angler leans against the port pilings, mending a knotted net while keeping one eye on the tide.",
+      "\"Every current brings something new. Cast out with the right bait and the bay will tell you its secrets.\""
+    ],
+    "backstory_keys": [] },
+  { "id": "npc_spinning_seal", "landmark": "", "region": "port",
+    "intro_lines": [
+      "A remarkably round seal balances on a barrel by the docks, spinning gracefully whenever someone whistles.",
+      "\"Arf! Bring a shiny sardine and watch the world go round!\""
+    ],
     "backstory_keys": [] }
 ]

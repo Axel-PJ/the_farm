@@ -1,0 +1,64 @@
+[
+  {
+    "id": "sardine",
+    "name": "Sardine",
+    "zones": ["port"],
+    "seasons": [],
+    "bands": ["any"],
+    "difficulty": 15,
+    "weight": 30,
+    "is_sardine": true
+  },
+  {
+    "id": "pond_trout",
+    "name": "Pond Trout",
+    "zones": ["pond"],
+    "seasons": ["spring", "summer", "autumn"],
+    "bands": ["day"],
+    "difficulty": 25,
+    "weight": 25,
+    "is_sardine": false
+  },
+  {
+    "id": "river_carp",
+    "name": "River Carp",
+    "zones": ["river"],
+    "seasons": [],
+    "bands": ["any"],
+    "difficulty": 30,
+    "weight": 25,
+    "is_sardine": false
+  },
+  {
+    "id": "waterfall_salmon",
+    "name": "Waterfall Salmon",
+    "zones": ["waterfall"],
+    "seasons": ["spring", "autumn"],
+    "bands": ["day"],
+    "difficulty": 50,
+    "weight": 15,
+    "is_sardine": false,
+    "preferred_bait": "bait_worm"
+  },
+  {
+    "id": "port_mackerel",
+    "name": "Port Mackerel",
+    "zones": ["port"],
+    "seasons": ["summer", "autumn"],
+    "bands": ["day"],
+    "difficulty": 35,
+    "weight": 20,
+    "is_sardine": false
+  },
+  {
+    "id": "glow_eel",
+    "name": "Glow Eel",
+    "zones": ["pond", "waterfall"],
+    "seasons": [],
+    "bands": ["night"],
+    "difficulty": 65,
+    "weight": 10,
+    "is_sardine": false,
+    "preferred_bait": "bait_rare"
+  }
+]

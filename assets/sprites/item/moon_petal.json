@@ -1,0 +1,42 @@
+{
+  "id": "moon_petal",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "L": "#d6dcf5",
+    "M": "#33406b",
+    "N": "#1d2440",
+    "h": "#fff4d6",
+    "i": "#211c2b",
+    "n": "#7d8fc4",
+    "x": "#3e6b4a",
+    "y": "#ffe08a"
+  },
+  "parts": {
+    "icon": [
+      "...LLn....",
+      "..LhLnM...",
+      ".LLnLLnM..",
+      "LhLnyhnMM.",
+      ".MMnynMM..",
+      "...MNM....",
+      "..x.M.x...",
+      "...xMx...."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 3,
+            "y": 4
+          }
+        ]
+      }
+    ]
+  }
+}

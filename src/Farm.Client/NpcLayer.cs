@@ -8,6 +8,8 @@ public partial class NpcLayer : Node2D
 {
     private readonly HashSet<string> _tech = [];
     private object? _buildings;
+    private ulong _worldSeed;
+    private double _spinTime;
     private bool _ready;
 
     public GameSession? Session { get; set; }
@@ -23,8 +25,9 @@ public partial class NpcLayer : Node2D
         if (ready)
         {
             var c = Session!.Client;
-            changed |= !ReferenceEquals(_buildings, c.Buildings);
+            changed |= !ReferenceEquals(_buildings, c.Buildings) || _worldSeed != c.WorldSeed;
             _buildings = c.Buildings;
+            _worldSeed = c.WorldSeed;
             // The client refills its tech set in place, so compare the contents.
             if (!_tech.SetEquals(c.Tech))
             {
@@ -32,6 +35,9 @@ public partial class NpcLayer : Node2D
                 _tech.UnionWith(c.Tech);
                 changed = true;
             }
+            // Smooth spin animation for npc_spinning_seal at the Port.
+            _spinTime += delta;
+            changed = true;
         }
         if (changed) QueueRedraw();
     }
@@ -48,6 +54,32 @@ public partial class NpcLayer : Node2D
             var (x, y) = Townsfolk.Spot(def, b.X, b.Y);
             DrawNpc(new Vector2((x + 0.5f) * Atlas.TilePx, (y + 1) * Atlas.TilePx), def.Npc!, font);
         }
+        foreach (var (npcDef, nx, ny) in Townsfolk.PortNpcs(s.Client, s.Db))
+        {
+            var feet = new Vector2((nx + 0.5f) * Atlas.TilePx, (ny + 1) * Atlas.TilePx);
+            var label = Townsfolk.Name(npcDef.Id);
+            if (npcDef.Id == Farm.Sim.Fishing.SpinningSeal.NpcId)
+                DrawSpinningSeal(feet, label, font);
+            else
+                DrawNpc(feet, npcDef.Id, font, label);
+        }
+    }
+
+    private void DrawSpinningSeal(Vector2 feet, string label, Font font)
+    {
+        Sprites?.DrawShadow(this, feet);
+        var center = new Vector2(feet.X, feet.Y - Atlas.TilePx / 2f);
+        var angle = (float)((_spinTime * 3.5) % Mathf.Tau);
+        var localRect = new Rect2(-Atlas.TilePx / 2f, -Atlas.TilePx / 2f, Atlas.TilePx, Atlas.TilePx);
+        DrawSetTransform(center, angle);
+        if (Sprites is null || !Sprites.TryDraw(this, "npc/npc_spinning_seal", localRect))
+        {
+            DrawCircle(Vector2.Zero, 6f, new Color(0.55f, 0.62f, 0.72f));
+            DrawArc(Vector2.Zero, 6f, 0, Mathf.Tau, 12, Colors.Black, 1f);
+            Sprites?.DrawMarker(this, localRect.Position);
+        }
+        DrawSetTransform(Vector2.Zero, 0f);
+        DrawString(font, feet + new Vector2(-24, 8), label, HorizontalAlignment.Left, -1, 6, Colors.White);
     }
 
     /// <summary>Fixed landmark dressing for decor favor rewards (M2 spec §5): placeholder shapes at set spots on the footprint.</summary>
@@ -69,8 +101,8 @@ public partial class NpcLayer : Node2D
         }
     }
 
-    /// <summary>Placeholder NPC sprite standing on <paramref name="feet"/>: robe and head, coloured by the shop they keep.</summary>
-    private void DrawNpc(Vector2 feet, string npc, Font font)
+    /// <summary>NPC sprite standing on <paramref name="feet"/>.</summary>
+    private void DrawNpc(Vector2 feet, string npc, Font font, string? labelOverride = null)
     {
         Sprites?.DrawShadow(this, feet);
         var fp = new Rect2(feet.X - Atlas.TilePx / 2f, feet.Y - Atlas.TilePx, Atlas.TilePx, Atlas.TilePx);
@@ -88,6 +120,6 @@ public partial class NpcLayer : Node2D
             DrawArc(feet - new Vector2(0, 19), 5f, 0, Mathf.Tau, 12, Colors.Black, 1f);
             Sprites?.DrawMarker(this, fp.Position);
         }
-        DrawString(font, feet + new Vector2(-24, 8), Townsfolk.Name(npc), HorizontalAlignment.Left, -1, 6, Colors.White);
+        DrawString(font, feet + new Vector2(-24, 8), labelOverride ?? Townsfolk.Name(npc), HorizontalAlignment.Left, -1, 6, Colors.White);
     }
 }

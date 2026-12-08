@@ -81,5 +81,55 @@
       { "level": 8, "bonuses": { "fine_quality_chance": 0.10, "masterwork_quality_chance": 0.10 }, "unlocks": ["chef_spice_rack"] },
       { "level": 10, "bonuses": { "masterwork_quality_chance": 0.15 }, "unlocks": ["grand_banquet_table"] }
     ]
+  },
+  {
+    "id": "fishing",
+    "name": "Fishing",
+    "xp_thresholds": [0, 100, 250, 450, 700, 1000, 1400, 1900, 2500, 3200],
+    "xp_actions": {
+      "catch_fish": 20,
+      "smoke_fish": 8
+    },
+    "milestones": [
+      { "level": 2, "bonuses": { "bite_wait_reduction": 0.10, "capture_window_bonus": 15 }, "unlocks": ["fishing_rod_copper"] },
+      { "level": 4, "bonuses": { "bite_wait_reduction": 0.10, "capture_window_bonus": 15 }, "unlocks": ["smoker"] },
+      { "level": 6, "bonuses": { "bite_wait_reduction": 0.10, "capture_window_bonus": 15 }, "unlocks": ["fishing_rod_iron"] },
+      { "level": 8, "bonuses": { "bite_wait_reduction": 0.10, "capture_window_bonus": 15 }, "unlocks": ["fish_pond"] },
+      { "level": 10, "bonuses": { "bite_wait_reduction": 0.10, "capture_window_bonus": 15 }, "unlocks": [] }
+    ]
+  },
+  {
+    "id": "taming",
+    "name": "Taming",
+    "xp_thresholds": [0, 100, 250, 450, 700, 1000, 1400, 1900, 2500, 3200],
+    "xp_actions": {
+      "repatriate": 40,
+      "tame_step": 10
+    },
+    "milestones": [
+      { "level": 2, "bonuses": { "rare_livestock_chance": 0.05 }, "unlocks": ["leash_reinforced"] },
+      { "level": 4, "bonuses": { "rare_livestock_chance": 0.05 }, "unlocks": ["transport_cage_large"] },
+      { "level": 6, "bonuses": { "rare_livestock_chance": 0.05 }, "unlocks": ["call_whistle"] },
+      { "level": 8, "bonuses": { "rare_livestock_chance": 0.05 }, "unlocks": [] },
+      { "level": 10, "bonuses": { "rare_livestock_chance": 0.05 }, "unlocks": [] }
+    ]
+  },
+  {
+    "id": "husbandry",
+    "name": "Husbandry",
+    "xp_thresholds": [0, 100, 250, 450, 700, 1000, 1400, 1900, 2500, 3200],
+    "xp_actions": {
+      "pet": 8,
+      "feed": 6,
+      "collect": 10,
+      "breed": 25
+    },
+    "milestones": [
+      { "level": 2, "bonuses": { "livestock_yield_bonus": 0.05 }, "unlocks": [] },
+      { "level": 4, "bonuses": { "livestock_yield_bonus": 0.05 }, "unlocks": ["silo", "barn"] },
+      { "level": 6, "bonuses": { "livestock_yield_bonus": 0.05, "pen_capacity_bonus": 1 }, "unlocks": ["cheese_press", "spinning_wheel"] },
+      { "level": 8, "bonuses": { "livestock_yield_bonus": 0.05 }, "unlocks": ["auto_collector"] },
+      { "level": 10, "bonuses": { "livestock_yield_bonus": 0.05, "pen_capacity_bonus": 1 }, "unlocks": [] }
+    ]
   }
 ]

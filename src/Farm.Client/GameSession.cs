@@ -36,6 +36,7 @@ public sealed class GameSession : IDisposable
         client.AckReceived += a =>
         {
             Sleep.OnAck(a);
+            Fishing.OnAck(a);
             _sent.Remove(a.ClientSeq, out var what);
             LastMessage = a.Status == CommandStatus.Ok ? "" : $"{what ?? "Command"}: {(string.IsNullOrEmpty(a.Error) ? a.Status.ToString() : a.Error)}";
             if (_feedback.OnAck(a) is { } cue) Feedback?.Invoke(cue);
@@ -58,6 +59,7 @@ public sealed class GameSession : IDisposable
     public EntityInterpolator<ulong> Minecarts { get; } = new() { DelayTicks = 3, MaxGlideTicks = 4, SnapDistance = 3 * WorldConstants.SubTile };
     public string LastMessage { get; set; } = "";
     public SleepTracker Sleep { get; } = new();
+    public FishingController Fishing { get; } = new();
     public bool IsSolo => _solo is not null;
     /// <summary>The integrated server's world in solo play (smoke check set-up only).</summary>
     internal World? SoloWorld => _solo?.Server.World;
@@ -153,9 +155,19 @@ public sealed class GameSession : IDisposable
         if (Client.State == ClientState.Connected && Predictor is null)
         {
             // A chunk not received yet counts as walkable; the server corrects.
-            Predictor = new MovementPredictor(Client.TickRateHz, passable: (tx, ty) =>
-                !Client.Chunks.TryGetValue(ChunkCoord.FromTile(tx, ty), out var chunk)
-                || _db.IsWalkable(chunk.Cells[ty % WorldConstants.ChunkSize * WorldConstants.ChunkSize + tx % WorldConstants.ChunkSize].Kind));
+            Predictor = new MovementPredictor(
+                Client.TickRateHz,
+                passable: (tx, ty) =>
+                    !Client.Chunks.TryGetValue(ChunkCoord.FromTile(tx, ty), out var chunk)
+                    || _db.IsWalkable(chunk.Cells[ty % WorldConstants.ChunkSize * WorldConstants.ChunkSize + tx % WorldConstants.ChunkSize].Kind),
+                speedMultiplierAtTile: (tx, ty) =>
+                {
+                    ushort tileKind = TerrainKinds.Grass;
+                    if (Client.Chunks.TryGetValue(ChunkCoord.FromTile(tx, ty), out var curChunk))
+                        tileKind = curChunk.Cells[ty % WorldConstants.ChunkSize * WorldConstants.ChunkSize + tx % WorldConstants.ChunkSize].Kind;
+                    var walkBonus = PlayerMasteries.ComputeBonuses(_db, Client.MasteryXp).WalkSpeedBonus;
+                    return Farm.Sim.Mounts.MountRules.EffectiveSpeedMultiplier(_db, walkBonus, Client.MountedId, tileKind);
+                });
             Predictor.Reset(Client.X, Client.Y);
             (_prevX, _prevY) = (Predictor.X, Predictor.Y);
             Clock = new ServerClock(Client.TickRateHz);
@@ -163,7 +175,6 @@ public sealed class GameSession : IDisposable
         if (Predictor is not null)
         {
             SyncPredictorSuspension(Client.IsRidingCart, Client.X, Client.Y);
-            Predictor.SetSpeedMultiplier(PlayerMasteries.ComputeBonuses(_db, Client.MasteryXp).WalkSpeedMultiplier);
             var step = 1.0 / Client.TickRateHz;
             _moveAccum = Math.Min(_moveAccum + dt, step * 5);
             while (_moveAccum >= step)

@@ -1,0 +1,40 @@
+{
+  "id": "amber_fossil",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "a": "#c66f2c",
+    "b": "#7a3f22",
+    "h": "#fff4d6",
+    "i": "#211c2b",
+    "o": "#f2a83b",
+    "u": "#3b2a26",
+    "y": "#ffe08a"
+  },
+  "parts": {
+    "icon": [
+      "...yyyy...",
+      "..yhyooy..",
+      ".yooiiooa.",
+      ".yoiuiioa.",
+      ".aoiiiooa.",
+      "..aoooab..",
+      "...bbbb..."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 3,
+            "y": 4
+          }
+        ]
+      }
+    ]
+  }
+}

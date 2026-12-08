@@ -1,0 +1,38 @@
+{
+  "id": "seal_hat",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "f": "#bcbfc4",
+    "h": "#fff4d6",
+    "i": "#211c2b",
+    "m": "#8b8f99",
+    "s": "#5d6170"
+  },
+  "parts": {
+    "icon": [
+      "...ffff...",
+      "..ffmmff..",
+      ".ffmmmmff.",
+      ".fimmmifm.",
+      "mfmhhhmfmf",
+      ".mmmmmmmm.",
+      ".ssssssss."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 3,
+            "y": 4
+          }
+        ]
+      }
+    ]
+  }
+}

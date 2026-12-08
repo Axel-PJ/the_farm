@@ -1,0 +1,43 @@
+{
+  "id": "fishing_rod_iron",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "B": "#6a9bb5",
+    "I": "#a9c9d8",
+    "d": "#3c3f4a",
+    "f": "#bcbfc4",
+    "h": "#fff4d6",
+    "i": "#211c2b",
+    "m": "#8b8f99",
+    "s": "#5d6170"
+  },
+  "parts": {
+    "icon": [
+      "........fm.",
+      ".......fms.",
+      "......fm.h.",
+      ".....fm..h.",
+      "....fm...I.",
+      "...fs....B.",
+      "..fmm......",
+      ".fsd.......",
+      "dd........."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 2,
+            "y": 3
+          }
+        ]
+      }
+    ]
+  }
+}

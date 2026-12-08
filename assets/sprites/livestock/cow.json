@@ -1,0 +1,124 @@
+{
+  "id": "cow",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "P": "#f3a0b0",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "i": "#211c2b",
+    "k": "#5e4032",
+    "t": "#c9a865",
+    "u": "#3b2a26"
+  },
+  "parts": {
+    "horns": [
+      "t......t",
+      "t.uuuu.t"
+    ],
+    "body": [
+      "..ccuucc..",
+      ".hciccicc.",
+      ".hccPPccc.",
+      "kchhPPccuk",
+      "ccchhhccuu",
+      "ccuuccccuc",
+      ".ckkkkkkc."
+    ],
+    "legs_a": [
+      "c..c..c..c",
+      "u..u..u..u"
+    ],
+    "legs_b": [
+      ".c.c...c..",
+      ".u.u...u.."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 560,
+        "layers": [
+          {
+            "part": "legs_a",
+            "x": 3,
+            "y": 12
+          },
+          {
+            "part": "body",
+            "x": 3,
+            "y": 5
+          },
+          {
+            "part": "horns",
+            "x": 4,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "ms": 560,
+        "layers": [
+          {
+            "part": "legs_a",
+            "x": 3,
+            "y": 12
+          },
+          {
+            "part": "body",
+            "x": 3,
+            "y": 6
+          },
+          {
+            "part": "horns",
+            "x": 4,
+            "y": 4
+          }
+        ]
+      }
+    ],
+    "walk": [
+      {
+        "ms": 220,
+        "layers": [
+          {
+            "part": "legs_a",
+            "x": 3,
+            "y": 12
+          },
+          {
+            "part": "body",
+            "x": 3,
+            "y": 5
+          },
+          {
+            "part": "horns",
+            "x": 4,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "ms": 220,
+        "layers": [
+          {
+            "part": "legs_b",
+            "x": 3,
+            "y": 12
+          },
+          {
+            "part": "body",
+            "x": 3,
+            "y": 6
+          },
+          {
+            "part": "horns",
+            "x": 4,
+            "y": 4
+          }
+        ]
+      }
+    ]
+  }
+}

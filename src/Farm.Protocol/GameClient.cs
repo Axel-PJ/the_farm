@@ -45,8 +45,21 @@ public sealed class GameClient : IDisposable
     /// <summary>Minecart entity id this player is riding (0 = on foot).</summary>
     public ulong RidingCartId { get; private set; }
     public bool IsRidingCart => RidingCartId != 0;
+    /// <summary>Active mount id for this player ("" = on foot; M3b, ADR-009).</summary>
+    public string MountedId { get; private set; } = "";
     public IReadOnlyList<PlayerSnapshot> Players { get; private set; } = [];
     public IReadOnlyList<WorkerSnapshot> Workers { get; private set; } = [];
+    public IReadOnlyList<LivestockSnapshot> Livestock { get; private set; } = [];
+    public IReadOnlyList<InsectSnapshot> Insects { get; private set; } = [];
+    public FishingStateMsg? FishingState { get; private set; }
+    public int SealSardines { get; private set; }
+    public HashSet<int> SealClaimed { get; } = [];
+    public HashSet<string> MuseumDonated { get; } = new(StringComparer.Ordinal);
+    public HashSet<string> MuseumClaimed { get; } = new(StringComparer.Ordinal);
+    public HashSet<string> UnlockedLivestock { get; } = new(StringComparer.Ordinal);
+    public HashSet<string> UnlockedMounts { get; } = new(StringComparer.Ordinal);
+    /// <summary>Deterministic island seed received from the server (shared Port NPC coordinates).</summary>
+    public ulong WorldSeed { get; private set; }
     public IReadOnlyList<StationSnapshot> Stations { get; private set; } = [];
     public IReadOnlyList<StockpileSnapshot> Stockpiles { get; private set; } = [];
     /// <summary>Resource nodes (trees, rocks, ore) in interest.</summary>
@@ -170,10 +183,29 @@ public sealed class GameClient : IDisposable
                 _lastSnapshotTick = s.Tick;
                 Players = s.Players;
                 Workers = s.Workers ?? [];
+                Livestock = s.Livestock ?? [];
+                Insects = s.Insects ?? [];
                 ClockDay = Math.Max(1, s.Day);
                 ClockTickOfDay = Math.Clamp(s.TickOfDay, 0, 23_999);
-                if (s.Players.FirstOrDefault(p => p.Slot == Slot) is { } me) { X = me.X; Y = me.Y; LastProcessedMoveSeq = me.LastMoveSeq; RidingCartId = me.RidingCartId; }
+                if (s.Players.FirstOrDefault(p => p.Slot == Slot) is { } me) { X = me.X; Y = me.Y; LastProcessedMoveSeq = me.LastMoveSeq; RidingCartId = me.RidingCartId; MountedId = me.MountedId ?? ""; }
                 SnapshotReceived?.Invoke(s);
+                break;
+            case FishingStateMsg fm:
+                FishingState = fm.Active ? fm : null;
+                break;
+            case M3bSync m3b:
+                SealSardines = m3b.SealSardines;
+                SealClaimed.Clear();
+                if (m3b.SealClaimed is not null) foreach (var m in m3b.SealClaimed) SealClaimed.Add(m);
+                MuseumDonated.Clear();
+                if (m3b.MuseumDonated is not null) foreach (var d in m3b.MuseumDonated) MuseumDonated.Add(d);
+                MuseumClaimed.Clear();
+                if (m3b.MuseumClaimed is not null) foreach (var r in m3b.MuseumClaimed) MuseumClaimed.Add(r);
+                UnlockedLivestock.Clear();
+                if (m3b.UnlockedLivestock is not null) foreach (var l in m3b.UnlockedLivestock) UnlockedLivestock.Add(l);
+                UnlockedMounts.Clear();
+                if (m3b.UnlockedMounts is not null) foreach (var mt in m3b.UnlockedMounts) UnlockedMounts.Add(mt);
+                WorldSeed = m3b.WorldSeed;
                 break;
             case StructureSync ss when State == ClientState.Connected && ss.Stations is not null && ss.Stockpiles is not null && ss.Tick >= _lastStructureTick:
                 _lastStructureTick = ss.Tick;

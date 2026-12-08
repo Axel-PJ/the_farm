@@ -1,0 +1,46 @@
+{
+  "id": "caged_chicken",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "c": "#e8d39a",
+    "f": "#bcbfc4",
+    "h": "#fff4d6",
+    "i": "#211c2b",
+    "k": "#5e4032",
+    "m": "#8b8f99",
+    "o": "#f2a83b",
+    "p": "#d1586a",
+    "r": "#8e3245",
+    "t": "#c9a865",
+    "w": "#8a6142",
+    "z": "#b98d5e"
+  },
+  "parts": {
+    "icon": [
+      "...fmmf...",
+      "..zzzzzz..",
+      ".zwprhcwk.",
+      ".zwhihowk.",
+      ".zwccchwk.",
+      ".zwtmttwk.",
+      ".zwwwwwwk.",
+      "..kkkkkk.."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 3,
+            "y": 4
+          }
+        ]
+      }
+    ]
+  }
+}

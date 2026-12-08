@@ -1,0 +1,46 @@
+{
+  "id": "sun_orchid",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "P": "#f3a0b0",
+    "a": "#c66f2c",
+    "g": "#3f6b3a",
+    "h": "#fff4d6",
+    "i": "#211c2b",
+    "l": "#6a9a45",
+    "o": "#f2a83b",
+    "p": "#d1586a",
+    "r": "#8e3245",
+    "v": "#a7c763",
+    "y": "#ffe08a"
+  },
+  "parts": {
+    "icon": [
+      "...yyo....",
+      "..yhoyp...",
+      ".yoyPpooy.",
+      "yoypPrpooa",
+      ".aaoppoaa.",
+      "...vllg...",
+      "..v.l..g..",
+      "....l.....",
+      "...glg...."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 3,
+            "y": 3
+          }
+        ]
+      }
+    ]
+  }
+}

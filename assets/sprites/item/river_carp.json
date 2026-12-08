@@ -1,0 +1,39 @@
+{
+  "id": "river_carp",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "a": "#c66f2c",
+    "b": "#7a3f22",
+    "h": "#fff4d6",
+    "i": "#211c2b",
+    "o": "#f2a83b",
+    "y": "#ffe08a"
+  },
+  "parts": {
+    "icon": [
+      "....ooo....",
+      "..oyyyyoa..",
+      ".yyihoyooa.",
+      "aooooooooba",
+      ".ooooaaabb.",
+      "..oaaabbb..",
+      "...bb......"
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          {
+            "part": "icon",
+            "x": 2,
+            "y": 4
+          }
+        ]
+      }
+    ]
+  }
+}
