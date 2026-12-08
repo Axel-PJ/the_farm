@@ -43,6 +43,12 @@ public partial class Main : Node
     private const int StockpileEdge = 3;
     private Smoke? _smoke;
     private readonly AreaCharge _charge = new();
+    private FxLayer _fx = null!;
+    private SoundBank _sounds = null!;
+    private StructureLayer _structures = null!;
+    /// <summary>Seconds since the last tool swing and since the last node impact; infinite until the first one.</summary>
+    private double _swingAge = double.PositiveInfinity, _shakeAge = double.PositiveInfinity;
+    private ulong _shakeNode;
 
     public override void _Ready()
     {
@@ -88,12 +94,20 @@ public partial class Main : Node
         AddChild(_modulate);
         _world = new WorldView(); _world.Init(db);
         AddChild(_world);
-        AddChild(new StructureLayer { Session = _s });
+        _structures = new StructureLayer { Session = _s, NodeShakePx = id => id == _shakeNode ? ImpactMotion.ShakeOffsetPx(_shakeAge) : 0 };
+        AddChild(_structures);
         _entities = new EntityLayer { Session = _s, ZIndex = 2 };
         AddChild(_entities);
         _roofs = new RoofLayer { Session = _s, ZIndex = 3 };
         AddChild(_roofs);
         AddChild(new NpcLayer { Session = _s, ZIndex = 3 }); // same layer as roofs, added later: NPCs stand in front
+        _fx = new FxLayer { ZIndex = 3 }; // added after roofs and NPCs: particles fly in front of both
+        AddChild(_fx);
+        _sounds = new SoundBank();
+        AddChild(_sounds);
+        _s.ToolUsed += () => _swingAge = 0;
+        _s.Feedback += PlayFeedback;
+        _entities.Evolved += at => _fx.Burst(ParticleKind.Confetti, at);
         _lantern = new PointLight2D { Texture = MakeLightTexture(), TextureScale = 1.6f, Energy = 0f, ZIndex = 3 };
         AddChild(_lantern);
         _camera = new Camera2D { Zoom = new Vector2(3, 3) };
@@ -104,6 +118,15 @@ public partial class Main : Node
         _hud.BlueprintPicked += id => { _charge.Cancel(); _buildingPick = Math.Max(0, Array.IndexOf(_buildings, id)); _tool = Tool.Build; UpdateToolText(); };
         UpdateToolText();
         if (args.Contains("--smoke")) _smoke = new Smoke(_s, this, _world, _roofs, _hud);
+    }
+
+    /// <summary>The server accepted a command: one sound, a burst on each tile and, for a tree or rock, the shake.</summary>
+    private void PlayFeedback(FeedbackCue cue)
+    {
+        _sounds.Play(cue.Sound);
+        foreach (var (x, y) in cue.Tiles)
+            _fx.Burst(cue.Particles, new Vector2(x + 0.5f, y + 0.5f) * Atlas.TilePx);
+        if (cue.ShakeNodeId is { } node) (_shakeNode, _shakeAge) = (node, 0);
     }
 
     private void ShowStartupError(string message)
@@ -153,6 +176,9 @@ public partial class Main : Node
         if (Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.Up)) wish.Y--;
         if (_smoke is not null) wish = _smoke.Wish;
         _s.Wish = wish;
+        // Aged before the pump and the smoke step, so an effect they start is still at age 0 below.
+        _swingAge += delta;
+        _shakeAge += delta;
         _s.Frame(delta);
         if (_smoke?.Step(delta) is { } code) { GetTree().Quit(code); return; }
         if (!_s.Ready) { _charge.Cancel(); return; }
@@ -177,6 +203,8 @@ public partial class Main : Node
 
         var h = Aim();
         _entities.Hover = h;
+        _entities.SwingFrame = ImpactMotion.SwingFrame(_swingAge);
+        _structures.Shaking = _shakeAge < ImpactMotion.ShakeSeconds;
         _entities.ChargeProgress = _charge.Active ? (float)_charge.Progress : null;
         _entities.Area = _charge.Charged ? AreaTools.Preview(_s.Client, _s.Db, _charge.Action, _charge.CropId, h, PredictedTile()) : null;
         _entities.Ghost = _tool switch
