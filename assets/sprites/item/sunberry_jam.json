@@ -1,0 +1,42 @@
+{
+  "id": "sunberry_jam",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "w": "#8a6142",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "r": "#8e3245",
+    "p": "#d1586a",
+    "P": "#f3a0b0",
+    "T": "#3a6f8f",
+    "B": "#6a9bb5",
+    "I": "#a9c9d8"
+  },
+  "parts": {
+    "jar": [
+      "..chchch..",
+      ".chchchch.",
+      ".wwwwwwww.",
+      ".IppppppB.",
+      "IPpppppprT",
+      "IPppppprrT",
+      "IppPPPrrrT",
+      "IppPPPrrrT",
+      "IrrrrrrrBT",
+      ".BBBBBBBB."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "jar", "x": 3, "y": 3 }
+        ]
+      }
+    ]
+  }
+}

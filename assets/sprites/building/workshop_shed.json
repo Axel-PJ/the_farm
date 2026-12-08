@@ -1,0 +1,73 @@
+{
+  "id": "workshop_shed",
+  "width": 16,
+  "height": 16,
+  "outline": false,
+  "palette": {
+    "i": "#211c2b",
+    "u": "#3b2a26",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "z": "#b98d5e",
+    "d": "#3c3f4a",
+    "s": "#5d6170",
+    "m": "#8b8f99",
+    "f": "#bcbfc4"
+  },
+  "parts": {
+    "wall": [
+      "wwwwwwwzukwwwwww",
+      "wwwwwswdukswwwww",
+      "kkkkkdkkukkdkkkk",
+      "uuuuuuuuuuuuuuuu",
+      "uzzzzzwwwwwwwwzw",
+      "kswwwwwwwwwwwwsk",
+      "udkkkkkkkkkkkkdu",
+      "uuuuuuuuuuuuuuuu",
+      "zwwwwwwwwwwukzzz",
+      "wwwwwwwwswduksww",
+      "kkkkkkkkdkkukkdk",
+      "uuuuuuuuuuuuuuuu",
+      "wwwukzzzzzzzzzww",
+      "wswdukwwwwwwwwsw",
+      "kdkkukkdkkkkkkdk",
+      "uuuuuuuuuuuuuuuu"
+    ],
+    "roof": [
+      "fmssfmssfmssfmss",
+      "mssdmssdmssdmssd",
+      "dssddssddssddssd",
+      "iddiiddiiddiiddi",
+      "ssfmssfmssfmssfm",
+      "sdmssdmssdmssdms",
+      "sddssddssddssdds",
+      "diiddiiddiiddiid",
+      "fmssfmssfmssfmss",
+      "mssdmssdmssdmssd",
+      "dssddssddssddssd",
+      "iddiiddiiddiiddi",
+      "ssfmssfmssfmssfm",
+      "sdmssdmssdmssdms",
+      "sddssddssddssdds",
+      "diiddiiddiiddiid"
+    ]
+  },
+  "animations": {
+    "wall": [
+      {
+        "ms": 1000,
+        "layers": [
+          { "part": "wall", "x": 0, "y": 0 }
+        ]
+      }
+    ],
+    "roof": [
+      {
+        "ms": 1000,
+        "layers": [
+          { "part": "roof", "x": 0, "y": 0 }
+        ]
+      }
+    ]
+  }
+}

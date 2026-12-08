@@ -1,0 +1,53 @@
+{
+  "id": "copper_ore",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "d": "#3c3f4a",
+    "s": "#5d6170",
+    "m": "#8b8f99",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a"
+  },
+  "parts": {
+    "rock": [
+      "....mmms....",
+      "..mmmmmssd..",
+      ".mmssssssdd.",
+      "mmssddssssdd",
+      "mssdmmssssdd",
+      "ssddmmssdddd",
+      "sssdssssddsd",
+      "ssddddssddsd",
+      "dsddddddddsd",
+      "dddddddddddd",
+      ".dddddddddd.",
+      "..dddddddd.."
+    ],
+    "copper_veins": [
+      ".yoa......",
+      ".oaab..oy.",
+      "..bb..yoaa",
+      ".....boab.",
+      ".yoa......",
+      "aooyb..yo.",
+      ".bba...oab",
+      ".......bb."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 400,
+        "layers": [
+          { "part": "rock", "x": 2, "y": 3 },
+          { "part": "copper_veins", "x": 3, "y": 5 }
+        ]
+      }
+    ]
+  }
+}

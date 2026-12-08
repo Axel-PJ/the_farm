@@ -1,0 +1,199 @@
+{
+  "id": "treant_bonsai",
+  "width": 16,
+  "height": 24,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "q": "#2d4a34",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763",
+    "u": "#3b2a26",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "z": "#b98d5e",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "r": "#8e3245",
+    "p": "#d1586a",
+    "P": "#f3a0b0"
+  },
+  "parts": {
+    "tuft": [
+      "..vP.",
+      "vvpl.",
+      ".vlg."
+    ],
+    "ear_l": [
+      "vv..",
+      "vvl.",
+      ".llg",
+      "..gq"
+    ],
+    "ear_r": [
+      "..vl",
+      ".vlg",
+      "llg.",
+      "qg.."
+    ],
+    "droop_l": [
+      "..lg",
+      ".llg",
+      "vvgq",
+      "vv.."
+    ],
+    "droop_r": [
+      "gl..",
+      "gll.",
+      "qgvl",
+      "..ll"
+    ],
+    "canopy": [
+      "....vvvPlg....",
+      "...vvvlpgg....",
+      ".vvllggggqq...",
+      "vvPplg........",
+      "vplggq...vvll.",
+      ".qqq....vlpPgg",
+      "........ggprqq"
+    ],
+    "trunk": [
+      "...zzwkk..",
+      "...zwwk...",
+      "..zzwwwkk.",
+      "..zwwwwk..",
+      ".zzwwwkk..",
+      ".zwwwkk...",
+      "..zwwwkk..",
+      "...zzwwkk.",
+      "...zwwwku.",
+      "..zzwkku.."
+    ],
+    "eyes": [
+      "i..i"
+    ],
+    "eyes_closed": [
+      "ii..ii"
+    ],
+    "pot": [
+      "aaaarrrrbb",
+      ".aaarrrbb.",
+      ".aarrbbbb.",
+      "..arbbbb..",
+      "..bbbbbb.."
+    ],
+    "foot": [
+      "wwk",
+      "kbu"
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 550,
+        "layers": [
+          { "part": "ear_l", "x": 2, "y": 11 },
+          { "part": "ear_r", "x": 10, "y": 12 },
+          { "part": "trunk", "x": 3, "y": 9 },
+          { "part": "pot", "x": 3, "y": 18 },
+          { "part": "canopy", "x": 1, "y": 3 },
+          { "part": "tuft", "x": 6, "y": 1 },
+          { "part": "eyes", "x": 6, "y": 12 }
+        ]
+      },
+      {
+        "ms": 550,
+        "layers": [
+          { "part": "ear_l", "x": 2, "y": 12 },
+          { "part": "ear_r", "x": 10, "y": 13 },
+          { "part": "trunk", "x": 3, "y": 10 },
+          { "part": "pot", "x": 3, "y": 18 },
+          { "part": "canopy", "x": 1, "y": 4 },
+          { "part": "tuft", "x": 6, "y": 2 },
+          { "part": "eyes", "x": 6, "y": 13 }
+        ]
+      }
+    ],
+    "walk": [
+      {
+        "ms": 150,
+        "layers": [
+          { "part": "ear_l", "x": 2, "y": 11 },
+          { "part": "ear_r", "x": 10, "y": 12 },
+          { "part": "trunk", "x": 3, "y": 10 },
+          { "part": "foot", "x": 5, "y": 19 },
+          { "part": "foot", "x": 9, "y": 20 },
+          { "part": "canopy", "x": 1, "y": 4 },
+          { "part": "tuft", "x": 6, "y": 2 },
+          { "part": "eyes", "x": 6, "y": 13 }
+        ]
+      },
+      {
+        "ms": 150,
+        "layers": [
+          { "part": "ear_l", "x": 2, "y": 12 },
+          { "part": "ear_r", "x": 10, "y": 13 },
+          { "part": "trunk", "x": 3, "y": 11 },
+          { "part": "foot", "x": 5, "y": 20 },
+          { "part": "foot", "x": 9, "y": 20 },
+          { "part": "canopy", "x": 1, "y": 5 },
+          { "part": "tuft", "x": 5, "y": 3 },
+          { "part": "eyes", "x": 6, "y": 14 }
+        ]
+      },
+      {
+        "ms": 150,
+        "layers": [
+          { "part": "ear_l", "x": 2, "y": 11 },
+          { "part": "ear_r", "x": 10, "y": 12 },
+          { "part": "trunk", "x": 3, "y": 10 },
+          { "part": "foot", "x": 5, "y": 20 },
+          { "part": "foot", "x": 9, "y": 19 },
+          { "part": "canopy", "x": 1, "y": 4 },
+          { "part": "tuft", "x": 6, "y": 2 },
+          { "part": "eyes", "x": 6, "y": 13 }
+        ]
+      },
+      {
+        "ms": 150,
+        "layers": [
+          { "part": "ear_l", "x": 2, "y": 12 },
+          { "part": "ear_r", "x": 10, "y": 13 },
+          { "part": "trunk", "x": 3, "y": 11 },
+          { "part": "foot", "x": 5, "y": 20 },
+          { "part": "foot", "x": 9, "y": 20 },
+          { "part": "canopy", "x": 1, "y": 5 },
+          { "part": "tuft", "x": 7, "y": 3 },
+          { "part": "eyes", "x": 6, "y": 14 }
+        ]
+      }
+    ],
+    "sleep": [
+      {
+        "ms": 850,
+        "layers": [
+          { "part": "droop_l", "x": 2, "y": 12 },
+          { "part": "droop_r", "x": 10, "y": 13 },
+          { "part": "trunk", "x": 3, "y": 10 },
+          { "part": "pot", "x": 3, "y": 18 },
+          { "part": "canopy", "x": 1, "y": 4 },
+          { "part": "tuft", "x": 6, "y": 2 },
+          { "part": "eyes_closed", "x": 5, "y": 13 }
+        ]
+      },
+      {
+        "ms": 850,
+        "layers": [
+          { "part": "droop_l", "x": 2, "y": 13 },
+          { "part": "droop_r", "x": 10, "y": 14 },
+          { "part": "trunk", "x": 3, "y": 11 },
+          { "part": "pot", "x": 3, "y": 18 },
+          { "part": "canopy", "x": 1, "y": 5 },
+          { "part": "tuft", "x": 6, "y": 3 },
+          { "part": "eyes_closed", "x": 5, "y": 14 }
+        ]
+      }
+    ]
+  }
+}

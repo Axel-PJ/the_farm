@@ -1,0 +1,125 @@
+{
+  "id": "brewer",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "d": "#3c3f4a",
+    "s": "#5d6170",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "l": "#6a9a45",
+    "v": "#a7c763"
+  },
+  "parts": {
+    "base": [
+      ".ssssssss.",
+      "ddiiiiiidd",
+      "ds.dddd.sd",
+      "dd......dd"
+    ],
+    "kettle": [
+      "...boyoa....",
+      "...aooya....",
+      ".bboyyyyob.o",
+      "baohhyyooaao",
+      "b.oyhyyooaab",
+      ".boyyyyoabb.",
+      "..baaaaabb..",
+      "...bbbbbb..."
+    ],
+    "brazier1": [
+      ".aoyoa",
+      "baoyab"
+    ],
+    "brazier2": [
+      "aoyhya",
+      ".aoya."
+    ],
+    "brazier3": [
+      ".oyyo.",
+      "baaoab"
+    ],
+    "brew1": [
+      "..l..",
+      ".lvo."
+    ],
+    "brew2": [
+      ".v.l.",
+      "..oy."
+    ],
+    "brew3": [
+      "..v..",
+      ".oyv."
+    ],
+    "steam1": [
+      "..c......",
+      ".h..c....",
+      "......c..",
+      "........h",
+      ".......c."
+    ],
+    "steam2": [
+      ".h.c.....",
+      "..c......",
+      ".......h.",
+      "......c..",
+      "........c"
+    ],
+    "steam3": [
+      "..h......",
+      "...h..c..",
+      "..c....h.",
+      ".......c.",
+      "........h"
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 400,
+        "layers": [
+          { "part": "base", "x": 3, "y": 11 },
+          { "part": "kettle", "x": 2, "y": 4 }
+        ]
+      }
+    ],
+    "work": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "base", "x": 3, "y": 11 },
+          { "part": "brazier1", "x": 5, "y": 12 },
+          { "part": "kettle", "x": 2, "y": 4 },
+          { "part": "brew1", "x": 5, "y": 3 },
+          { "part": "steam1", "x": 5, "y": 1 }
+        ]
+      },
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "base", "x": 3, "y": 11 },
+          { "part": "brazier2", "x": 5, "y": 12 },
+          { "part": "kettle", "x": 2, "y": 4 },
+          { "part": "brew2", "x": 5, "y": 3 },
+          { "part": "steam2", "x": 5, "y": 1 }
+        ]
+      },
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "base", "x": 3, "y": 11 },
+          { "part": "brazier3", "x": 5, "y": 12 },
+          { "part": "kettle", "x": 2, "y": 4 },
+          { "part": "brew3", "x": 5, "y": 3 },
+          { "part": "steam3", "x": 5, "y": 1 }
+        ]
+      }
+    ]
+  }
+}

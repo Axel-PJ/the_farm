@@ -1,0 +1,39 @@
+{
+  "id": "sunberry_tart",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "c": "#e8d39a",
+    "r": "#8e3245",
+    "p": "#d1586a",
+    "P": "#f3a0b0"
+  },
+  "parts": {
+    "tart": [
+      "...cooooc...",
+      "..cooooooc..",
+      ".coapPPppoa.",
+      "coapppppppoa",
+      "cooppooyppoa",
+      "cooorrrroooa",
+      "baaooooooabb",
+      ".bbbbbbbbbb."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "tart", "x": 2, "y": 4 }
+        ]
+      }
+    ]
+  }
+}

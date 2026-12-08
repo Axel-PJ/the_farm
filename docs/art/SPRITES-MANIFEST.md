@@ -38,9 +38,24 @@ Toutes les recettes JSON ci-dessous sont produites via l'atelier Pixel art (`age
 
 *(Total : 20 recettes validées dans le Lot 1.)*
 
-## Lot 2 (suite immédiate M2/M3a)
-- **Cultures M2 :** `clover_herb`, `golden_melon`, `amber_pumpkin`, `frost_mint`.
-- **Postes M2 & Sanctuaire :** `smelter`, `brewer`, `loom`, `grove_shrine`.
-- **Évolutions M2 :** `treant_sapling`, `treant_elder_oak`, `treant_bonsai` (+ pot au repos), `moth_lantern`, `moth_luna_weaver`.
-- **Nœuds de ressources & PNJ M2 :** `tree`, `stone`, `copper_ore`, `iron_ore`, `traveling_merchant`, `retired_blacksmith`, `eccentric_botanist`.
-- **Props M3a :** wagonnet sur rail (`minecart`), rails (`rail`).
+## Lot 2 — Couverture complète de l'atlas M1/M2/M3a (68 recettes validées, #265)
+
+Toutes les clés précédemment listées dans `assets/sprites/exceptions.txt` disposent désormais de leur recette JSON sous `assets/sprites/` (`exceptions.txt` est vide).
+
+| Famille | Nb | Clés (`assets/sprites/<clé>.json`) | Dimensions | `outline` | Animations / états | Cyan mana |
+|---|---:|---|---|---|---|---|
+| **Cultures M2** | 4 | `crop/clover_herb`, `crop/golden_melon`, `crop/amber_pumpkin`, `crop/frost_mint` | `16×16` | `true` | `stage0`..`stage3`, `ready` (2f étincelle) | Non (`frost_mint` utilise la rampe glace/sarcelle) |
+| **Objets — Récoltes** | 7 | `item/wheat`, `item/sunberry`, `item/mana_bloom`, `item/clover_herb`, `item/golden_melon`, `item/amber_pumpkin`, `item/frost_mint` | `16×16` | `true` | `idle` (1f) | Uniquement `item/mana_bloom` |
+| **Objets — Graines** | 7 | `item/wheat_seed`, `item/sunberry_seed`, `item/mana_bloom_seed`, `item/clover_herb_seed`, `item/golden_melon_seed`, `item/amber_pumpkin_seed`, `item/frost_mint_seed` | `16×16` | `true` | `idle` (1f) | Uniquement `item/mana_bloom_seed` |
+| **Objets — Ressources & lingots** | 7 | `item/wood`, `item/stone`, `item/water`, `item/copper_ore`, `item/copper_bar`, `item/iron_ore`, `item/iron_bar` | `16×16` | `true` | `idle` (1f) | Non |
+| **Objets — Artisanat, cuisine & paillis** | 10 | `item/flour`, `item/sunberry_jam`, `item/sunberry_tart`, `item/clover_tea`, `item/frost_mint_tea`, `item/glow_cloth`, `item/compost`, `item/rich_mulch`, `item/heartwood_mulch`, `item/sapling` | `16×16` | `true` | `idle` (1f) | Non |
+| **Objets — Arcanes & modules Golem** | 6 | `item/mana_fuel`, `item/moon_nectar`, `item/starlight_nectar`, `item/brass_core`, `item/moss_treads`, `item/rune_tank` | `16×16` | `true` | `idle` (1f) | Uniquement `item/mana_fuel`, `item/rune_tank` |
+| **Bâtiments** | 6 | `building/farmhouse_repair`, `building/workshop_shed`, `building/greenhouse`, `building/landmark_market`, `building/landmark_smithy`, `building/landmark_botanical` | `16×16` | `false` | `wall`, `roof` (tuiles répétables) | Non |
+| **Mobilier & Outils** | 5 | `object/bed`, `tool/axe`, `tool/hoe`, `tool/pickaxe`, `tool/watering_can` | `16×16` | `true` | `idle` (1f) | Non |
+| **Postes M2** | 3 | `station/smelter`, `station/brewer`, `station/loom` | `16×16` | `true` | `idle` (1f), `work` (2–3f) | Non |
+| **Nœuds de ressources** | 4 | `node/tree` (`16×24`), `node/stone`, `node/copper_ore`, `node/iron_ore` (`16×16`) | `16×16` / `16×24` | `true` | `idle` (1f) | Non |
+| **Monument** | 1 | `landmark/grove_shrine` | `32×32` | `true` | `idle` (1f), `active` (2f runes) | **Oui** (runes du sanctuaire) |
+| **Évolutions M2** | 5 | `species/treant_sapling` (`16×24`), `species/treant_elder_oak` (`32×32`), `species/treant_bonsai` (`16×24`, pot en `idle`/`sleep`), `species/moth_lantern` (`16×24`), `species/moth_luna_weaver` (`24×24`) | `16×24` à `32×32` | `true` | `idle`, `walk`/`fly`, `sleep` | Non |
+| **PNJ M2** | 3 | `npc/traveling_merchant`, `npc/retired_blacksmith`, `npc/eccentric_botanist` | `16×24` | `true` | `idle` (2f) | Non |
+
+*(Total sous `assets/sprites/` : **82 recettes validées**, `exceptions.txt` vide ; + 6 recettes en attente sous `assets/sprites-staging/`.)*

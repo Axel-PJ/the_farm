@@ -1,0 +1,43 @@
+{
+  "id": "rune_tank",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "d": "#3c3f4a",
+    "s": "#5d6170",
+    "m": "#8b8f99",
+    "f": "#bcbfc4",
+    "D": "#145a66",
+    "E": "#1fa3b0",
+    "e": "#46e6e0",
+    "C": "#c4fff9"
+  },
+  "parts": {
+    "tank": [
+      "...mffs...",
+      "..mssssd..",
+      ".fmmmmmsd.",
+      ".dssssssd.",
+      ".mmiCeimm.",
+      ".mmiCeimm.",
+      ".fmiEeims.",
+      ".fmiEDims.",
+      ".dssssssd.",
+      ".fmmmmmsd.",
+      ".dssssssd.",
+      "..dddddd.."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "tank", "x": 3, "y": 2 }
+        ]
+      }
+    ]
+  }
+}

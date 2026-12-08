@@ -1,0 +1,45 @@
+{
+  "id": "moon_nectar",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "z": "#b98d5e",
+    "M": "#33406b",
+    "n": "#7d8fc4",
+    "L": "#d6dcf5",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "h": "#fff4d6"
+  },
+  "parts": {
+    "bottle": [
+      "...wzw....",
+      "...kzk....",
+      "..LnnnM...",
+      "...LnM....",
+      "..LnLLnM..",
+      ".LnyhhoMM.",
+      "LnnyoooaoM",
+      "LnyooooaaM",
+      "LnaaaaaabM",
+      ".MbbbbbbM.",
+      "..MMMMMM.."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "bottle", "x": 3, "y": 2 }
+        ]
+      }
+    ]
+  }
+}

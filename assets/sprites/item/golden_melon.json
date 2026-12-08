@@ -1,0 +1,42 @@
+{
+  "id": "golden_melon",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "h": "#fff4d6"
+  },
+  "parts": {
+    "melon": [
+      "....vv.vl..",
+      ".....gl....",
+      ".....g.....",
+      "..hyoayoa..",
+      ".hyoyaooya.",
+      "hyoyoaooyoa",
+      "yooyoaooyoa",
+      "ooyooaoooab",
+      "oaaoaaoaabb",
+      ".baabaabab.",
+      "..bbbbbbb.."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "melon", "x": 2, "y": 2 }
+        ]
+      }
+    ]
+  }
+}

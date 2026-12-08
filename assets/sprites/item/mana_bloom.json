@@ -1,0 +1,41 @@
+{
+  "id": "mana_bloom",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "M": "#33406b",
+    "n": "#7d8fc4",
+    "D": "#145a66",
+    "E": "#1fa3b0",
+    "e": "#46e6e0",
+    "C": "#c4fff9"
+  },
+  "parts": {
+    "blossom": [
+      "....eCCe....",
+      "..eeCCCCee..",
+      ".eCeEeeEeCe.",
+      "eCeECeeCEeCe",
+      "eCeECCCCEeeD",
+      ".DEeeEEeeED.",
+      "..DDeeeeDD..",
+      "...DDnnDD...",
+      "..nn.Mn.nn..",
+      ".nnn.Mn.nnM.",
+      "..MM.Mn.MM..",
+      ".....MM....."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "blossom", "x": 2, "y": 2 }
+        ]
+      }
+    ]
+  }
+}

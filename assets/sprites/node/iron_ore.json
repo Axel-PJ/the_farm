@@ -1,0 +1,53 @@
+{
+  "id": "iron_ore",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "d": "#3c3f4a",
+    "s": "#5d6170",
+    "m": "#8b8f99",
+    "f": "#bcbfc4",
+    "h": "#fff4d6"
+  },
+  "parts": {
+    "outcrop": [
+      ".....sd.....",
+      "....ssdd....",
+      "..d.ssdd.s..",
+      ".ss.ssdd.sd.",
+      ".ssdsidddsd.",
+      "ssddsidddssd",
+      "ssddiidddssd",
+      "sddiiiddddss",
+      "sdddidddddsd",
+      "dddiddddddii",
+      "ddiidddddidd",
+      ".dddddddddd.",
+      "..dddddddd.."
+    ],
+    "iron_veins": [
+      "..hf......",
+      "..fm...hf.",
+      ".hf....fm.",
+      ".fm...hm..",
+      "..m..hff..",
+      "....hfmm..",
+      ".hf.mm....",
+      ".fmm......",
+      "..m...hf.."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 400,
+        "layers": [
+          { "part": "outcrop", "x": 2, "y": 2 },
+          { "part": "iron_veins", "x": 3, "y": 4 }
+        ]
+      }
+    ]
+  }
+}

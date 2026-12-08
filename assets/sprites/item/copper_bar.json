@@ -1,0 +1,35 @@
+{
+  "id": "copper_bar",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "h": "#fff4d6"
+  },
+  "parts": {
+    "ingot": [
+      "...oooooo...",
+      "..ohhyyyoo..",
+      ".ooyyyyyooa.",
+      "ooooooooaaab",
+      "aaaaaaabbbbb",
+      "bbbbbbbbbbbb",
+      ".bbbbbbbbbb."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "ingot", "x": 2, "y": 5 }
+        ]
+      }
+    ]
+  }
+}

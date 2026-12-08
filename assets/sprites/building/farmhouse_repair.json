@@ -1,0 +1,78 @@
+{
+  "id": "farmhouse_repair",
+  "width": 16,
+  "height": 16,
+  "outline": false,
+  "palette": {
+    "i": "#211c2b",
+    "u": "#3b2a26",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "d": "#3c3f4a",
+    "s": "#5d6170",
+    "m": "#8b8f99",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "r": "#8e3245",
+    "p": "#d1586a"
+  },
+  "parts": {
+    "wall": [
+      "kwwwwwwwwwwwwwwk",
+      "ukkkkkkkkkkkkkku",
+      "kuhhhccccccttduk",
+      "kwkhcccccccccwuk",
+      "kuwkcccccccckwuk",
+      "kuhwkcccccckwtuk",
+      "kuchwkcccckwtcuk",
+      "kucchwkcckwtccuk",
+      "kuccchwkkwtcccuk",
+      "kucccckwkcccccuk",
+      "kuhhccccccctttuk",
+      "kuhcccccccttttuk",
+      "ukkkkkkkkkkkkkku",
+      "smmmdsmmmmdsmmmd",
+      "ssssdsssssdssssd",
+      "dddddddddddddddd"
+    ],
+    "roof": [
+      "parbparbparbparb",
+      "arrbarrbarrbarrb",
+      "urbuurbuurbuurbu",
+      "uiiuuiiuuiiuuiiu",
+      "rbparbparbparbpa",
+      "rbarrbarrbarrbar",
+      "buurbuurbuurbuur",
+      "iuuiiuuiiuuiiuui",
+      "parbparbparbparb",
+      "arrbarrbarrbarrb",
+      "urbuurbuurbuurbu",
+      "uiiuuiiuuiiuuiiu",
+      "rbparbparbparbpa",
+      "rbarrbarrbarrbar",
+      "buurbuurbuurbuur",
+      "iuuiiuuiiuuiiuui"
+    ]
+  },
+  "animations": {
+    "wall": [
+      {
+        "ms": 1000,
+        "layers": [
+          { "part": "wall", "x": 0, "y": 0 }
+        ]
+      }
+    ],
+    "roof": [
+      {
+        "ms": 1000,
+        "layers": [
+          { "part": "roof", "x": 0, "y": 0 }
+        ]
+      }
+    ]
+  }
+}

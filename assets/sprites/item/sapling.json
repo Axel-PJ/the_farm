@@ -1,0 +1,40 @@
+{
+  "id": "sapling",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "u": "#3b2a26",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763"
+  },
+  "parts": {
+    "sapling": [
+      "...vvll...",
+      "..vvlllg..",
+      "..vll.gg..",
+      ".vv.ww.ll.",
+      "vll.wk.llg",
+      ".gg.wk.gg.",
+      "....wk....",
+      "....wk....",
+      "...kwwk...",
+      "..kkwkkk..",
+      ".uk.uk.ku."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "sapling", "x": 3, "y": 2 }
+        ]
+      }
+    ]
+  }
+}

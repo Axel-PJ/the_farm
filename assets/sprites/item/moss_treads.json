@@ -1,0 +1,38 @@
+{
+  "id": "moss_treads",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "d": "#3c3f4a",
+    "s": "#5d6170",
+    "m": "#8b8f99",
+    "w": "#8a6142",
+    "x": "#3e6b4a",
+    "j": "#5f9a5c"
+  },
+  "parts": {
+    "boot": [
+      "..mmms......",
+      ".mjjjmw.....",
+      ".mxjjms.....",
+      ".smxxmsd....",
+      ".ssmmwwms...",
+      "ssmmmmmmmsd.",
+      "dssssssssdd.",
+      "dddddddddddd",
+      "d.dd.dd.dd.d"
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "boot", "x": 2, "y": 3 }
+        ]
+      }
+    ]
+  }
+}

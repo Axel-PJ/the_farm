@@ -1,0 +1,132 @@
+{
+  "id": "clover_herb",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "u": "#3b2a26",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "q": "#2d4a34",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "y": "#ffe08a"
+  },
+  "parts": {
+    "soil": [
+      "..wwwwww..",
+      "kwwwwkwwkk",
+      ".ukkkkkku."
+    ],
+    "sprout": [
+      "vl..lv",
+      "llggll",
+      "..lg..",
+      "..gq.."
+    ],
+    "tuft": [
+      ".vl....vl.",
+      "vllg..gllv",
+      ".lg.vv.gl.",
+      "..gllvlg..",
+      "...glgg...",
+      "....qq...."
+    ],
+    "mound": [
+      "...vv..vv...",
+      "..vllggllv..",
+      ".vvllqqllvv.",
+      "vllgvllvgllg",
+      "llgqvllvqggl",
+      ".gllgqqgllg.",
+      "..gqllllqg..",
+      "...qqqqqq..."
+    ],
+    "flower": [
+      ".h.",
+      "hch",
+      ".g."
+    ],
+    "flower_bright": [
+      ".h.",
+      "hyh",
+      ".l."
+    ],
+    "spark": [
+      ".y.",
+      "yhy",
+      ".y."
+    ],
+    "glint": [
+      "h"
+    ]
+  },
+  "animations": {
+    "stage0": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "soil", "x": 3, "y": 12 },
+          { "part": "sprout", "x": 5, "y": 9 }
+        ]
+      }
+    ],
+    "stage1": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "soil", "x": 3, "y": 12 },
+          { "part": "tuft", "x": 3, "y": 7 }
+        ]
+      }
+    ],
+    "stage2": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "mound", "x": 2, "y": 6 }
+        ]
+      }
+    ],
+    "stage3": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "mound", "x": 2, "y": 6 },
+          { "part": "flower", "x": 3, "y": 3 },
+          { "part": "flower", "x": 7, "y": 2 },
+          { "part": "flower", "x": 10, "y": 4 }
+        ]
+      }
+    ],
+    "ready": [
+      {
+        "ms": 320,
+        "layers": [
+          { "part": "mound", "x": 2, "y": 6 },
+          { "part": "flower", "x": 3, "y": 3 },
+          { "part": "flower", "x": 7, "y": 2 },
+          { "part": "flower", "x": 10, "y": 4 },
+          { "part": "spark", "x": 11, "y": 1 },
+          { "part": "glint", "x": 2, "y": 5 }
+        ]
+      },
+      {
+        "ms": 320,
+        "layers": [
+          { "part": "mound", "x": 2, "y": 6 },
+          { "part": "flower_bright", "x": 3, "y": 3 },
+          { "part": "flower_bright", "x": 7, "y": 2 },
+          { "part": "flower_bright", "x": 10, "y": 4 },
+          { "part": "spark", "x": 1, "y": 2 },
+          { "part": "glint", "x": 13, "y": 6 }
+        ]
+      }
+    ]
+  }
+}

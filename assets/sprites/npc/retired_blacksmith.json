@@ -1,0 +1,92 @@
+{
+  "id": "retired_blacksmith",
+  "width": 16,
+  "height": 24,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "m": "#8b8f99",
+    "f": "#bcbfc4",
+    "s": "#5d6170",
+    "d": "#3c3f4a",
+    "u": "#3b2a26",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "c": "#e8d39a",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a"
+  },
+  "parts": {
+    "boots": [
+      "dd....dd",
+      "dd....dd",
+      "uu....uu"
+    ],
+    "body": [
+      ".cckddkcc.",
+      "cckddddkcc",
+      "ookddddkoo",
+      "aaadddddaa",
+      "..kssssk..",
+      "..dssmssd.",
+      "..dsssssd.",
+      "..ddddddd.",
+      "..dd...dd."
+    ],
+    "face": [
+      "byooooab",
+      "boiooiab",
+      "boooooab",
+      ".oooooa."
+    ],
+    "hair": [
+      ".ffmmmm.",
+      "ffmmmmms",
+      "fm....ms"
+    ],
+    "beard": [
+      "ff....ms",
+      "ffmmmmms",
+      ".fmmmms.",
+      "..fmms..",
+      "...ms..."
+    ],
+    "hammer": [
+      "fms",
+      "sms",
+      ".w.",
+      ".w.",
+      ".w.",
+      ".w.",
+      ".k."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 600,
+        "layers": [
+          { "part": "boots", "x": 4, "y": 20 },
+          { "part": "body", "x": 3, "y": 11 },
+          { "part": "face", "x": 4, "y": 7 },
+          { "part": "hair", "x": 4, "y": 5 },
+          { "part": "beard", "x": 4, "y": 9 },
+          { "part": "hammer", "x": 11, "y": 13 }
+        ]
+      },
+      {
+        "ms": 600,
+        "layers": [
+          { "part": "boots", "x": 4, "y": 20 },
+          { "part": "body", "x": 3, "y": 12 },
+          { "part": "face", "x": 4, "y": 8 },
+          { "part": "hair", "x": 4, "y": 6 },
+          { "part": "beard", "x": 4, "y": 10 },
+          { "part": "hammer", "x": 11, "y": 14 }
+        ]
+      }
+    ]
+  }
+}

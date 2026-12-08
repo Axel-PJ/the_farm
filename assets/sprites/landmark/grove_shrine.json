@@ -1,0 +1,209 @@
+{
+  "id": "grove_shrine",
+  "width": 32,
+  "height": 32,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "d": "#3c3f4a",
+    "s": "#5d6170",
+    "m": "#8b8f99",
+    "f": "#bcbfc4",
+    "u": "#3b2a26",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "x": "#3e6b4a",
+    "j": "#5f9a5c",
+    "v": "#a7c763",
+    "P": "#f3a0b0",
+    "D": "#145a66",
+    "E": "#1fa3b0",
+    "e": "#46e6e0",
+    "C": "#c4fff9"
+  },
+  "parts": {
+    "ring": [
+      "....mmmm............mmmm....",
+      "..ffmmss............ssmmdd..",
+      ".fmmssdd............ddssddd.",
+      "fmmsdd..mmmmmmmmmmmm..ddssdd",
+      "mssd..ffmmmmmmmmmmmmss..dsdd",
+      "msd.ffmmssssssssssssssdd.dsd",
+      ".dd.mmssddddddddddddddss.dd.",
+      "..dd.mmssddddddddddddss.dd..",
+      "...ddd..mmmmssssssdd..ddd...",
+      ".....dddddddddddddddddd....."
+    ],
+    "arch": [
+      ".......ffffmmmmmm.......",
+      ".....fffmmmmmmmmssd.....",
+      "...ffmmmmssssssmmssdd...",
+      "..fmmmsss......sssmmdd..",
+      ".fmmsdd..........ddssdd.",
+      ".fmmsd............dssdd.",
+      "ffmms..............dssdd",
+      "fmmsd..............dssdd",
+      "fmmsd..............dssdd",
+      "mmmsd..............dssdd",
+      "mmssd..............dssdd",
+      "mmssd..............dsddd",
+      "mssdd..............dsddd",
+      "mssdd..............ddddd",
+      "mssdd..............ddddd",
+      "sssdd..............ddddd",
+      "sssdd..............ddddd",
+      "ssddd..............ddddd",
+      "ssddd..............ddddd",
+      "sdddd..............ddddd",
+      "ddddd..............ddddd"
+    ],
+    "arch_moss": [
+      "........jjjxx...........",
+      "......jjjxxx....jx......",
+      "....jjxx........jxx.....",
+      "...jx..............xx...",
+      "..jx................x...",
+      "........................",
+      ".jj.....................",
+      ".jx.....................",
+      "...................jx...",
+      "...................xx...",
+      "..jx....................",
+      "..xx....................",
+      "........................",
+      "....................jx..",
+      ".jx.................xx..",
+      ".xx.....................",
+      "........................",
+      "........................",
+      "........................",
+      "..jx...............jx...",
+      "..xx...............xx..."
+    ],
+    "altar": [
+      ".ffffmmms.",
+      "ffmmmmssdd",
+      "fmmsssssdd",
+      "mmsssssddd",
+      "mmsssssddd",
+      "msssssdddd",
+      "sssssddddd",
+      "ssdddddddd",
+      "sddddddddd",
+      ".dddddddd."
+    ],
+    "roots_moss": [
+      "wk..................kw",
+      "wku................ukw",
+      ".wku....ww..kk....ukw.",
+      ".jwkku..wkuukw..ukkux.",
+      "..jwwkkuwkuukwukkwwx..",
+      "...xwwkkuuuuuukkwwx...",
+      "..jjxwwkk....kkwwxxj..",
+      ".xj..xwk......kwx..jx.",
+      "......j........j......"
+    ],
+    "runes_idle": [
+      "...ee...",
+      "..DEED..",
+      ".De..eD.",
+      ".D.ee.D.",
+      ".De..eD.",
+      "..DEED..",
+      "...DD..."
+    ],
+    "runes_active1": [
+      "..eCCe..",
+      ".eECCEe.",
+      "EeC..CeE",
+      "E.CCCC.E",
+      "EeC..CeE",
+      ".eECCEe.",
+      "..eEEe.."
+    ],
+    "runes_active2": [
+      "..CCCC..",
+      ".CCCCCC.",
+      "eCCeeCCe",
+      "eCeCCeCe",
+      "eCCeeCCe",
+      ".CCCCCC.",
+      "..eCCe.."
+    ],
+    "sparkles1": [
+      ".........C..........",
+      "......v.............",
+      ".............P......",
+      "....................",
+      "....P......C........",
+      "........v...........",
+      "..............v.....",
+      ".........C..........",
+      ".....C.......P......",
+      "........P.v.........",
+      "....................",
+      "...v...........C....",
+      "....................",
+      "..P..............v..",
+      "...................."
+    ],
+    "sparkles2": [
+      "........v...........",
+      "..........P.........",
+      ".....C..............",
+      ".............v......",
+      "........C...........",
+      ".....v.......P......",
+      ".........P..........",
+      "..............C.....",
+      ".......C...v........",
+      "....v...............",
+      ".............P......",
+      "....................",
+      "...C............P...",
+      "....................",
+      ".v................C."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 500,
+        "layers": [
+          { "part": "ring", "x": 2, "y": 20 },
+          { "part": "arch", "x": 4, "y": 2 },
+          { "part": "arch_moss", "x": 4, "y": 2 },
+          { "part": "altar", "x": 11, "y": 14 },
+          { "part": "roots_moss", "x": 5, "y": 18 },
+          { "part": "runes_idle", "x": 12, "y": 15 }
+        ]
+      }
+    ],
+    "active": [
+      {
+        "ms": 220,
+        "layers": [
+          { "part": "ring", "x": 2, "y": 20 },
+          { "part": "arch", "x": 4, "y": 2 },
+          { "part": "arch_moss", "x": 4, "y": 2 },
+          { "part": "altar", "x": 11, "y": 14 },
+          { "part": "roots_moss", "x": 5, "y": 18 },
+          { "part": "runes_active1", "x": 12, "y": 15 },
+          { "part": "sparkles1", "x": 6, "y": 4 }
+        ]
+      },
+      {
+        "ms": 220,
+        "layers": [
+          { "part": "ring", "x": 2, "y": 20 },
+          { "part": "arch", "x": 4, "y": 2 },
+          { "part": "arch_moss", "x": 4, "y": 2 },
+          { "part": "altar", "x": 11, "y": 14 },
+          { "part": "roots_moss", "x": 5, "y": 18 },
+          { "part": "runes_active2", "x": 12, "y": 15 },
+          { "part": "sparkles2", "x": 6, "y": 4 }
+        ]
+      }
+    ]
+  }
+}

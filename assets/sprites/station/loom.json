@@ -1,0 +1,93 @@
+{
+  "id": "loom",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "u": "#3b2a26",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "z": "#b98d5e",
+    "M": "#33406b",
+    "n": "#7d8fc4",
+    "L": "#d6dcf5",
+    "c": "#e8d39a",
+    "h": "#fff4d6"
+  },
+  "parts": {
+    "frame": [
+      "zzzzzzzzzzzz",
+      "wkwwwwwwwwkw",
+      "zk.c.c.c.cku",
+      "wk.h.c.h.cku",
+      "zk........ku",
+      "wk........ku",
+      "zk........ku",
+      "wk........ku",
+      "zk........ku",
+      "wk........ku",
+      "zk........ku",
+      "wwwwwwwwwwww",
+      "uu........uu"
+    ],
+    "tapestry1": [
+      "MnnLLnnM",
+      "MnLhhLnM",
+      "nLhcchLn",
+      "nLhcchLn",
+      "MnLhhLnM",
+      "MnnLLnnM",
+      "MMnnnnMM",
+      "c.h..c.h"
+    ],
+    "tapestry2": [
+      "MnnLLnnM",
+      "nLLhhLLn",
+      "LhhcchhL",
+      "LhhcchhL",
+      "nLLhhLLn",
+      "MnnLLnnM",
+      "MnLnnLnM",
+      "h.c..h.c"
+    ],
+    "shuttle_left": [
+      "..c.",
+      "zzzw"
+    ],
+    "shuttle_right": [
+      ".c..",
+      "wzzz"
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 400,
+        "layers": [
+          { "part": "frame", "x": 2, "y": 2 },
+          { "part": "tapestry1", "x": 4, "y": 6 },
+          { "part": "shuttle_left", "x": 3, "y": 6 }
+        ]
+      }
+    ],
+    "work": [
+      {
+        "ms": 220,
+        "layers": [
+          { "part": "frame", "x": 2, "y": 2 },
+          { "part": "tapestry1", "x": 4, "y": 6 },
+          { "part": "shuttle_left", "x": 3, "y": 6 }
+        ]
+      },
+      {
+        "ms": 220,
+        "layers": [
+          { "part": "frame", "x": 2, "y": 2 },
+          { "part": "tapestry2", "x": 4, "y": 6 },
+          { "part": "shuttle_right", "x": 9, "y": 6 }
+        ]
+      }
+    ]
+  }
+}

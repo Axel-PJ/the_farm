@@ -1,0 +1,36 @@
+{
+  "id": "compost",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "u": "#3b2a26",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "g": "#3f6b3a",
+    "t": "#c9a865"
+  },
+  "parts": {
+    "mound": [
+      "....kkkk....",
+      "...kwkwkk...",
+      "..kkwgwkkk..",
+      ".kwwkktkwwk.",
+      "kwkgtkkkgtwk",
+      "kkwkkwkkkwku",
+      "ukkkugkkktuu",
+      "uuuuuuuuuuuu"
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "mound", "x": 2, "y": 4 }
+        ]
+      }
+    ]
+  }
+}

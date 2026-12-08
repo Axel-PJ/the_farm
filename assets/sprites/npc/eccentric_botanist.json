@@ -1,0 +1,88 @@
+{
+  "id": "eccentric_botanist",
+  "width": 16,
+  "height": 24,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "q": "#2d4a34",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763",
+    "c": "#e8d39a",
+    "t": "#c9a865",
+    "h": "#fff4d6",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "p": "#d1586a",
+    "P": "#f3a0b0",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "u": "#3b2a26"
+  },
+  "parts": {
+    "boots": [
+      "ww..ww",
+      "kk..kk",
+      "uu..uu"
+    ],
+    "coat": [
+      "..lhccgl..",
+      ".llgccggq.",
+      "llgggggggq",
+      "llgllllggq",
+      "lcccggccco",
+      "lcttggttto",
+      ".gggggggg.",
+      ".qqqqqqqq.",
+      ".qq....qq."
+    ],
+    "face": [
+      "byooooab",
+      "bhiooihb",
+      "boooooab",
+      ".oooooa."
+    ],
+    "hat": [
+      "....vvll....",
+      "...vvlllg...",
+      "..vllpPllg..",
+      "vvllllllllgg",
+      ".gggggggggg."
+    ],
+    "sprout": [
+      "v.l",
+      ".l.",
+      ".l.",
+      "aab",
+      "abb",
+      ".b."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 520,
+        "layers": [
+          { "part": "boots", "x": 5, "y": 20 },
+          { "part": "coat", "x": 3, "y": 11 },
+          { "part": "face", "x": 4, "y": 7 },
+          { "part": "hat", "x": 2, "y": 3 },
+          { "part": "sprout", "x": 12, "y": 13 }
+        ]
+      },
+      {
+        "ms": 520,
+        "layers": [
+          { "part": "boots", "x": 5, "y": 20 },
+          { "part": "coat", "x": 3, "y": 12 },
+          { "part": "face", "x": 4, "y": 8 },
+          { "part": "hat", "x": 2, "y": 4 },
+          { "part": "sprout", "x": 12, "y": 14 }
+        ]
+      }
+    ]
+  }
+}

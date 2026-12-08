@@ -1,0 +1,41 @@
+{
+  "id": "brass_core",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "d": "#3c3f4a",
+    "s": "#5d6170",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "h": "#fff4d6"
+  },
+  "parts": {
+    "gear": [
+      "....yoo....",
+      ".yo.yho.oa.",
+      ".oyyyyyooa.",
+      ".oyoaaaabb.",
+      "yooaissoaab",
+      "oooasddoabb",
+      "oooisddaabb",
+      ".ooaiddaab.",
+      ".aaabbbbba.",
+      ".ba.bbb.bb.",
+      "....bbb...."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "gear", "x": 2, "y": 2 }
+        ]
+      }
+    ]
+  }
+}

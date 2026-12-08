@@ -1,0 +1,63 @@
+{
+  "id": "bed",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "u": "#3b2a26",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "z": "#b98d5e",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "r": "#8e3245",
+    "p": "#d1586a",
+    "P": "#f3a0b0"
+  },
+  "parts": {
+    "frame": [
+      "zw........wk",
+      "zwwwwwwwwwwk",
+      "kzzzzzzzzzzu",
+      "wccccccccctk",
+      "wccccccccctk",
+      "wccccccccctk",
+      "wttttttttttk",
+      "w..........k",
+      "w..........k",
+      "w..........k",
+      "w..........k",
+      "w..........k",
+      "kzzzzzzzzzzu",
+      "ukkkkkkkkkku"
+    ],
+    "pillow": [
+      ".hhhhhh.",
+      "hhhhhhhc",
+      "ccccccct",
+      ".tttttt."
+    ],
+    "blanket": [
+      "PPPPPPPPPP",
+      "pPppPppPpp",
+      "pppppppppp",
+      "prpprpprpp",
+      "pppppppppp",
+      "rrrrrrrrrr"
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 1000,
+        "layers": [
+          { "part": "frame", "x": 2, "y": 1 },
+          { "part": "pillow", "x": 4, "y": 3 },
+          { "part": "blanket", "x": 3, "y": 7 }
+        ]
+      }
+    ]
+  }
+}

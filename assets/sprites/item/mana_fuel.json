@@ -1,0 +1,41 @@
+{
+  "id": "mana_fuel",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "s": "#5d6170",
+    "b": "#7a3f22",
+    "o": "#f2a83b",
+    "D": "#145a66",
+    "E": "#1fa3b0",
+    "e": "#46e6e0",
+    "C": "#c4fff9"
+  },
+  "parts": {
+    "cell": [
+      "..soos..",
+      ".bbbbbb.",
+      ".bCeEeD.",
+      "CeeCCeeD",
+      "CeCCCCeD",
+      "CeCCCCeD",
+      "CeeCCeeD",
+      "DEeeeeED",
+      ".DEEEED.",
+      ".bbbbbb.",
+      "..soos.."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "cell", "x": 4, "y": 2 }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "id": "watering_can",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "d": "#3c3f4a",
+    "s": "#5d6170",
+    "m": "#8b8f99",
+    "f": "#bcbfc4",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "T": "#3a6f8f",
+    "B": "#6a9bb5",
+    "I": "#a9c9d8"
+  },
+  "parts": {
+    "watering_can": [
+      ".......fmmmmd.",
+      "......f.....ms",
+      "oy...dsssss..s",
+      "aoy..sTdddTs.s",
+      ".aB..IIIIBBT.s",
+      "..BT.IBBBBBT.s",
+      "I..BTIBBBBBT.d",
+      "B...BTBBBBBTd.",
+      ".....TBBBBBT..",
+      ".....TBBBBTT..",
+      ".....dTTTTdd.."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 1000,
+        "layers": [
+          { "part": "watering_can", "x": 1, "y": 2 }
+        ]
+      }
+    ]
+  }
+}
