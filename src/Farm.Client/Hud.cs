@@ -1,18 +1,25 @@
 using System.Text;
 using Farm.Protocol;
 using Farm.Protocol.Client;
-using Farm.Sim;
 using Godot;
 
 namespace Farm.Client;
 
 public enum PanelKind { None, Station, Stockpile, Merchant, Ledger, Site, Bed, Npc, Shrine }
 
-/// <summary>HUD: clock/coins/tool, inventory, help, and the station / stockpile interaction panel (crafting, transfer).</summary>
+/// <summary>
+/// HUD on parchment panels (<see cref="HudTheme"/>): coins, merchant and last message top left with the inventory under them;
+/// clock top right with the station / stockpile interaction panel (crafting, transfer) below it; tool bar bottom centre;
+/// key help bottom left (F1). It is a CanvasLayer, so day/night never tints it.
+/// </summary>
 public partial class Hud : CanvasLayer
 {
     private readonly GameSession _s;
-    private readonly Label _info = new(), _inv = new(), _help = new(), _panelText = new();
+    private readonly Control _root = new();
+    private readonly Label _coins = new(), _merchant = new(), _message = new(), _inv = new(), _clock = new(), _sleep = new(), _tool = new(), _panelText = new();
+    private readonly PanelContainer _messageBox = new(), _invBox = new(), _clockBox = new(), _toolBox = new(), _helpBox = new();
+    private readonly HBoxContainer _hotbar = new();
+    private int _selectedTool;
     private readonly PanelContainer _panel = new();
     private readonly VBoxContainer _buttons = new();
     private PanelKind _kind;
@@ -25,22 +32,144 @@ public partial class Hud : CanvasLayer
     public PanelKind OpenKind => _kind;
     public ulong OpenId => _targetId;
 
+    /// <summary>The highlighted slot of the tool bar, as <c>(int)Tool</c>.</summary>
+    public int SelectedTool
+    {
+        get => _selectedTool;
+        set { _selectedTool = value; StyleHotbar(); }
+    }
+
+    private const string Keys = """
+        WASD move · 1-7 tools · Q/E cycle
+        Click: use tool, chop, mine
+        Hold click: charge copper/iron tool
+        Right-click: cancel charge
+        F / right-click: open · click an NPC
+        M merchant · G shrine · H to bed
+        L ledger (unlock at merchant)
+        Esc close · F1 keys · F3 frame time
+        """;
+
     public override void _Ready()
     {
-        _info.Position = new Vector2(8, 6);
-        _inv.Position = new Vector2(8, 110);
-        _help.AnchorTop = 1; _help.AnchorBottom = 1; _help.Position = new Vector2(8, -86);
-        _help.Text = "WASD move | 1 Till 2 Plant 3 Water 4 Harvest 5 Station 6 Stockpile 7 Build | Q/E cycle | click: use tool, chop/mine nodes | hold click: charge a copper/iron hoe or can (right-click cancels) | F/right-click: open station, stockpile, bed, site or landmark NPC (or click the NPC) | H return to bed | M merchant & contracts | G/right-click: Grove Shrine | L Town Ledger (unlock at merchant) | Esc close";
-        foreach (var l in new[] { _info, _inv, _help }) { l.AddThemeColorOverride("font_shadow_color", Colors.Black); l.AddThemeConstantOverride("shadow_offset_x", 1); l.AddThemeConstantOverride("shadow_offset_y", 1); AddChild(l); }
-        _help.AutowrapMode = TextServer.AutowrapMode.WordSmart; _help.CustomMinimumSize = new Vector2(900, 0);
+        _root.Theme = HudTheme.Build();
+        _root.TextureFilter = CanvasItem.TextureFilterEnum.Nearest;
+        _root.MouseFilter = Control.MouseFilterEnum.Ignore;
+        _root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        AddChild(_root);
+        BuildStatus();
+        BuildToolBar();
+        BuildHelp();
+        BuildRightColumn();
+        BuildCard();
+    }
 
-        _panel.AnchorLeft = 1; _panel.AnchorRight = 1; _panel.Position = new Vector2(-330, 8); _panel.CustomMinimumSize = new Vector2(320, 0);
+    private void BuildStatus()
+    {
+        foreach (var label in new[] { _coins, _merchant, _message }) Wrap(label, 250);
+        _messageBox.ThemeTypeVariation = HudTheme.Warning;
+        _messageBox.AddChild(_message);
+        var status = new VBoxContainer();
+        status.AddChild(_coins); status.AddChild(_merchant); status.AddChild(_messageBox);
+        var statusBox = new PanelContainer();
+        statusBox.AddChild(status);
+        _invBox.AddChild(_inv);
+        var column = new VBoxContainer { Position = new Vector2(8, 8) };
+        foreach (var box in new[] { statusBox, _invBox })
+        {
+            box.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+            column.AddChild(box);
+        }
+        AddPassive(column);
+    }
+
+    private void BuildToolBar()
+    {
+        _toolBox.AddChild(_tool);
+        foreach (var (label, _) in HudText.Hotbar(-1))
+        {
+            var slot = new PanelContainer();
+            slot.AddChild(new Label { Text = label, HorizontalAlignment = HorizontalAlignment.Center });
+            _hotbar.AddChild(slot);
+        }
+        var column = new VBoxContainer
+        {
+            AnchorLeft = 0.5f, AnchorRight = 0.5f, AnchorTop = 1, AnchorBottom = 1, OffsetTop = -8, OffsetBottom = -8,
+            GrowHorizontal = Control.GrowDirection.Both, GrowVertical = Control.GrowDirection.Begin,
+        };
+        _toolBox.SizeFlagsHorizontal = _hotbar.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
+        column.AddChild(_toolBox); column.AddChild(_hotbar);
+        AddPassive(column);
+        StyleHotbar();
+    }
+
+    private void StyleHotbar()
+    {
+        var slots = HudText.Hotbar(_selectedTool);
+        for (var i = 0; i < _hotbar.GetChildCount(); i++)
+            _hotbar.GetChild<PanelContainer>(i).ThemeTypeVariation = slots[i].Selected ? HudTheme.HotbarSlotSelected : HudTheme.HotbarSlot;
+    }
+
+    private void BuildHelp()
+    {
+        var keys = new Label { Text = Keys };
+        keys.AddThemeFontSizeOverride("font_size", 12);
+        _helpBox.AddChild(keys);
+        _helpBox.AnchorTop = _helpBox.AnchorBottom = 1;
+        _helpBox.OffsetLeft = 8; _helpBox.OffsetTop = _helpBox.OffsetBottom = -8;
+        _helpBox.GrowVertical = Control.GrowDirection.Begin;
+        AddPassive(_helpBox);
+    }
+
+    /// <summary>The clock, with the interaction panel stacked under it so it can never cover it.</summary>
+    private void BuildRightColumn()
+    {
+        var time = new VBoxContainer();
+        time.AddChild(_clock); time.AddChild(_sleep);
+        _clock.HorizontalAlignment = _sleep.HorizontalAlignment = HorizontalAlignment.Right;
+        _clockBox.AddChild(time);
+        ClickThrough(_clockBox);
+        _clockBox.Visible = false;
+
+        _panel.CustomMinimumSize = new Vector2(320, 0);
         var box = new VBoxContainer();
         box.AddChild(_panelText); box.AddChild(_buttons);
         _panel.AddChild(box);
         _panel.Visible = false;
-        AddChild(_panel);
-        BuildCard();
+
+        // Anchored to the right edge and growing leftwards: a wide panel (Town Ledger) stays on screen.
+        var column = new VBoxContainer
+        {
+            AnchorLeft = 1, AnchorRight = 1, OffsetLeft = -8, OffsetRight = -8, OffsetTop = 8,
+            GrowHorizontal = Control.GrowDirection.Begin, MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        _clockBox.SizeFlagsHorizontal = _panel.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
+        column.AddChild(_clockBox); column.AddChild(_panel);
+        _root.AddChild(column);
+    }
+
+    private static void Wrap(Label label, float width)
+    {
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        label.CustomMinimumSize = new Vector2(width, 0);
+    }
+
+    /// <summary>Adds a display-only element: clicks on it still reach the world behind.</summary>
+    private void AddPassive(Control control)
+    {
+        ClickThrough(control);
+        _root.AddChild(control);
+    }
+
+    private static void ClickThrough(Control control)
+    {
+        control.MouseFilter = Control.MouseFilterEnum.Ignore;
+        foreach (var child in control.GetChildren().OfType<Control>()) ClickThrough(child);
+    }
+
+    public override void _UnhandledKeyInput(InputEvent e)
+    {
+        if (e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F1 }) _helpBox.Visible = !_helpBox.Visible;
     }
 
     public void Open(PanelKind kind, ulong id)
@@ -54,13 +183,22 @@ public partial class Hud : CanvasLayer
     public override void _Process(double delta)
     {
         var c = _s.Client;
-        if (!_s.Ready) { _info.Text = c.State == ClientState.Rejected ? $"Rejected: {c.Rejection?.Message}" : $"Connecting... ({c.State})"; return; }
+        var ready = _s.Ready;
+        _coins.Visible = _merchant.Visible = _invBox.Visible = _clockBox.Visible = _toolBox.Visible = _hotbar.Visible = ready;
+        var message = ready ? _s.LastMessage
+            : c.State == ClientState.Rejected ? $"Rejected: {c.Rejection?.Message}" : $"Connecting... ({c.State})";
+        _message.Text = message;
+        _messageBox.Visible = message.Length > 0;
+        if (!ready) return;
         UpdateMerchantIndicator();
-        var hour = c.ClockTickOfDay / WorldClock.TicksPerHour; var min = c.ClockTickOfDay % WorldClock.TicksPerHour * 60 / WorldClock.TicksPerHour;
-        var band = WorldClock.BandAt(c.ClockTickOfDay) == TimeBand.Day ? "day" : "night";
-        _info.Text = $"Day {c.ClockDay}  {hour:00}:{min:00} ({band})   Coins: {c.Treasury}   Tile {c.TileX},{c.TileY}\n{MerchantText}\nTool: {ToolText}\n{_s.LastMessage}";
-        var sb = new StringBuilder("Inventory\n");
-        foreach (var (item, n) in c.Inventory.OrderBy(k => k.Key)) if (n > 0) sb.Append($"  {_s.Db.Items.GetValueOrDefault(item)?.Name ?? item} x{n}\n");
+        _coins.Text = $"Coins: {c.Treasury}";
+        _merchant.Text = MerchantText;
+        _clock.Text = HudText.Clock(c.ClockDay, c.ClockTickOfDay, _s.Db.Config.DaysPerSeason);
+        _sleep.Text = HudText.Sleep(c.SleepingPlayers, c.OnlinePlayers);
+        _sleep.Visible = _sleep.Text.Length > 0;
+        _tool.Text = ToolText;
+        var sb = new StringBuilder("Inventory");
+        foreach (var (item, n) in c.Inventory.OrderBy(k => k.Key)) if (n > 0) sb.Append($"\n  {ItemName(item)} x{n}");
         _inv.Text = sb.ToString();
         UpdateCards();
         UpdatePanel();

@@ -357,16 +357,20 @@ public partial class Main : Node
         else if (_tool == Tool.Build && _buildings.Length > 0) _buildingPick = (_buildingPick + dir + _buildings.Length) % _buildings.Length;
     }
 
-    private void UpdateToolText() => _hud.ToolText = _tool switch
+    private void UpdateToolText()
     {
-        Tool.Till => "Till",
-        Tool.Plant => $"Plant {(_crops.Length > 0 ? _crops[_cropPick] : "-")} (Q/E)",
-        Tool.Water => "Water",
-        Tool.Harvest => "Harvest",
-        Tool.PlaceStation => $"Place {_stations[_stationPick]} (Q/E)",
-        Tool.Build => $"Build {(_buildings.Length > 0 ? _s!.Db.Buildings[_buildings[_buildingPick]].Name : "-")} (Q/E)",
-        _ => $"Place stockpile {StockpileEdge}x{StockpileEdge}",
-    };
+        _hud.SelectedTool = (int)_tool;
+        _hud.ToolText = _tool switch
+        {
+            Tool.Till => "Till",
+            Tool.Plant => $"Plant {(_crops.Length > 0 ? _crops[_cropPick] : "-")} (Q/E)",
+            Tool.Water => "Water",
+            Tool.Harvest => "Harvest",
+            Tool.PlaceStation => $"Place {_stations[_stationPick]} (Q/E)",
+            Tool.Build => $"Build {(_buildings.Length > 0 ? _s!.Db.Buildings[_buildings[_buildingPick]].Name : "-")} (Q/E)",
+            _ => $"Place stockpile {StockpileEdge}x{StockpileEdge}",
+        };
+    }
 
     private uint? UseTool((int X, int Y) h)
     {

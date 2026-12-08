@@ -35,12 +35,13 @@ public partial class Hud
         _card.GrowHorizontal = Control.GrowDirection.Both;
         _card.CustomMinimumSize = new Vector2(360, 0);
         _cardBody.AutowrapMode = TextServer.AutowrapMode.WordSmart; _cardBody.CustomMinimumSize = new Vector2(360, 0);
+        _cardTitle.ThemeTypeVariation = HudTheme.CardTitle;
         var box = new VBoxContainer();
         box.AddChild(_cardTitle); box.AddChild(_cardBody); box.AddChild(_cardOk);
         _cardOk.Pressed += DismissCard;
         _card.AddChild(box);
         _card.Visible = false;
-        AddChild(_card);
+        _root.AddChild(_card);
     }
 
     public void DismissCard() => _card.Visible = false;

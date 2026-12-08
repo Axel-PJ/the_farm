@@ -57,8 +57,6 @@ public partial class Hud
     private string BuildLedger(StringBuilder sb, List<(string Text, Func<Intent> Make, string What)> wanted)
     {
         var c = _s.Client;
-        // The [held] line is wider than the panel: grow it to the left, not off-screen.
-        _panel.OffsetRight = -10; _panel.GrowHorizontal = Godot.Control.GrowDirection.Begin;
         sb.AppendLine("Town Ledger");
         sb.AppendLine("— Worker priorities (click to cycle 0 off..4 top) —");
         foreach (var w in c.Workers)
