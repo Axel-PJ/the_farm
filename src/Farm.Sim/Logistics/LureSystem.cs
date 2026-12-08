@@ -5,7 +5,7 @@ namespace Farm.Sim.Logistics;
 /// <summary>
 /// Deterministic hourly lure system (ADR-003 "Lure Rule"). At each in-game hour boundary inside the rule's time band, an
 /// unclaimed habitat whose lure items are stocked starts a dwell; if the conditions hold for the whole dwell (default one
-/// hour) the creature spawns at the map edge, walks to the habitat and claims it (consuming the lure items on arrival). Any
+/// hour) the creature spawns at the western edge of the land, walks to the habitat and claims it (consuming the lure items on arrival). Any
 /// break in the conditions resets the timer. Timers live in <see cref="HabitatState"/> and are saved. No RNG.
 /// </summary>
 public sealed class LureSystem(ContentDatabase db, LogisticsEngine engine) : ISimSystem
@@ -75,9 +75,17 @@ public sealed class LureSystem(ContentDatabase db, LogisticsEngine engine) : ISi
         return total;
     }
 
+    /// <summary>Westernmost walkable tile level with the habitat (never in the sea); the habitat itself if the row has none.</summary>
+    private int EntryX(World world, Entity hab)
+    {
+        for (var x = 0; x < WorldConstants.WorldSizeTiles; x++)
+            if (db.IsWalkable(world.GetTile(x, hab.Y).Kind)) return x;
+        return hab.X;
+    }
+
     private void Spawn(World world, Entity hab, HabitatState hs, LureRuleDef rule)
     {
-        var worker = Workers.Spawn(world, db, rule.Species, 0, hab.Y); // map edge (west), level with the habitat
+        var worker = Workers.Spawn(world, db, rule.Species, EntryX(world, hab), hab.Y);
         var ws = Workers.GetState(worker);
         ws.Activity = Activities.Arriving;
         ws.Job = new JobState
