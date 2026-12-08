@@ -1,6 +1,7 @@
 using Farm.Protocol;
 using Farm.Sim;
 using Farm.Sim.Farming;
+using Farm.Sim.Logistics;
 using Farm.Sim.Masteries;
 using Farm.Sim.Stations;
 
@@ -46,7 +47,7 @@ public sealed partial class GameServer
 
     private bool IsStationFarmObject(Entity e) =>
         Workstations.IsStation(e) && e.Def is not null
-        && _db.FarmObjects.TryGetValue(e.Def, out var fd) && fd.Kind is "hive" or "tapper";
+        && _db.FarmObjects.TryGetValue(e.Def, out var fd) && fd.Kind is "hive" or "tapper" or "drill";
 
     private int CountFarmObjects() =>
         World.Entities.Count(e => FarmObjects.IsFarmObject(e) || IsStationFarmObject(e));
@@ -59,6 +60,28 @@ public sealed partial class GameServer
         { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Too far away."); return; }
         if (!CheckMasteryUnlock(s.Player!, t.Def, out var lockError))
         { Ack(s, msg.ClientSeq, CommandStatus.Rejected, lockError); return; }
+
+        if (def.Kind == "rail")
+        {
+            if (Rails.AllRails(World).Count() >= _opt.MaxRails)
+            { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Rail limit reached."); return; }
+            var rr = Rails.PlaceRail(World, _db, s.Inventory, t.X, t.Y);
+            if (!rr.Ok) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, RailErrorMessage(rr.Error)); return; }
+            PersistInventory(s); SendInventory(s);
+            Ack(s, msg.ClientSeq, CommandStatus.Ok);
+            return;
+        }
+        if (def.Kind == "rail_stop")
+        {
+            var sr = Rails.PlaceStop(World, _db, s.Inventory, t.X, t.Y);
+            if (!sr.Ok) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, RailErrorMessage(sr.Error)); return; }
+            PersistInventory(s); SendInventory(s);
+            Ack(s, msg.ClientSeq, CommandStatus.Ok);
+            return;
+        }
+        if (def.Kind == "minecart")
+        { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Use PlaceMinecartIntent to place a minecart."); return; }
+
         if (def.Kind != "bridge" && CountFarmObjects() >= _opt.MaxFarmObjects)
         { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Farm object limit reached."); return; }
 
@@ -98,6 +121,7 @@ public sealed partial class GameServer
         FarmObjectError.NotEmpty => "Farm object is not empty.",
         FarmObjectError.NotAFarmObject => "Not a farm object.",
         FarmObjectError.NoTree => "Requires an adjacent tree.",
+        FarmObjectError.NoVein => "Requires an ore vein.",
         _ => err.ToString(),
     };
 

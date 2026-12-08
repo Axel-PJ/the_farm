@@ -144,6 +144,16 @@ public sealed class LogisticsEngine
         }
         foreach (var (k, n) in Reservations.Held)
             if (!sums.ContainsKey(k)) problems.Add($"table[{k}]={n} held by no job (leak)");
+        foreach (var stop in Rails.AllStops(world))
+        {
+            var total = Rails.GetStop(stop).Items.Total;
+            if (total > Rails.StopCapacity) problems.Add($"rail_stop {stop.Id} over capacity ({total})");
+        }
+        foreach (var cart in Rails.AllCarts(world))
+        {
+            var total = Rails.GetCart(cart).Cargo.Total;
+            if (total > Rails.CartCapacity) problems.Add($"minecart {cart.Id} over capacity ({total})");
+        }
         return problems;
     }
 
@@ -390,6 +400,7 @@ public sealed class LogisticsEngine
             StepWorker(world, e, WorkerStatsCalc.EffectiveSpecies(_db, s), s);
             if (world.TryGetEntity(e.Id, out _)) Workers.SetState(e, s);
         }
+        Carts.AdvanceAll(world, _db, 1);
     }
 
     private enum Outcome { Continue, Advance, Fail }
@@ -733,6 +744,12 @@ public sealed class LogisticsEngine
             var put = Math.Min(left, Math.Max(0, _db.Workstations[dst.Def!].InputBuffer - st.Input.Total));
             if (put > 0) { left -= st.Input.Add(_db, carry.Item, put, carry.Quality); Workstations.SetState(dst, st); }
         }
+        else if (Rails.IsStop(dst))
+        {
+            var st = Rails.GetStop(dst);
+            var put = Math.Min(left, Math.Max(0, Rails.StopCapacity - st.Items.Total));
+            if (put > 0) { left -= st.Items.Add(_db, carry.Item, put, carry.Quality); Rails.SetStop(dst, st); }
+        }
         else if (Workers.IsWorker(dst) && _db.Species.ContainsKey(dst.Def!) && Workers.GetState(dst) is var t
                  && WorkerStatsCalc.EffectiveSpecies(_db, t).Upkeep.Power is { } pw)
         {
@@ -812,6 +829,12 @@ public sealed class LogisticsEngine
             save = () => Workstations.SetState(src, st);
             return st.Output;
         }
+        if (Rails.IsStop(src))
+        {
+            var st = Rails.GetStop(src);
+            save = () => Rails.SetStop(src, st);
+            return st.Items;
+        }
         save = () => { };
         return null;
     }
@@ -869,6 +892,7 @@ public sealed class LogisticsEngine
         if (Lures.HasPendingLure(world)) return true;
         if (snap.Crew.Any(w => w.State.Errand is not null)) return true;
         if (snap.Crew.Any(w => w.State.Job is { Kind: not JobKind.TendLight }) || snap.Stations.Any(st => st.State.Run is not null)) return true;
+        if (Rails.AllCarts(world).Any(c => Carts.HasPendingMove(world, c))) return true;
         var hands = snap.Crew.Any(w => w.State.Activity != Activities.Arriving && w.State.Activity != Activities.IdleUnpowered);
         if (!hands) return false;
         if (snap.Zones.Count > 0 && snap.Stations.Any(st => st.State.Output.Total > 0)) return true; // finished goods waiting to be hauled

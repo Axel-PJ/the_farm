@@ -42,6 +42,9 @@ public sealed class GameClient : IDisposable
     public int TileY => Y / WorldConstants.SubTile;
     /// <summary>Last move seq the server has applied (from our snapshot); inputs above it are still unconfirmed.</summary>
     public uint LastProcessedMoveSeq { get; private set; }
+    /// <summary>Minecart entity id this player is riding (0 = on foot).</summary>
+    public ulong RidingCartId { get; private set; }
+    public bool IsRidingCart => RidingCartId != 0;
     public IReadOnlyList<PlayerSnapshot> Players { get; private set; } = [];
     public IReadOnlyList<WorkerSnapshot> Workers { get; private set; } = [];
     public IReadOnlyList<StationSnapshot> Stations { get; private set; } = [];
@@ -66,6 +69,12 @@ public sealed class GameClient : IDisposable
     public IReadOnlyList<FarmObjectSnapshot> FarmObjects { get; private set; } = [];
     /// <summary>Island 1 natural shortcuts and their open state.</summary>
     public IReadOnlyList<ShortcutSnapshot> Shortcuts { get; private set; } = [];
+    /// <summary>Mine rails in interest.</summary>
+    public IReadOnlyList<RailSnapshot> Rails { get; private set; } = [];
+    /// <summary>Mine rail stops in interest.</summary>
+    public IReadOnlyList<RailStopSnapshot> RailStops { get; private set; } = [];
+    /// <summary>Minecarts in interest.</summary>
+    public IReadOnlyList<MinecartSnapshot> Minecarts { get; private set; } = [];
     /// <summary>World clock from the latest snapshot (day 1+, tick of day 0..23,999); defaults to Day 1 06:00 until the first snapshot.</summary>
     public int ClockDay { get; private set; } = 1;
     public int ClockTickOfDay { get; private set; } = 6000;
@@ -163,7 +172,7 @@ public sealed class GameClient : IDisposable
                 Workers = s.Workers ?? [];
                 ClockDay = Math.Max(1, s.Day);
                 ClockTickOfDay = Math.Clamp(s.TickOfDay, 0, 23_999);
-                if (s.Players.FirstOrDefault(p => p.Slot == Slot) is { } me) { X = me.X; Y = me.Y; LastProcessedMoveSeq = me.LastMoveSeq; }
+                if (s.Players.FirstOrDefault(p => p.Slot == Slot) is { } me) { X = me.X; Y = me.Y; LastProcessedMoveSeq = me.LastMoveSeq; RidingCartId = me.RidingCartId; }
                 SnapshotReceived?.Invoke(s);
                 break;
             case StructureSync ss when State == ClientState.Connected && ss.Stations is not null && ss.Stockpiles is not null && ss.Tick >= _lastStructureTick:
@@ -178,6 +187,9 @@ public sealed class GameClient : IDisposable
                 Routes = ss.Routes ?? [];
                 FarmObjects = ss.FarmObjects ?? [];
                 Shortcuts = ss.Shortcuts ?? [];
+                Rails = ss.Rails ?? [];
+                RailStops = ss.RailStops ?? [];
+                Minecarts = ss.Minecarts ?? [];
                 break;
             case TimeStatus ts:
                 TimeSkipping = ts.Skipping; SleepingPlayers = ts.Sleeping; OnlinePlayers = ts.Online; WorldDay = ts.Day; WorldTickOfDay = ts.TickOfDay; WorldSeason = Math.Clamp(ts.Season, 0, 3); WorldYear = Math.Max(1, ts.Year);

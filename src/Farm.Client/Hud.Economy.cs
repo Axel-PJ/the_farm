@@ -119,7 +119,7 @@ public partial class Hud
         if (c.Routes.Count == 0) sb.AppendLine("(no routes)");
         foreach (var r in c.Routes)
         {
-            sb.AppendLine(RouteView.Line(_s.Db, r, c.Stations, c.Stockpiles, c.Workers));
+            sb.AppendLine(RouteView.Line(_s.Db, r, c.Stations, c.Stockpiles, c.Workers, c.RailStops));
             var rid = r.Id;
             wanted.Add(($"Delete route #{rid}", () => new DeleteRouteIntent { RouteId = rid }, $"Delete route #{rid}"));
         }
@@ -139,7 +139,7 @@ public partial class Hud
     private (List<ulong> Endpoints, IReadOnlyList<string> Choices) NormalizeRouteDraft()
     {
         var c = _s.Client;
-        var endpoints = c.Stockpiles.Select(z => z.Id).Concat(c.Stations.Select(st => st.Id)).ToList();
+        var endpoints = RouteView.AllEndpoints(c.Stockpiles, c.Stations, c.RailStops);
         if (endpoints.Count == 0)
         {
             _routeSrc = 0; _routeDst = 0; _routeItem = ""; _routeMaintain = 0;
@@ -155,7 +155,7 @@ public partial class Hud
             if (_routeDst == 0) _routeDst = endpoints[0];
             _routeItem = ""; _routeMaintain = 0;
         }
-        var choices = RouteView.ItemChoices(_s.Db, _routeSrc, _routeDst, c.Stations, c.Stockpiles);
+        var choices = RouteView.ItemChoices(_s.Db, _routeSrc, _routeDst, c.Stations, c.Stockpiles, c.RailStops);
         if (choices.Count == 0)
         {
             _routeItem = ""; _routeMaintain = 0;
@@ -174,23 +174,23 @@ public partial class Hud
         var (endpoints, choices) = NormalizeRouteDraft();
         if (endpoints.Count == 0) return;
 
-        var srcBtn = new Godot.Button { Text = $"Route source: {RouteView.Endpoint(_s.Db, _routeSrc, c.Stations, c.Stockpiles)}" };
+        var srcBtn = new Godot.Button { Text = $"Route source: {RouteView.Endpoint(_s.Db, _routeSrc, c.Stations, c.Stockpiles, c.RailStops)}" };
         srcBtn.Pressed += () =>
         {
             var i = endpoints.IndexOf(_routeSrc);
             _routeSrc = endpoints[(i + 1) % endpoints.Count];
-            var nextChoices = RouteView.ItemChoices(_s.Db, _routeSrc, _routeDst, c.Stations, c.Stockpiles);
+            var nextChoices = RouteView.ItemChoices(_s.Db, _routeSrc, _routeDst, c.Stations, c.Stockpiles, c.RailStops);
             _routeItem = nextChoices.Count > 0 ? nextChoices[0] : "";
             _routeMaintain = 0;
         };
         _buttons.AddChild(srcBtn);
 
-        var dstBtn = new Godot.Button { Text = $"Route target: {RouteView.Endpoint(_s.Db, _routeDst, c.Stations, c.Stockpiles)}" };
+        var dstBtn = new Godot.Button { Text = $"Route target: {RouteView.Endpoint(_s.Db, _routeDst, c.Stations, c.Stockpiles, c.RailStops)}" };
         dstBtn.Pressed += () =>
         {
             var i = endpoints.IndexOf(_routeDst);
             _routeDst = endpoints[(i + 1) % endpoints.Count];
-            var nextChoices = RouteView.ItemChoices(_s.Db, _routeSrc, _routeDst, c.Stations, c.Stockpiles);
+            var nextChoices = RouteView.ItemChoices(_s.Db, _routeSrc, _routeDst, c.Stations, c.Stockpiles, c.RailStops);
             _routeItem = nextChoices.Count > 0 ? nextChoices[0] : "";
             _routeMaintain = 0;
         };

@@ -9,7 +9,7 @@ using Godot;
 
 namespace Farm.Client;
 
-public enum Tool { Till, Plant, Water, Harvest, PlaceStation, PlaceStockpile, Build, Lantern, FarmObject }
+public enum Tool { Till, Plant, Water, Harvest, PlaceStation, PlaceStockpile, Build, Lantern, FarmObject, Bomb, RemoveRail }
 
 /// <summary>
 /// Client entry point (M1 Step 6). Solo: starts an integrated Farm.Server over the in-memory transport (same code path
@@ -34,6 +34,7 @@ public partial class Main : Node
     private Tool _tool = Tool.Till;
     private RoofLayer _roofs = null!;
     private int _cropPick, _stationPick, _buildingPick, _farmObjectPick;
+    private ulong _cartLoadStopId;
     private string[] _buildings = [];
     private InteractTarget? _lastTarget;
     /// <summary>Plant-tool entry that plants a tree sapling instead of a crop.</summary>
@@ -62,7 +63,7 @@ public partial class Main : Node
         _crops = db.Crops.Values.Where(c => c.Seed is not null).Select(c => c.Id).OrderBy(x => x, StringComparer.Ordinal).Append(Sapling).ToArray();
         _buildings = db.Buildings.Values.Where(b => !b.IsLandmark).Select(b => b.Id).OrderBy(x => x, StringComparer.Ordinal).ToArray();
         _stations = db.Workstations.Keys
-            .Where(k => !(db.FarmObjects.TryGetValue(k, out var fo) && fo.Kind is "hive" or "tapper"))
+            .Where(k => !(db.FarmObjects.TryGetValue(k, out var fo) && fo.Kind is "hive" or "tapper" or "drill"))
             .OrderBy(x => x, StringComparer.Ordinal)
             .ToArray();
         _farmObjects = db.FarmObjects.Keys.OrderBy(x => x, StringComparer.Ordinal).ToArray();
@@ -122,9 +123,11 @@ public partial class Main : Node
         _hud = new Hud(_s);
         AddChild(_hud);
         AddChild(new DebugOverlay());
-        _hud.BlueprintPicked += id => { _charge.Cancel(); _buildingPick = Math.Max(0, Array.IndexOf(_buildings, id)); _tool = Tool.Build; UpdateToolText(); };
-        _hud.FarmObjectPicked += id => { _charge.Cancel(); _farmObjectPick = Math.Max(0, Array.IndexOf(_farmObjects, id)); _tool = Tool.FarmObject; UpdateToolText(); };
-        _hud.StationPicked += id => { _charge.Cancel(); _stationPick = Math.Max(0, Array.IndexOf(_stations, id)); _tool = Tool.PlaceStation; UpdateToolText(); };
+        _hud.BlueprintPicked += id => { ResetPlacementState(); _buildingPick = Math.Max(0, Array.IndexOf(_buildings, id)); _tool = Tool.Build; UpdateToolText(); };
+        _hud.FarmObjectPicked += id => { ResetPlacementState(); _farmObjectPick = Math.Max(0, Array.IndexOf(_farmObjects, id)); _tool = Tool.FarmObject; UpdateToolText(); };
+        _hud.StationPicked += id => { ResetPlacementState(); _stationPick = Math.Max(0, Array.IndexOf(_stations, id)); _tool = Tool.PlaceStation; UpdateToolText(); };
+        _hud.BombPicked += () => { ResetPlacementState(); _tool = Tool.Bomb; UpdateToolText(); };
+        _hud.RemoveRailPicked += () => { ResetPlacementState(); _tool = Tool.RemoveRail; UpdateToolText(); };
         UpdateToolText();
         if (args.Contains("--smoke")) _smoke = new Smoke(_s, this, _world, _roofs, _hud);
     }
@@ -225,7 +228,9 @@ public partial class Main : Node
         _entities.SwingFrame = ImpactMotion.SwingFrame(_swingAge);
         _structures.Shaking = _shakeAge < ImpactMotion.ShakeSeconds;
         _entities.ChargeProgress = _charge.Active ? (float)_charge.Progress : null;
-        _entities.Area = _charge.Charged ? AreaTools.Preview(_s.Client, _s.Db, _charge.Action, _charge.CropId, h, PredictedTile()) : null;
+        _entities.Area = _tool == Tool.Bomb
+            ? BombPreviewAt(h)
+            : _charge.Charged ? AreaTools.Preview(_s.Client, _s.Db, _charge.Action, _charge.CropId, h, PredictedTile()) : null;
         _entities.Ghost = _tool switch
         {
             Tool.PlaceStation when _stations.Length > 0 => GhostFor(_stations[_stationPick], h),
@@ -268,7 +273,8 @@ public partial class Main : Node
         if (e is InputEventKey { Pressed: true, Echo: false } k)
         {
             // Changing tool or opening something drops a held charge; movement keys keep it.
-            if (k.Keycode is >= Key.Key1 and <= Key.Key9 or Key.Q or Key.E or Key.F or Key.G or Key.H or Key.K or Key.M or Key.L or Key.O or Key.Escape) _charge.Cancel();
+            if (k.Keycode is >= Key.Key1 and <= Key.Key9 or Key.B or Key.X or Key.Q or Key.E or Key.F or Key.G or Key.H or Key.K or Key.M or Key.L or Key.O or Key.Escape)
+                ResetPlacementState();
             switch (k.Keycode)
             {
                 case Key.Key1: _tool = Tool.Till; break;
@@ -282,6 +288,8 @@ public partial class Main : Node
                 case Key.Key7: _tool = Tool.Build; break;
                 case Key.Key8: _tool = Tool.Lantern; break;
                 case Key.Key9: _tool = Tool.FarmObject; break;
+                case Key.B: _tool = Tool.Bomb; break;
+                case Key.X: RemoveRailAt(Aim()); break;
                 case Key.F: OpenNearest(); break;
                 case Key.G: ToggleShrine(); break;
                 case Key.K: _hud.Open(_hud.OpenKind == PanelKind.Masteries ? PanelKind.None : PanelKind.Masteries, 0); break;
@@ -304,7 +312,9 @@ public partial class Main : Node
             }
             else if (mb.ButtonIndex == MouseButton.Right && mb.Pressed)
             {
-                if (_charge.Active) _charge.Cancel(); else OpenAt(h);
+                if (_charge.Active) _charge.Cancel();
+                else if (mb.ShiftPressed) RemoveRailAt(h);
+                else OpenAt(h);
             }
         }
     }
@@ -325,6 +335,7 @@ public partial class Main : Node
     internal uint? PressTool((int X, int Y) h)
     {
         var s = _s!;
+        if (_tool is Tool.Bomb or Tool.RemoveRail) return UseTool(h);
         // Clicking a tree or rock chops/mines it, whatever farming tool is selected.
         if (s.Client.ResourceNodes.FirstOrDefault(n => n.X == h.X && n.Y == h.Y) is { } node)
             return s.Send(new GatherNodeIntent { NodeId = node.Id }, "Gather");
@@ -350,10 +361,65 @@ public partial class Main : Node
 
     internal void SelectTool(Tool tool, string? crop = null)
     {
-        _charge.Cancel();
+        ResetPlacementState();
         _tool = tool;
         if (crop is not null) _cropPick = Math.Max(0, Array.IndexOf(_crops, crop));
         UpdateToolText();
+    }
+
+    private void ResetPlacementState()
+    {
+        _charge.Cancel();
+        _cartLoadStopId = 0;
+    }
+
+    private bool IsCaveTile(int tx, int ty)
+    {
+        if (!World.InBounds(tx, ty)) return false;
+        if (!_s!.Client.Chunks.TryGetValue(ChunkCoord.FromTile(tx, ty), out var chunk)) return false;
+        var idx = (ty % WorldConstants.ChunkSize) * WorldConstants.ChunkSize + (tx % WorldConstants.ChunkSize);
+        return chunk.Cells[idx].Cave;
+    }
+
+    private IReadOnlyList<AreaTile>? BombPreviewAt((int X, int Y) h)
+    {
+        var tiles = MiningView.BombPreviewTiles(h.X, h.Y, IsCaveTile);
+        if (tiles.Count == 0) return null;
+        return tiles.Select(t => new AreaTile(t.X, t.Y, AreaTileState.Ok)).ToList();
+    }
+
+    private uint? RemoveRailAt((int X, int Y) h)
+    {
+        var s = _s!;
+        ulong id = 0;
+        if (s.Client.Minecarts.FirstOrDefault(mc => mc.X == h.X && mc.Y == h.Y) is { } cart) id = cart.Id;
+        else if (s.Client.RailStops.FirstOrDefault(rs => rs.X == h.X && rs.Y == h.Y) is { } stop) id = stop.Id;
+        else if (s.Client.Rails.FirstOrDefault(r => r.X == h.X && r.Y == h.Y) is { } rail) id = rail.Id;
+        if (id == 0) { s.LastMessage = "No rail, stop or minecart here."; return null; }
+        return s.Send(new RemoveRailObjectIntent { Id = id }, "Remove rail object");
+    }
+
+    private uint? PlaceFarmObjectOrCart((int X, int Y) h)
+    {
+        var s = _s!;
+        if (_farmObjects.Length == 0) return null;
+        var defId = _farmObjects[_farmObjectPick];
+        if (defId != Rails.CartKind)
+            return s.Send(new PlaceFarmObjectIntent { Def = defId, X = h.X, Y = h.Y }, "Place farm object");
+
+        var stop = s.Client.RailStops.FirstOrDefault(rs => rs.X == h.X && rs.Y == h.Y);
+        if (stop is null) { s.LastMessage = "Click a rail stop."; return null; }
+        if (_cartLoadStopId == 0)
+        {
+            _cartLoadStopId = stop.Id;
+            s.LastMessage = $"Load stop selected ({stop.X},{stop.Y}). Click unload stop.";
+            UpdateToolText();
+            return null;
+        }
+        var loadId = _cartLoadStopId;
+        _cartLoadStopId = 0;
+        UpdateToolText();
+        return s.Send(new PlaceMinecartIntent { LoadStopId = loadId, UnloadStopId = stop.Id }, "Place minecart");
     }
 
     /// <summary>Town Ledger is a view gate: only openable once <c>town_ledger</c> is unlocked (the systems it edits run from day 1).</summary>
@@ -394,7 +460,11 @@ public partial class Main : Node
             Tool.PlaceStation => $"Place {(_stations.Length > 0 ? _stations[_stationPick] : "-")} (Q/E)",
             Tool.Build => $"Build {(_buildings.Length > 0 ? _s!.Db.Buildings[_buildings[_buildingPick]].Name : "-")} (Q/E)",
             Tool.Lantern => "Lantern (place / tend)",
-            Tool.FarmObject => $"Place {(_farmObjects.Length > 0 ? _s!.Db.FarmObjects[_farmObjects[_farmObjectPick]].Name : "-")} (Q/E)",
+            Tool.FarmObject => _farmObjects.Length > 0 && _farmObjects[_farmObjectPick] == Rails.CartKind
+                ? (_cartLoadStopId == 0 ? "Place Minecart: click load stop (1/2) (Q/E)" : "Place Minecart: click unload stop (2/2) (Q/E)")
+                : $"Place {(_farmObjects.Length > 0 ? _s!.Db.FarmObjects[_farmObjects[_farmObjectPick]].Name : "-")} (Q/E)",
+            Tool.Bomb => "Mining Bomb 3x3 (cave)",
+            Tool.RemoveRail => "Remove Rail / Stop / Cart",
             _ => $"Place stockpile {StockpileEdge}x{StockpileEdge}",
         };
     }
@@ -410,7 +480,9 @@ public partial class Main : Node
             Tool.Build => _buildings.Length > 0 ? s.Send(new PlaceSiteIntent { Def = _buildings[_buildingPick], X = h.X, Y = h.Y }, "Place blueprint") : null,
             Tool.Harvest => s.Send(new HarvestIntent { X = h.X, Y = h.Y }, "Harvest"),
             Tool.PlaceStation => _stations.Length > 0 ? s.Send(new PlaceStationIntent { Def = _stations[_stationPick], X = h.X, Y = h.Y }, "Place station") : null,
-            Tool.FarmObject => _farmObjects.Length > 0 ? s.Send(new PlaceFarmObjectIntent { Def = _farmObjects[_farmObjectPick], X = h.X, Y = h.Y }, "Place farm object") : null,
+            Tool.FarmObject => PlaceFarmObjectOrCart(h),
+            Tool.Bomb => s.Send(new UseBombIntent { X = h.X, Y = h.Y }, "Use mining bomb"),
+            Tool.RemoveRail => RemoveRailAt(h),
             Tool.PlaceStockpile => s.Send(new PlaceStockpileIntent { X = h.X, Y = h.Y, W = StockpileEdge, H = StockpileEdge }, "Place stockpile"),
             Tool.Lantern => s.Client.Lights.FirstOrDefault(l => l.X == h.X && l.Y == h.Y) is { } light
                 ? s.Send(new TendLightIntent { LightId = light.Id }, "Tend lantern")
@@ -421,8 +493,26 @@ public partial class Main : Node
 
     private void OpenAt((int X, int Y) t)
     {
+        if (_s!.Client.IsRidingCart) { _s.Send(new DismountCartIntent(), "Dismount minecart"); return; }
         if (t == (Landmarks.GroveShrineX, Landmarks.GroveShrineY)) { OpenShrine(); return; }
-        if (ShortcutAt(_s!.Client, t.X, t.Y) is { } sc) { _s.Send(new OpenShortcutIntent { Id = sc.Id }, "Open shortcut"); return; }
+        if (ShortcutAt(_s.Client, t.X, t.Y) is { } sc) { _s.Send(new OpenShortcutIntent { Id = sc.Id }, "Open shortcut"); return; }
+        if (_s.Client.Minecarts.FirstOrDefault(mc => mc.X == t.X && mc.Y == t.Y) is { } cart)
+        {
+            _s.Send(new BoardCartIntent { CartId = cart.Id }, "Board minecart");
+            return;
+        }
+        if (_s.Client.RailStops.FirstOrDefault(rs => rs.X == t.X && rs.Y == t.Y) is { } stop)
+        {
+            var callable = _s.Client.Minecarts.FirstOrDefault(mc =>
+                (mc.LoadStopId == stop.Id || mc.UnloadStopId == stop.Id)
+                && mc.DestinationId == 0 && mc.RiderId == 0 && mc.Cargo.Count == 0
+                && (mc.X != stop.X || mc.Y != stop.Y));
+            if (callable is not null)
+            {
+                _s.Send(new CallCartIntent { CartId = callable.Id, StopId = stop.Id }, "Call minecart");
+                return;
+            }
+        }
         if (Interaction.At(_s.Client, _s.Db, t.X, t.Y) is { } target) Open(target);
     }
 
@@ -430,6 +520,7 @@ public partial class Main : Node
     private void OpenNearest()
     {
         var s = _s!;
+        if (s.Client.IsRidingCart) { s.Send(new DismountCartIntent(), "Dismount minecart"); return; }
         var current = _hud.OpenKind == PanelKind.None ? null : _lastTarget;
         if (Interaction.Next(Interaction.Reachable(s.Client, s.Db), current) is { } next) Open(next);
         else if (NearestClosedShortcut(s.Client) is { } sc) s.Send(new OpenShortcutIntent { Id = sc.Id }, "Open shortcut");

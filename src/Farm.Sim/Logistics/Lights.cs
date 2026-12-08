@@ -69,6 +69,7 @@ public static class Lights
         var tile = world.GetTile(x, y);
         if (!tile.Cave || !db.IsWalkable(tile.Kind)) return null;
         if (Construction.Construction.BlocksFootprint(world, x, y, 1, 1)) return null;
+        if (Rails.HasRail(world, x, y)) return null;
 
         foreach (var o in world.Entities)
         {

@@ -28,5 +28,10 @@
     "footprint": [7, 6], "interior": [1, 1, 5, 4],
     "materials": { "wood": 40, "stone": 20, "compost": 10 }, "build_work_units": 260,
     "unlock": null, "charter_fee": 250, "grants_tech": ["botanical_built"], "npc": "eccentric_botanist",
+    "spawns": [] },
+  { "id": "anvil", "name": "Smithy Anvil", "kind": "building",
+    "footprint": [1, 1], "interior": [],
+    "materials": { "stone": 10, "iron_bar": 5 }, "build_work_units": 80,
+    "unlock": "smithy_built", "charter_fee": 0, "grants_tech": ["anvil_installed"], "npc": null,
     "spawns": [] }
 ]

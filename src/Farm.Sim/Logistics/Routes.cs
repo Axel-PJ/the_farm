@@ -34,7 +34,9 @@ public static class Routes
     public static RouteState GetState(Entity e) => LogisticsJson.Read<RouteState>(e);
     public static IEnumerable<Entity> All(World world) => world.Entities.Where(IsRoute);
 
-    private static bool IsEndpoint(Entity e) => Stockpiles.IsStockpile(e) || Workstations.IsStation(e);
+    private static bool IsEndpoint(Entity e) => Stockpiles.IsStockpile(e) || Workstations.IsStation(e) || Rails.IsStop(e);
+
+    private static bool IsCycleNode(Entity e) => Stockpiles.IsStockpile(e) || Rails.IsStop(e);
 
     private static bool ItemsCompatible(string? a, string? b) => a is null || b is null || a == b;
 
@@ -60,7 +62,7 @@ public static class Routes
             if (!StationUsesItem(db, dst.Def!, item))
                 return (null, RouteError.ItemNotUsed);
         }
-        if (Stockpiles.IsStockpile(src) && Stockpiles.IsStockpile(dst) && WouldCycle(world, source, target, item))
+        if (IsCycleNode(src) && IsCycleNode(dst) && WouldCycle(world, source, target, item))
             return (null, RouteError.Cycle);
 
         var e = world.Spawn(EntityKind, null, src.X, src.Y);
@@ -119,17 +121,24 @@ public static class Routes
         return false;
     }
 
-    private static bool WouldCycle(World world, EntityId source, EntityId target, string? item)
+    internal static bool WouldCycle(World world, EntityId source, EntityId target, string? item)
     {
         var edges = new Dictionary<EntityId, List<(EntityId Target, string? Item)>>();
         foreach (var r in All(world))
         {
             var s = GetState(r);
-            if (!world.TryGetEntity(s.Source, out var rSrc) || !Stockpiles.IsStockpile(rSrc)) continue;
-            if (!world.TryGetEntity(s.Target, out var rDst) || !Stockpiles.IsStockpile(rDst)) continue;
+            if (!world.TryGetEntity(s.Source, out var rSrc) || !IsCycleNode(rSrc)) continue;
+            if (!world.TryGetEntity(s.Target, out var rDst) || !IsCycleNode(rDst)) continue;
             if (!edges.TryGetValue(s.Source, out var list))
                 edges[s.Source] = list = [];
             list.Add((s.Target, s.Item));
+        }
+        foreach (var c in Rails.AllCarts(world))
+        {
+            var cs = Rails.GetCart(c);
+            if (!edges.TryGetValue(cs.LoadStop, out var list))
+                edges[cs.LoadStop] = list = [];
+            list.Add((cs.UnloadStop, null));
         }
 
         var visited = new HashSet<(EntityId Node, string? Item)>();

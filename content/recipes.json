@@ -40,5 +40,13 @@
   { "id": "burn_coal", "station": "charcoal_kiln", "work_type": "smelt",
     "inputs": [{ "item": "wood", "n": 5 }], "outputs": [{ "item": "coal", "n": 2 }], "work_units": 60 },
   { "id": "boil_syrup", "station": "hearth", "work_type": "cook",
-    "inputs": [{ "item": "sap", "n": 3 }], "outputs": [{ "item": "syrup", "n": 1 }], "work_units": 70 }
+    "inputs": [{ "item": "sap", "n": 3 }], "outputs": [{ "item": "syrup", "n": 1 }], "work_units": 70 },
+  { "id": "fast_copper_bar", "station": "advanced_furnace", "work_type": "smelt",
+    "inputs": [{ "item": "copper_ore", "n": 3 }, { "item": "coal", "n": 1 }], "outputs": [{ "item": "copper_bar", "n": 1 }], "work_units": 35 },
+  { "id": "fast_iron_bar", "station": "advanced_furnace", "work_type": "smelt",
+    "inputs": [{ "item": "iron_ore", "n": 3 }, { "item": "coal", "n": 1 }], "outputs": [{ "item": "iron_bar", "n": 1 }], "work_units": 45 },
+  { "id": "alloy_steel_bar", "station": "advanced_furnace", "work_type": "smelt",
+    "inputs": [{ "item": "iron_bar", "n": 2 }, { "item": "coal", "n": 2 }], "outputs": [{ "item": "steel_bar", "n": 1 }], "work_units": 100 },
+  { "id": "craft_mining_bomb", "station": "advanced_furnace", "work_type": "smelt",
+    "inputs": [{ "item": "copper_bar", "n": 1 }, { "item": "coal", "n": 2 }], "outputs": [{ "item": "mining_bomb", "n": 2 }], "work_units": 50, "hands_on_only": true }
 ]

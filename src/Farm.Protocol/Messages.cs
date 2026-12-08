@@ -4,8 +4,8 @@ namespace Farm.Protocol;
 
 public static class ProtocolInfo
 {
-    /// <summary>Bumped on any incompatible wire change. v2: Step 5 message set (union envelope, replication). v3: Step 6 client (entity/structure replication, station/transfer/placement intents, world clock). v4: Step 8 sleep intent, time status, Morning Town Ledger. v5: Step 9 economy (buy/contract/ledger intents, EconomySync). v6: finished buildings in StructureSync, NPC favors in EconomySync, DeliverFavorIntent. v7: cave lights (PlaceLightIntent, TendLightIntent, LightSnapshot in StructureSync). v8: transport routes (RouteSnapshot, route intents, WorkerSnapshot.PinnedRoute). v9: overnight errands (SendErrandIntent, WorkerSnapshot.CanErrand). v10: player masteries XP and culinary quality stacks in InventorySync. v11: farm objects (PlaceFarmObjectIntent, RemoveFarmObjectIntent, FarmObjectSnapshot in StructureSync). v12: island shortcuts (OpenShortcutIntent, ShortcutSnapshot in StructureSync).</summary>
-    public const int Version = 12;
+    /// <summary>Bumped on any incompatible wire change. v2: Step 5 message set (union envelope, replication). v3: Step 6 client (entity/structure replication, station/transfer/placement intents, world clock). v4: Step 8 sleep intent, time status, Morning Town Ledger. v5: Step 9 economy (buy/contract/ledger intents, EconomySync). v6: finished buildings in StructureSync, NPC favors in EconomySync, DeliverFavorIntent. v7: cave lights (PlaceLightIntent, TendLightIntent, LightSnapshot in StructureSync). v8: transport routes (RouteSnapshot, route intents, WorkerSnapshot.PinnedRoute). v9: overnight errands (SendErrandIntent, WorkerSnapshot.CanErrand). v10: player masteries XP and culinary quality stacks in InventorySync. v11: farm objects (PlaceFarmObjectIntent, RemoveFarmObjectIntent, FarmObjectSnapshot in StructureSync). v12: island shortcuts (OpenShortcutIntent, ShortcutSnapshot in StructureSync). v13: mining mastery (bombs, rails, stops, minecarts, riding).</summary>
+    public const int Version = 13;
 
     /// <summary>Channel semantics (ADR-002): reliable ordered for handshake/commands/deltas, unreliable for entity snapshots.</summary>
     public const bool ReliableDefault = true;
@@ -141,6 +141,12 @@ public sealed class Reject : NetMessage
 [Union(76, typeof(PlaceFarmObjectIntent))]
 [Union(77, typeof(RemoveFarmObjectIntent))]
 [Union(78, typeof(OpenShortcutIntent))]
+[Union(79, typeof(UseBombIntent))]
+[Union(80, typeof(PlaceMinecartIntent))]
+[Union(81, typeof(RemoveRailObjectIntent))]
+[Union(82, typeof(BoardCartIntent))]
+[Union(83, typeof(DismountCartIntent))]
+[Union(84, typeof(CallCartIntent))]
 [MessagePackObject]
 public abstract class Intent { }
 
@@ -233,6 +239,18 @@ public abstract class Intent { }
 [MessagePackObject] public sealed class RemoveFarmObjectIntent : Intent { [Key(0)] public ulong Id { get; set; } }
 /// <summary>Opens a natural Island 1 shortcut once its exploration mastery plan is unlocked.</summary>
 [MessagePackObject] public sealed class OpenShortcutIntent : Intent { [Key(0)] public string Id { get; set; } = ""; }
+/// <summary>Detonates a mining bomb in a 3x3 cave area centered on (X, Y).</summary>
+[MessagePackObject] public sealed class UseBombIntent : Intent { [Key(0)] public int X { get; set; } [Key(1)] public int Y { get; set; } }
+/// <summary>Places a minecart linking a load rail stop and an unload rail stop.</summary>
+[MessagePackObject] public sealed class PlaceMinecartIntent : Intent { [Key(0)] public ulong LoadStopId { get; set; } [Key(1)] public ulong UnloadStopId { get; set; } }
+/// <summary>Removes a rail, rail stop, or minecart and refunds its materials and contents.</summary>
+[MessagePackObject] public sealed class RemoveRailObjectIntent : Intent { [Key(0)] public ulong Id { get; set; } }
+/// <summary>Boards a parked minecart as a passenger.</summary>
+[MessagePackObject] public sealed class BoardCartIntent : Intent { [Key(0)] public ulong CartId { get; set; } }
+/// <summary>Dismounts from the currently ridden minecart.</summary>
+[MessagePackObject] public sealed class DismountCartIntent : Intent { }
+/// <summary>Calls an empty parked minecart to the given rail stop.</summary>
+[MessagePackObject] public sealed class CallCartIntent : Intent { [Key(0)] public ulong CartId { get; set; } [Key(1)] public ulong StopId { get; set; } }
 
 /// <summary>
 /// Per-tick movement input (not an acked command). <see cref="DirX"/>/<see cref="DirY"/> are in -1..1; the server
@@ -345,6 +363,8 @@ public sealed class PlayerSnapshot
     [Key(3)] public int Y { get; set; }
     /// <summary>Last <see cref="MoveInput.Seq"/> the server applied for this player (for client reconcile).</summary>
     [Key(4)] public uint LastMoveSeq { get; set; }
+    /// <summary>Minecart entity id the player is currently riding (0 = on foot; suspends client movement prediction).</summary>
+    [Key(5)] public ulong RidingCartId { get; set; }
 }
 
 [MessagePackObject]
@@ -467,6 +487,42 @@ public sealed class StructureSync : NetMessage
     [Key(32)] public List<FarmObjectSnapshot> FarmObjects { get; set; } = [];
     /// <summary>Island 1 natural shortcuts and their open state.</summary>
     [Key(33)] public List<ShortcutSnapshot> Shortcuts { get; set; } = [];
+    /// <summary>Mine rails in interest.</summary>
+    [Key(34)] public List<RailSnapshot> Rails { get; set; } = [];
+    /// <summary>Mine rail stops in interest (with stored contents).</summary>
+    [Key(35)] public List<RailStopSnapshot> RailStops { get; set; } = [];
+    /// <summary>Minecarts in interest (position, cargo, destination, rider).</summary>
+    [Key(36)] public List<MinecartSnapshot> Minecarts { get; set; } = [];
+}
+
+[MessagePackObject]
+public sealed class RailSnapshot
+{
+    [Key(0)] public ulong Id { get; set; }
+    [Key(1)] public int X { get; set; }
+    [Key(2)] public int Y { get; set; }
+}
+
+[MessagePackObject]
+public sealed class RailStopSnapshot
+{
+    [Key(0)] public ulong Id { get; set; }
+    [Key(1)] public int X { get; set; }
+    [Key(2)] public int Y { get; set; }
+    [Key(3)] public List<ItemCount> Items { get; set; } = [];
+}
+
+[MessagePackObject]
+public sealed class MinecartSnapshot
+{
+    [Key(0)] public ulong Id { get; set; }
+    [Key(1)] public int X { get; set; }
+    [Key(2)] public int Y { get; set; }
+    [Key(3)] public ulong LoadStopId { get; set; }
+    [Key(4)] public ulong UnloadStopId { get; set; }
+    [Key(5)] public ulong DestinationId { get; set; }
+    [Key(6)] public ulong RiderId { get; set; }
+    [Key(7)] public List<ItemCount> Cargo { get; set; } = [];
 }
 
 [MessagePackObject]

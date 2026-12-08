@@ -42,15 +42,18 @@ public sealed class ToolsAndNodesTests : IDisposable
         foreach (var id in new[] { "hoe", "watering_can", "axe", "pickaxe" })
         {
             var t = Db.Tools[id];
-            Assert.Equal(["wood", "copper", "iron"], t.Tiers.Select(x => x.Id));
+            Assert.Equal(["wood", "copper", "iron", "steel"], t.Tiers.Select(x => x.Id));
             Assert.Null(t.Tiers[0].Upgrade);
             Assert.Equal(100, t.Tiers[1].Upgrade!.Gold);
             Assert.Equal(("copper_bar", 5), (t.Tiers[1].Upgrade!.Items[0].Item, t.Tiers[1].Upgrade!.Items[0].N));
             Assert.Equal(250, t.Tiers[2].Upgrade!.Gold);
             Assert.Equal(("iron_bar", 5), (t.Tiers[2].Upgrade!.Items[0].Item, t.Tiers[2].Upgrade!.Items[0].N));
+            Assert.Equal(600, t.Tiers[3].Upgrade!.Gold);
+            Assert.Equal(("steel_bar", 5), (t.Tiers[3].Upgrade!.Items[0].Item, t.Tiers[3].Upgrade!.Items[0].N));
+            Assert.Equal("anvil_installed", t.Tiers[3].RequiresTech);
         }
-        Assert.Equal(["single", "line3", "square3"], Db.Tools["hoe"].Tiers.Select(x => x.Shape));
-        Assert.Equal([1.0, 1.15, 1.3], Db.Tools["watering_can"].Tiers.Select(x => x.UseSpeed));
+        Assert.Equal(["single", "line3", "square3", "square5"], Db.Tools["hoe"].Tiers.Select(x => x.Shape));
+        Assert.Equal([1.0, 1.15, 1.3, 1.45], Db.Tools["watering_can"].Tiers.Select(x => x.UseSpeed));
     }
 
     [Fact]
@@ -89,7 +92,7 @@ public sealed class ToolsAndNodesTests : IDisposable
         Assert.True(PlayerTools.Upgrade(w, Db, p, inv, "hoe").Ok);
         Assert.Equal((0, 650L), (inv.Count("iron_bar"), w.Treasury));
         Assert.Equal(2, PlayerTools.Version(p, "hoe"));
-        Assert.Equal(ToolError.MaxTier, PlayerTools.Upgrade(w, Db, p, inv, "hoe").Error);
+        Assert.Equal(ToolError.AnvilNotBuilt, PlayerTools.Upgrade(w, Db, p, inv, "hoe").Error);
     }
 
     [Fact]

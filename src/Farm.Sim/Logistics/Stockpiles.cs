@@ -41,6 +41,7 @@ public static class Stockpiles
         if (Construction.Construction.BlocksFootprint(world, x, y, w, h)) return null;
         if (Landmarks.Blocks(world, x, y, w, h)) return null;
         if (Farming.FarmObjects.Blocks(world, x, y, w, h)) return null;
+        if (Rails.Blocks(world, x, y, w, h)) return null;
         if (!db.CanBuildOn(world, x, y, w, h)) return null;
         foreach (var other in world.Entities)
         {

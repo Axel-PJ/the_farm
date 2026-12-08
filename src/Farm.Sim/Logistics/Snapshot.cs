@@ -6,6 +6,7 @@ namespace Farm.Sim.Logistics;
 
 internal sealed record StationInfo(Entity Entity, WorkstationDef Def, WorkstationState State);
 internal sealed record StockInfo(Entity Entity, StockpileState State);
+internal sealed record StopInfo(Entity Entity, RailStopState State);
 internal sealed record SiteInfo(Entity Entity, BuildingDef Def, Construction.SiteState State);
 internal sealed record WorkerInfo(Entity Entity, WorkerState State, SpeciesDef Species);
 
@@ -16,6 +17,7 @@ internal sealed record WorkerInfo(Entity Entity, WorkerState State, SpeciesDef S
 internal sealed class Snapshot
 {
     private readonly Dictionary<EntityId, StockInfo> _stockIndex = [];
+    private readonly Dictionary<EntityId, StopInfo> _stopIndex = [];
     private List<(int X, int Y, CropState Crop, CropDef Def)>? _crops;
 
     public Snapshot(World world, ContentDatabase db, Reservations res, TimeBand? band = null, long? tick = null)
@@ -38,6 +40,11 @@ internal sealed class Snapshot
             else if (Habitats.IsHabitat(e)) HabitatEntities.Add(e);
             else if (Construction.Construction.IsSite(e) && db.Buildings.TryGetValue(e.Def!, out var bd))
                 Sites.Add(new SiteInfo(e, bd, Construction.Construction.GetState(e)));
+            else if (Rails.IsStop(e))
+            {
+                var si = new StopInfo(e, Rails.GetStop(e));
+                Stops.Add(si); _stopIndex[e.Id] = si;
+            }
         }
         LightSources.AddRange(Lights.Sources(world, db));
     }
@@ -52,9 +59,11 @@ internal sealed class Snapshot
     public List<WorkerInfo> Crew { get; } = [];
     public List<Entity> HabitatEntities { get; } = [];
     public List<SiteInfo> Sites { get; } = [];
+    public List<StopInfo> Stops { get; } = [];
     public List<LightSource> LightSources { get; } = [];
 
     public StockInfo? Stockpile(EntityId id) => _stockIndex.GetValueOrDefault(id);
+    public StopInfo? RailStop(EntityId id) => _stopIndex.GetValueOrDefault(id);
 
     /// <summary>Stockpile stock of <paramref name="item"/> not already claimed by a job.</summary>
     public int UnreservedStock(string item)

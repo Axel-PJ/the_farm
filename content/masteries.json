@@ -60,11 +60,11 @@
       "mine_break": 12
     },
     "milestones": [
-      { "level": 2, "bonuses": { "double_ore_chance": 0.05 }, "unlocks": ["mining_bomb"] },
-      { "level": 4, "bonuses": { "double_ore_chance": 0.05 }, "unlocks": ["advanced_furnace"] },
-      { "level": 6, "bonuses": { "double_ore_chance": 0.05 }, "unlocks": ["anvil"] },
-      { "level": 8, "bonuses": { "double_ore_chance": 0.05 }, "unlocks": ["slow_drill", "mine_rail"] },
-      { "level": 10, "bonuses": { "double_ore_chance": 0.10 }, "unlocks": ["mine_cart"] }
+      { "level": 2, "bonuses": { "double_ore_chance": 0.05 }, "unlocks": ["advanced_furnace"] },
+      { "level": 4, "bonuses": { "double_ore_chance": 0.05 }, "unlocks": ["mining_bomb", "anvil"] },
+      { "level": 6, "bonuses": { "double_ore_chance": 0.05 }, "unlocks": ["slow_drill"] },
+      { "level": 8, "bonuses": { "double_ore_chance": 0.05 }, "unlocks": ["rail", "rail_stop", "minecart"] },
+      { "level": 10, "bonuses": { "double_ore_chance": 0.10 }, "unlocks": [] }
     ]
   },
   {
