@@ -9,14 +9,26 @@ public readonly record struct Tile(ushort Kind, byte Flags)
     public const byte TilledFlag = 2;
     /// <summary>Compost applied to this tilled tile for the current crop cycle (chunk format v3); cleared on harvest.</summary>
     public const byte FertilizedFlag = 4;
-    /// <summary>Every flag bit chunk format v3 defines.</summary>
-    public const byte KnownFlags = IndoorFlag | TilledFlag | FertilizedFlag;
+    /// <summary>Cave floor marker (chunk format v4); cave wins over the indoor bit.</summary>
+    public const byte CaveFlag = 8;
+    /// <summary>Every flag bit chunk format v4 defines.</summary>
+    public const byte KnownFlags = IndoorFlag | TilledFlag | FertilizedFlag | CaveFlag;
     public bool Fertilized => (Flags & FertilizedFlag) != 0;
     public Tile WithFertilized(bool fertilized) => new(Kind, (byte)(fertilized ? Flags | FertilizedFlag : Flags & ~FertilizedFlag));
     public bool Indoor => (Flags & IndoorFlag) != 0;
     public bool Tilled => (Flags & TilledFlag) != 0;
     public Tile WithTilled(bool tilled) => new(Kind, (byte)(tilled ? Flags | TilledFlag : Flags & ~TilledFlag));
     public Tile WithIndoor(bool indoor) => new(Kind, (byte)(indoor ? Flags | IndoorFlag : Flags & ~IndoorFlag));
+    public bool Cave => (Flags & CaveFlag) != 0;
+    public Tile WithCave(bool cave) => new(Kind, (byte)(cave ? Flags | CaveFlag : Flags & ~CaveFlag));
+    /// <summary>"cave", "indoor" ou "outdoor". Cave wins over indoor.</summary>
+    public string Environment => Cave ? "cave" : Indoor ? "indoor" : "outdoor";
+}
+
+/// <summary>Terrain kinds used by the tile <c>Kind</c> field.</summary>
+public static class TerrainKinds
+{
+    public const ushort Grass = 0, Water = 1, River = 2, Rock = 3, Wall = 4, Dock = 5, Waterfall = 6;
 }
 
 public static class WorldConstants

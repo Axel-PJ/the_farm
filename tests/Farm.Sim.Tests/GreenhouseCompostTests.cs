@@ -61,7 +61,7 @@ public sealed class GreenhouseCompostTests
         chunk.Set(1, 0, new Tile(5, Tile.TilledFlag | Tile.FertilizedFlag));
         chunk.Set(2, 0, new Tile(5, Tile.KnownFlags));
         var bytes = ChunkCodec.Encode(new ChunkCoord(1, 2), chunk);
-        Assert.Equal(3, bytes[4]);
+        Assert.Equal(4, bytes[4]);
         var (coord, back) = ChunkCodec.Decode(bytes);
         Assert.Equal(new ChunkCoord(1, 2), coord);
         Assert.Equal(new Tile(5, Tile.IndoorFlag), back.Get(0, 0));
@@ -97,7 +97,7 @@ public sealed class GreenhouseCompostTests
             Assert.All(world.NonEmptyChunks().SelectMany(c => Enumerable.Range(0, 256).Select(i => c.Value.Get(i % 16, i / 16))), t => Assert.False(t.Fertilized));
             world.SetTile(10, 10, new Tile(1, Tile.TilledFlag | Tile.FertilizedFlag));
             store.Save(world, "h");
-            Assert.All(Directory.GetFiles(Path.Combine(save, "chunks")), f => Assert.Equal(3, File.ReadAllBytes(f)[4]));
+            Assert.All(Directory.GetFiles(Path.Combine(save, "chunks")), f => Assert.Equal(4, File.ReadAllBytes(f)[4]));
             Assert.True(new SaveStore(save).Load().World.GetTile(10, 10).Fertilized);
         }
         finally { try { Directory.Delete(dir, true); } catch { } }

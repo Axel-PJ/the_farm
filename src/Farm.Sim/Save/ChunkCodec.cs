@@ -9,14 +9,16 @@ namespace Farm.Sim.Save;
 /// "FCHK" | u8 format | i32 cx | i32 cy | 256 x (u16 kind, u8 flags) | [format 2: u16 cropCount, then per crop
 /// u16 tileIndex (ly*16+lx), u8 idLen, idLen UTF-8 bytes, i32 progress, i32 moisture].
 /// Format 1 = tiles only (schema v1); format 2 adds crops (schema v2, see <see cref="ChunkFormatV1ToV2"/>); format 3 (M2 Step 2,
-/// ADR-006) keeps the same layout but defines the flag bits: 1 = indoor, 2 = tilled, 4 = fertilized. Format 3 is always written;
-/// formats 2 and 3 are decoded (a v2 file simply never has the fertilized bit).
+/// ADR-006) keeps the same layout but defines the flag bits: 1 = indoor, 2 = tilled, 4 = fertilized; format 4 (M3a,
+/// ADR-008) keeps the same layout and additionally defines bit 8 = cave. Format 4 is always written; formats 2, 3 and 4 are
+/// decoded (a v2 file simply never has the fertilized or cave bit).
 /// </summary>
 public static class ChunkCodec
 {
     private static readonly byte[] Magic = "FCHK"u8.ToArray();
-    public const byte Format = 3;
+    public const byte Format = 4;
     public const byte FormatV2 = 2;
+    public const byte FormatV3 = 3;
     public const byte FormatV1 = 1;
     private const int HeaderSize = 4 + 1 + 4 + 4;
     private const int TileSize = 3;
@@ -71,7 +73,7 @@ public static class ChunkCodec
     {
         if (data.Length < FileSize) throw new SaveException($"Chunk file has {data.Length} bytes, expected at least {FileSize}.");
         if (!HasMagic(data)) throw new SaveException("Chunk file has bad magic.");
-        if (data[4] is not (FormatV2 or Format)) throw new SaveException($"Unsupported chunk format {data[4]}.");
+        if (data[4] is not (FormatV2 or FormatV3 or Format)) throw new SaveException($"Unsupported chunk format {data[4]}.");
         var coord = new ChunkCoord(BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(5)), BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(9)));
         if (!coord.InBounds) throw new SaveException($"Chunk coordinate {coord} is outside the world.");
         var chunk = new Chunk();
