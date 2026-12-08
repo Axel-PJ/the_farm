@@ -7,11 +7,25 @@ namespace Farm.Protocol.Client;
 /// </summary>
 public static class RouteView
 {
+    public static List<ulong> AllEndpoints(
+        IReadOnlyList<StockpileSnapshot> stockpiles,
+        IReadOnlyList<StationSnapshot> stations,
+        IReadOnlyList<RailStopSnapshot>? railStops = null)
+    {
+        var list = new List<ulong>(stockpiles.Count + stations.Count + (railStops?.Count ?? 0));
+        foreach (var z in stockpiles) list.Add(z.Id);
+        foreach (var st in stations) list.Add(st.Id);
+        if (railStops is not null)
+            foreach (var rs in railStops) list.Add(rs.Id);
+        return list;
+    }
+
     public static string Endpoint(
         ContentDatabase db,
         ulong id,
         IReadOnlyList<StationSnapshot> stations,
-        IReadOnlyList<StockpileSnapshot> stockpiles)
+        IReadOnlyList<StockpileSnapshot> stockpiles,
+        IReadOnlyList<RailStopSnapshot>? railStops = null)
     {
         foreach (var z in stockpiles)
             if (z.Id == id) return $"Stockpile #{z.Id}";
@@ -21,6 +35,11 @@ public static class RouteView
                 var name = db.Workstations.TryGetValue(st.Def, out var def) ? def.Name : st.Def;
                 return $"{name} ({st.X},{st.Y})";
             }
+        if (railStops is not null)
+        {
+            foreach (var rs in railStops)
+                if (rs.Id == id) return $"Rail Stop ({rs.X},{rs.Y})";
+        }
         return $"#{id}";
     }
 
@@ -29,10 +48,11 @@ public static class RouteView
         RouteSnapshot route,
         IReadOnlyList<StationSnapshot> stations,
         IReadOnlyList<StockpileSnapshot> stockpiles,
-        IReadOnlyList<WorkerSnapshot> workers)
+        IReadOnlyList<WorkerSnapshot> workers,
+        IReadOnlyList<RailStopSnapshot>? railStops = null)
     {
-        var src = Endpoint(db, route.SourceId, stations, stockpiles);
-        var dst = Endpoint(db, route.TargetId, stations, stockpiles);
+        var src = Endpoint(db, route.SourceId, stations, stockpiles, railStops);
+        var dst = Endpoint(db, route.TargetId, stations, stockpiles, railStops);
         var item = string.IsNullOrEmpty(route.Item)
             ? "any item"
             : db.Items.TryGetValue(route.Item, out var def) ? def.Name : route.Item;
@@ -72,7 +92,8 @@ public static class RouteView
         ulong sourceId,
         ulong targetId,
         IReadOnlyList<StationSnapshot> stations,
-        IReadOnlyList<StockpileSnapshot> stockpiles)
+        IReadOnlyList<StockpileSnapshot> stockpiles,
+        IReadOnlyList<RailStopSnapshot>? railStops = null)
     {
         StationSnapshot? targetStation = null;
         foreach (var st in stations)
@@ -100,6 +121,11 @@ public static class RouteView
         {
             foreach (var st in stations)
                 if (st.Id == sourceId) { sourceItems = st.Output; break; }
+        }
+        if (sourceItems is null && railStops is not null)
+        {
+            foreach (var rs in railStops)
+                if (rs.Id == sourceId) { sourceItems = rs.Items; break; }
         }
 
         if (sourceItems is not null)

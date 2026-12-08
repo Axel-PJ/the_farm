@@ -14,7 +14,7 @@ public partial class StructureLayer : Node2D
     private static readonly Color Ink = new("211c2b");
 
     private readonly Dictionary<ChunkCoord, (ReplicatedChunk Ref, uint Version)> _chunks = [];
-    private object? _nodes, _buildings, _sites, _beds, _lights, _lastFarmObjects, _lastShortcuts;
+    private object? _nodes, _buildings, _sites, _beds, _lights, _lastFarmObjects, _lastShortcuts, _lastRails, _lastRailStops, _lastMinecarts;
     private bool _ready, _shaking;
 
     public GameSession? Session { get; set; }
@@ -49,8 +49,12 @@ public partial class StructureLayer : Node2D
                 || !ReferenceEquals(_sites, c.Sites) || !ReferenceEquals(_beds, c.Beds)
                 || !ReferenceEquals(_lights, c.Lights) || !ReferenceEquals(c.FarmObjects, _lastFarmObjects)
                 || !ReferenceEquals(c.Shortcuts, _lastShortcuts)
+                || !ReferenceEquals(c.Rails, _lastRails) || !ReferenceEquals(c.RailStops, _lastRailStops)
+                || !ReferenceEquals(c.Minecarts, _lastMinecarts)
+                || c.Minecarts.Any(mc => mc.DestinationId != 0)
                 || ChunksChanged(c.Chunks);
-            (_nodes, _buildings, _sites, _beds, _lights, _lastFarmObjects, _lastShortcuts) = (c.ResourceNodes, c.Buildings, c.Sites, c.Beds, c.Lights, c.FarmObjects, c.Shortcuts);
+            (_nodes, _buildings, _sites, _beds, _lights, _lastFarmObjects, _lastShortcuts, _lastRails, _lastRailStops, _lastMinecarts) =
+                (c.ResourceNodes, c.Buildings, c.Sites, c.Beds, c.Lights, c.FarmObjects, c.Shortcuts, c.Rails, c.RailStops, c.Minecarts);
         }
         if (changed || Shaking) QueueRedraw();
     }
@@ -111,6 +115,72 @@ public partial class StructureLayer : Node2D
         foreach (var light in c.Lights) DrawLight(light);
         foreach (var fo in c.FarmObjects) DrawFarmObject(s, fo);
         foreach (var sc in c.Shortcuts) if (!sc.Open) DrawClosedShortcut(s, sc);
+        if (c.Rails.Count > 0)
+        {
+            var railSet = new HashSet<(int X, int Y)>(c.Rails.Count);
+            foreach (var r in c.Rails) railSet.Add((r.X, r.Y));
+            foreach (var r in c.Rails) DrawRail(r, MiningView.RailMask(r.X, r.Y, railSet));
+        }
+        foreach (var rs in c.RailStops) DrawRailStop(rs);
+        foreach (var mc in c.Minecarts) DrawMinecart(s, mc);
+    }
+
+    private void DrawRail(RailSnapshot r, int mask)
+    {
+        const int T = Atlas.TilePx;
+        var o = new Vector2(r.X * T, r.Y * T);
+        var mid = o + new Vector2(T / 2f, T / 2f);
+        var tieCol = new Color(0.42f, 0.28f, 0.16f);
+        var steelCol = new Color(0.72f, 0.76f, 0.82f);
+        var horiz = (mask & (MiningView.East | MiningView.West)) != 0 || mask == 0;
+        var vert = (mask & (MiningView.North | MiningView.South)) != 0;
+
+        if (horiz)
+        {
+            for (var i = 2; i <= 12; i += 4)
+                DrawLine(o + new Vector2(i, 4), o + new Vector2(i, 12), tieCol, 1.5f);
+            DrawLine(o + new Vector2(0, 5), o + new Vector2(T, 5), steelCol, 1.5f);
+            DrawLine(o + new Vector2(0, 11), o + new Vector2(T, 11), steelCol, 1.5f);
+        }
+        if (vert)
+        {
+            for (var i = 2; i <= 12; i += 4)
+                DrawLine(o + new Vector2(4, i), o + new Vector2(12, i), tieCol, 1.5f);
+            DrawLine(o + new Vector2(5, 0), o + new Vector2(5, T), steelCol, 1.5f);
+            DrawLine(o + new Vector2(11, 0), o + new Vector2(11, T), steelCol, 1.5f);
+        }
+        if (!horiz && !vert) DrawCircle(mid, 2f, steelCol);
+    }
+
+    private void DrawRailStop(RailStopSnapshot rs)
+    {
+        const int T = Atlas.TilePx;
+        var o = new Vector2(rs.X * T, rs.Y * T);
+        DrawRect(new Rect2(o + new Vector2(1, 1), new Vector2(T - 2, T - 2)), new Color(0.82f, 0.62f, 0.28f, 0.35f));
+        DrawRect(new Rect2(o + new Vector2(1, 1), new Vector2(T - 2, T - 2)), new Color(0.88f, 0.70f, 0.30f), false, 1.5f);
+        var total = rs.Items.Sum(i => i.N);
+        if (total > 0 && ThemeDB.FallbackFont is { } font)
+            DrawString(font, o + new Vector2(2, 12), total.ToString(), HorizontalAlignment.Left, -1, 7, Colors.White);
+    }
+
+    private void DrawMinecart(GameSession s, MinecartSnapshot mc)
+    {
+        const int T = Atlas.TilePx;
+        double px = mc.X * T + T / 2.0, py = mc.Y * T + T / 2.0;
+        if (s.Clock is not null && s.Minecarts.Sample(mc.Id, s.Clock.Tick) is { } pos)
+        {
+            px = pos.X / WorldConstants.SubTile * T;
+            py = pos.Y / WorldConstants.SubTile * T;
+        }
+        var o = new Vector2((float)px - T / 2f, (float)py - T / 2f);
+        Sprites?.DrawShadow(this, new Vector2((float)px, (float)py + T / 2f - 1f));
+        DrawRect(new Rect2(o + new Vector2(2, 4), new Vector2(12, 9)), new Color(0.36f, 0.38f, 0.44f));
+        DrawRect(new Rect2(o + new Vector2(2, 4), new Vector2(12, 9)), Ink, false, 1f);
+        var cargoTotal = mc.Cargo.Sum(i => i.N);
+        if (cargoTotal > 0)
+            DrawRect(new Rect2(o + new Vector2(4, 5), new Vector2(8, 4)), new Color(0.88f, 0.56f, 0.24f));
+        if (mc.RiderId != 0)
+            DrawCircle(new Vector2((float)px, (float)py - 1f), 2.5f, new Color(0.95f, 0.85f, 0.45f));
     }
 
     private void DrawClosedShortcut(GameSession s, ShortcutSnapshot sc)

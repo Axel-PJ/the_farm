@@ -117,6 +117,12 @@ public partial class Hud
             sb.AppendLine($"{tool.Name}: {tool.Tiers[at].Id}");
             if (at + 1 >= tool.Tiers.Count) continue;
             var next = tool.Tiers[at + 1];
+            var gate = MiningView.UpgradeGateLabel(next, _s.Client.HasTech);
+            if (gate is not null)
+            {
+                sb.AppendLine($"  -> {next.Id}: {gate}");
+                continue;
+            }
             var cost = next.Upgrade ?? new ToolUpgradeDef();
             var id = tool.Id;
             var gold = Townsfolk.UpgradeGold(_s.Db, Townsfolk.CompletedFavors(_s.Client.Favors), cost.Gold);

@@ -44,6 +44,8 @@ public sealed partial class GameServer : IDisposable
         public double FracX, FracY;
         /// <summary>Runtime accumulator (sub-tiles) for exploration mastery XP (not persisted).</summary>
         public int ExplorationSubTiles;
+        /// <summary>Minecart entity currently ridden by this player (<see cref="EntityId.None"/> when on foot).</summary>
+        public EntityId RidingCartId;
         public uint LastInputSeq, LastMoveSeq;
         public Queue<MoveInput> MoveQueue { get; } = new();
         public long LastResyncAllTick = long.MinValue / 2;
@@ -83,6 +85,7 @@ public sealed partial class GameServer : IDisposable
         _farming = farming;
         _stations = new StationInteraction(db);
         Landmarks.EnsureGroveShrine(loop.World); // pre-placed hub landmark: new worlds get it at creation, M1 saves on first load
+        ClearAllCartRiders(); // on load, no player is riding a cart until they board again
         _opt = options ?? new ServerOptions();
         _skip = new FastForward(loop, _opt.Time.CoarseStepTicks);
         _offline = new OfflineSim(loop, logistics, _opt.Time);
@@ -171,6 +174,7 @@ public sealed partial class GameServer : IDisposable
         {
             _loop.Enqueue(new ServerCommand(_ => { IntegrateMovement(); WorkHandsOn(); }));
             _loop.Step();
+            SyncCartRiders();
         }
         World.LedgerCursor = World.Ledger.Count; // only offline events belong in the Morning Town Ledger
         BroadcastTimeStatus(online);
@@ -195,6 +199,7 @@ public sealed partial class GameServer : IDisposable
     {
         if (!_sessions.Remove(peer, out var s)) return;
         if (!s.Authed) return;
+        DismountSessionCart(s);
         PersistInventory(s); // character stays in the world/save; only the connection goes
         // Grace period: the character lingers (visible, stationary) so a flaky connection can resume seamlessly.
         var grace = (long)Math.Ceiling(_opt.DisconnectGraceSeconds * _loop.TickRateHz);
@@ -434,6 +439,7 @@ public sealed partial class GameServer : IDisposable
         {
             if (!s.Authed || s.Player is null || !s.MoveQueue.TryDequeue(out var m)) continue;
             s.LastMoveSeq = m.Seq;
+            if (s.RidingCartId.IsValid) continue; // riding a cart: ack seq, ignore move input
             if (m.DirX == 0 && m.DirY == 0) continue;
             var speedMult = PlayerMasteries.ComputeBonuses(_db, s.Player).WalkSpeedMultiplier;
             var unitsPerTick = baseUnitsPerTick * speedMult;
@@ -555,6 +561,12 @@ public sealed partial class GameServer : IDisposable
             case PlaceFarmObjectIntent t: PlaceFarmObject(s, msg, t); return;
             case RemoveFarmObjectIntent t: RemoveFarmObject(s, msg, t); return;
             case OpenShortcutIntent t: OpenShortcut(s, msg, t); return;
+            case UseBombIntent t: UseBomb(s, msg, t); return;
+            case PlaceMinecartIntent t: PlaceMinecart(s, msg, t); return;
+            case RemoveRailObjectIntent t: RemoveRailObject(s, msg, t); return;
+            case BoardCartIntent t: BoardCart(s, msg, t); return;
+            case DismountCartIntent: DismountCart(s, msg); return;
+            case CallCartIntent t: CallCart(s, msg, t); return;
             default: Fail("Unknown command.", CommandStatus.Invalid); return;
         }
     }
@@ -612,7 +624,7 @@ public sealed partial class GameServer : IDisposable
     private void PlaceStation(Session s, CommandMsg msg, PlaceStationIntent t)
     {
         if (!_db.Workstations.TryGetValue(t.Def ?? "", out var def) || !World.InBounds(t.X, t.Y)) { Ack(s, msg.ClientSeq, CommandStatus.Invalid, "Unknown station type or bad position."); return; }
-        if (_db.FarmObjects.TryGetValue(t.Def ?? "", out var farmObj) && farmObj.Kind is "hive" or "tapper") { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Must be placed as a farm object."); return; }
+        if (_db.FarmObjects.TryGetValue(t.Def ?? "", out var farmObj) && farmObj.Kind is "hive" or "tapper" or "drill") { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Must be placed as a farm object."); return; }
         if (DistanceTo(s, t.X, t.Y, def.Size[0], def.Size[1]) > _opt.InteractRange) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Too far away."); return; }
         if (!CheckMasteryUnlock(s.Player!, t.Def!, out var lockError)) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, lockError); return; }
         if (Workstations.All(World).Count(e => !IsStationFarmObject(e)) >= _opt.MaxStations) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Station limit reached."); return; }
@@ -746,7 +758,7 @@ public sealed partial class GameServer : IDisposable
             {
                 var oc = ChunkCoord.FromTile(o.Player!.X, o.Player.Y);
                 if (Math.Max(Math.Abs(oc.X - center.X), Math.Abs(oc.Y - center.Y)) > _opt.InterestRadius) continue;
-                snap.Players.Add(new PlayerSnapshot { Slot = o.Slot, Name = o.Name, X = o.PosX, Y = o.PosY, LastMoveSeq = o.LastMoveSeq });
+                snap.Players.Add(new PlayerSnapshot { Slot = o.Slot, Name = o.Name, X = o.PosX, Y = o.PosY, LastMoveSeq = o.LastMoveSeq, RidingCartId = o.RidingCartId.Value });
             }
             foreach (var g in _ghosts.Values)
             {
@@ -816,6 +828,9 @@ public sealed partial class GameServer : IDisposable
             Routes = RouteSnapshots(),
             FarmObjects = FarmObjectSnapshots(interest),
             Shortcuts = ShortcutSnapshots(),
+            Rails = RailSnapshots(interest),
+            RailStops = RailStopSnapshots(interest),
+            Minecarts = MinecartSnapshots(interest),
         };
         var bytes = msg.Serialize(); // Tick is 0 here: it must not make every comparison differ
         if (s.LastStructures is not null && bytes.AsSpan().SequenceEqual(s.LastStructures)) return;

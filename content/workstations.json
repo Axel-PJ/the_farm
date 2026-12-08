@@ -22,5 +22,9 @@
   { "id": "charcoal_kiln", "name": "Charcoal Kiln", "size": [2, 2], "work_type": "smelt", "worker_slots": 1,
     "environment": "outdoor", "power": null, "input_buffer": 20, "output_buffer": 20, "recipes": ["burn_coal"] },
   { "id": "sap_tapper", "name": "Sap Tapper", "size": [1, 1], "work_type": "tapping", "worker_slots": 0,
-    "environment": "outdoor", "power": null, "input_buffer": 0, "output_buffer": 10, "recipes": [] }
+    "environment": "outdoor", "power": null, "input_buffer": 0, "output_buffer": 10, "recipes": [] },
+  { "id": "advanced_furnace", "name": "Rune Furnace", "size": [2, 2], "work_type": "smelt", "worker_slots": 1,
+    "environment": "outdoor", "environments": ["outdoor", "indoor"], "power": null, "input_buffer": 20, "output_buffer": 20, "recipes": ["fast_copper_bar", "fast_iron_bar", "alloy_steel_bar", "craft_mining_bomb"] },
+  { "id": "slow_drill", "name": "Slow Drill", "size": [1, 1], "work_type": "drilling", "worker_slots": 0,
+    "environment": "cave", "power": null, "input_buffer": 0, "output_buffer": 10, "recipes": [] }
 ]

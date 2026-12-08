@@ -421,8 +421,26 @@ public partial class Main : Node
 
     private void OpenAt((int X, int Y) t)
     {
+        if (_s!.Client.IsRidingCart) { _s.Send(new DismountCartIntent(), "Dismount minecart"); return; }
         if (t == (Landmarks.GroveShrineX, Landmarks.GroveShrineY)) { OpenShrine(); return; }
-        if (ShortcutAt(_s!.Client, t.X, t.Y) is { } sc) { _s.Send(new OpenShortcutIntent { Id = sc.Id }, "Open shortcut"); return; }
+        if (ShortcutAt(_s.Client, t.X, t.Y) is { } sc) { _s.Send(new OpenShortcutIntent { Id = sc.Id }, "Open shortcut"); return; }
+        if (_s.Client.Minecarts.FirstOrDefault(mc => mc.X == t.X && mc.Y == t.Y) is { } cart)
+        {
+            _s.Send(new BoardCartIntent { CartId = cart.Id }, "Board minecart");
+            return;
+        }
+        if (_s.Client.RailStops.FirstOrDefault(rs => rs.X == t.X && rs.Y == t.Y) is { } stop)
+        {
+            var callable = _s.Client.Minecarts.FirstOrDefault(mc =>
+                (mc.LoadStopId == stop.Id || mc.UnloadStopId == stop.Id)
+                && mc.DestinationId == 0 && mc.RiderId == 0 && mc.Cargo.Count == 0
+                && (mc.X != stop.X || mc.Y != stop.Y));
+            if (callable is not null)
+            {
+                _s.Send(new CallCartIntent { CartId = callable.Id, StopId = stop.Id }, "Call minecart");
+                return;
+            }
+        }
         if (Interaction.At(_s.Client, _s.Db, t.X, t.Y) is { } target) Open(target);
     }
 
@@ -430,6 +448,7 @@ public partial class Main : Node
     private void OpenNearest()
     {
         var s = _s!;
+        if (s.Client.IsRidingCart) { s.Send(new DismountCartIntent(), "Dismount minecart"); return; }
         var current = _hud.OpenKind == PanelKind.None ? null : _lastTarget;
         if (Interaction.Next(Interaction.Reachable(s.Client, s.Db), current) is { } next) Open(next);
         else if (NearestClosedShortcut(s.Client) is { } sc) s.Send(new OpenShortcutIntent { Id = sc.Id }, "Open shortcut");

@@ -32,6 +32,7 @@ public static class Habitats
         if (Landmarks.Blocks(world, x, y, w, h)) return null;
         if (Farming.FarmObjects.Blocks(world, x, y, w, h)) return null;
         if (!db.CanBuildOn(world, x, y, w, h)) return null;
+        if (Rails.Blocks(world, x, y, w, h)) return null;
         foreach (var o in world.Entities)
         {
             var (ow, oh) = o.Kind switch

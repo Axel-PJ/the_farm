@@ -54,6 +54,7 @@ public static class Workstations
         if (!World.InBounds(x, y) || !World.InBounds(x + w - 1, y + h - 1)) return null;
         if (Logistics.Landmarks.Blocks(world, x, y, w, h)) return null;
         if (Farming.FarmObjects.Blocks(world, x, y, w, h)) return null;
+        if (Logistics.Rails.Blocks(world, x, y, w, h)) return null;
         if (!db.CanBuildOn(world, x, y, w, h)) return null;
         foreach (var other in All(world))
         {

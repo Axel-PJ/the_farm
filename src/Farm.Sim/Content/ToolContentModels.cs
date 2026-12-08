@@ -16,6 +16,8 @@ public sealed class ToolTierDef : ContentObject
     public double UseSpeed { get; set; } = 1.0;
     /// <summary>Damage dealt to a resource node per use (axe / pickaxe).</summary>
     public int Power { get; set; } = 1;
+    /// <summary>Optional tech flag required in addition to the Smithy (e.g. <c>anvil_installed</c>).</summary>
+    public string? RequiresTech { get; set; }
     /// <summary>Cost to upgrade from the previous tier to this one (absent on the starter tier).</summary>
     public ToolUpgradeDef? Upgrade { get; set; }
 }

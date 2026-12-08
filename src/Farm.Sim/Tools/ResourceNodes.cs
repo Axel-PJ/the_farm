@@ -63,7 +63,7 @@ public static class ResourceNodes
         }
 
         // Breaking hit: every base yield must fit together before anything is granted or the node changes.
-        var yield = Roll(def, world.Clock.TickCount, node.X, node.Y);
+        var yield = BreakYield(world, db, node);
         if (!inventory.FitsAll(db, yield)) return new(NodeError.InventoryFull);
 
         // Deterministic mastery bonus roll (zero malus: only doubles when all doubled items fit together).
@@ -82,6 +82,21 @@ public static class ResourceNodes
         }
 
         foreach (var y in yield) inventory.Add(db, y.Item, y.N);
+        Deplete(world, db, node);
+        return new(NodeError.None, true, yield);
+    }
+
+    /// <summary>Deterministic base yield roll for breaking <paramref name="node"/> at the current tick, without modifying world state.</summary>
+    public static IReadOnlyList<ItemStack> BreakYield(World world, ContentDatabase db, Entity node)
+    {
+        if (!IsNode(node) || !db.ResourceNodes.TryGetValue(node.Def!, out var def)) return [];
+        return Roll(def, world.Clock.TickCount, node.X, node.Y);
+    }
+
+    /// <summary>Applies node depletion: removes non-regenerating nodes or sets the deterministic regeneration timer.</summary>
+    public static void Deplete(World world, ContentDatabase db, Entity node)
+    {
+        if (!IsNode(node) || !db.ResourceNodes.TryGetValue(node.Def!, out var def)) return;
         if (def.RegenDaysMax <= 0) world.RemoveEntity(node.Id); // trees: gone until replanted
         else
         {
@@ -89,7 +104,6 @@ public static class ResourceNodes
             var days = def.RegenDaysMin + (int)(Hash(world.Clock.TickCount, node.X, node.Y, 7) % (ulong)span);
             node.Data = new JsonObject { ["hp"] = 0, ["regen_at_tick"] = world.Clock.TickCount + (long)days * WorldClock.TicksPerDay };
         }
-        return new(NodeError.None, true, yield);
     }
 
     /// <summary>
@@ -102,7 +116,7 @@ public static class ResourceNodes
         if (!World.InBounds(x, y)) return new(NodeError.CannotPlant);
         if (inventory.Count(def.ReplantItem) < 1) return new(NodeError.NoSapling);
         var tile = world.GetTile(x, y);
-        if (tile.Indoor || tile.Cave || !db.IsBuildable(tile.Kind) || tile.Tilled || world.TryGetCrop(x, y, out _) || At(world, x, y) is not null || Farming.FarmObjects.Blocks(world, x, y, 1, 1)) return new(NodeError.CannotPlant);
+        if (tile.Indoor || tile.Cave || !db.IsBuildable(tile.Kind) || tile.Tilled || world.TryGetCrop(x, y, out _) || At(world, x, y) is not null || Farming.FarmObjects.Blocks(world, x, y, 1, 1) || Logistics.Rails.Blocks(world, x, y, 1, 1)) return new(NodeError.CannotPlant);
         inventory.Remove(def.ReplantItem, 1);
         var e = Spawn(world, db, defId, x, y)!;
         if (def.GrowDays > 0) e.Data!["regen_at_tick"] = world.Clock.TickCount + (long)def.GrowDays * WorldClock.TicksPerDay;

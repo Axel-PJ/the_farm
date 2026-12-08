@@ -39,6 +39,8 @@ public sealed partial class GameServer
         { Ack(s, msg.ClientSeq, CommandStatus.Invalid, "Unknown building or bad position."); return; }
         if (DistanceTo(s, t.X, t.Y, def.Footprint[0], def.Footprint[1]) > _opt.InteractRange)
         { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Too far away."); return; }
+        if (!CheckMasteryUnlock(s.Player!, t.Def!, out var lockError))
+        { Ack(s, msg.ClientSeq, CommandStatus.Rejected, lockError); return; }
         if (Con.Sites(World).Count() >= _opt.MaxSites)
         { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Construction site limit reached."); return; }
         Reply(s, msg, Con.Place(World, _db, t.Def!, t.X, t.Y));
@@ -85,6 +87,7 @@ public sealed partial class GameServer
     private void Respawn(Session s, CommandMsg msg)
     {
         if (RespawnPoint(s.Player!) is not { } at) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "No bed to return to."); return; }
+        DismountSessionCart(s);
         const int Sub = WorldConstants.SubTile;
         s.PosX = at.X * Sub + Sub / 2;
         s.PosY = at.Y * Sub + Sub / 2;

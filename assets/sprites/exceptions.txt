@@ -27,3 +27,11 @@ item/syrup
 station/sawmill
 station/charcoal_kiln
 station/sap_tapper
+item/steel_bar
+item/mining_bomb
+station/advanced_furnace
+station/slow_drill
+building/anvil
+object/rail
+object/rail_stop
+object/minecart

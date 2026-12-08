@@ -54,6 +54,8 @@ public sealed class GameSession : IDisposable
     public EntityInterpolator<int> Players { get; } = new() { SnapDistance = 3 * WorldConstants.SubTile };
     /// <summary>Workers step tile by tile: the longer delay lets each step glide into the next (they show ~0.5 s late).</summary>
     public EntityInterpolator<ulong> Workers { get; } = new() { DelayTicks = 12, MaxGlideTicks = 10, SnapDistance = 3 * WorldConstants.SubTile };
+    /// <summary>Minecarts glide smoothly between rail tiles (10 tiles/s).</summary>
+    public EntityInterpolator<ulong> Minecarts { get; } = new() { DelayTicks = 3, MaxGlideTicks = 4, SnapDistance = 3 * WorldConstants.SubTile };
     public string LastMessage { get; set; } = "";
     public SleepTracker Sleep { get; } = new();
     public bool IsSolo => _solo is not null;
@@ -158,6 +160,7 @@ public sealed class GameSession : IDisposable
         }
         if (Predictor is not null)
         {
+            Predictor.SetSuspended(Client.IsRidingCart, Client.X, Client.Y);
             Predictor.SetSpeedMultiplier(PlayerMasteries.ComputeBonuses(_db, Client.MasteryXp).WalkSpeedMultiplier);
             var step = 1.0 / Client.TickRateHz;
             _moveAccum = Math.Min(_moveAccum + dt, step * 5);
@@ -186,7 +189,12 @@ public sealed class GameSession : IDisposable
         var alive = new HashSet<int>();
         foreach (var p in s.Players)
         {
-            if (p.Slot == Client.Slot) { Reconcile(p.X, p.Y, p.LastMoveSeq); continue; }
+            if (p.Slot == Client.Slot)
+            {
+                Predictor?.SetSuspended(p.RidingCartId != 0, p.X, p.Y);
+                Reconcile(p.X, p.Y, p.LastMoveSeq);
+                continue;
+            }
             alive.Add(p.Slot);
             Players.Add(p.Slot, s.Tick, p.X, p.Y);
         }
@@ -198,6 +206,13 @@ public sealed class GameSession : IDisposable
             Workers.Add(w.Id, s.Tick, w.X * WorldConstants.SubTile + WorldConstants.SubTile / 2.0, w.Y * WorldConstants.SubTile + WorldConstants.SubTile / 2.0);
         }
         Workers.Retain(aliveW);
+        var aliveC = new HashSet<ulong>();
+        foreach (var mc in Client.Minecarts)
+        {
+            aliveC.Add(mc.Id);
+            Minecarts.Add(mc.Id, s.Tick, mc.X * WorldConstants.SubTile + WorldConstants.SubTile / 2.0, mc.Y * WorldConstants.SubTile + WorldConstants.SubTile / 2.0);
+        }
+        Minecarts.Retain(aliveC);
     }
 
     private void Reconcile(int x, int y, uint lastMoveSeq)

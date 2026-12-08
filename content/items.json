@@ -49,5 +49,7 @@
   { "id": "plank", "name": "Fine Plank", "stack": 99, "tags": ["material"], "value": 8 },
   { "id": "coal", "name": "Coal", "stack": 99, "tags": ["material", "fuel"], "value": 4 },
   { "id": "sap", "name": "Tree Sap", "stack": 99, "tags": ["food_ingredient"], "value": 4 },
-  { "id": "syrup", "name": "Tree Syrup", "stack": 99, "tags": ["food", "preserve"], "value": 20 }
+  { "id": "syrup", "name": "Tree Syrup", "stack": 99, "tags": ["food", "preserve"], "value": 20 },
+  { "id": "steel_bar", "name": "Steel Bar", "stack": 99, "tags": ["material"], "value": 100 },
+  { "id": "mining_bomb", "name": "Mining Bomb", "stack": 20, "tags": ["material"], "value": 18 }
 ]

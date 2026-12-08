@@ -16,5 +16,13 @@
   { "id": "sap_tapper", "name": "Sap Tapper", "kind": "tapper",
     "materials": [{ "item": "plank", "n": 4 }, { "item": "copper_bar", "n": 1 }],
     "outputs": [{ "item": "sap", "n": 1 }],
-    "seasons": ["spring", "autumn", "winter"] }
+    "seasons": ["spring", "autumn", "winter"] },
+  { "id": "slow_drill", "name": "Slow Drill", "kind": "drill",
+    "materials": [{ "item": "steel_bar", "n": 2 }, { "item": "copper_bar", "n": 2 }] },
+  { "id": "rail", "name": "Rail", "kind": "rail",
+    "materials": [{ "item": "stone", "n": 1 }, { "item": "wood", "n": 1 }] },
+  { "id": "rail_stop", "name": "Rail Stop", "kind": "rail_stop",
+    "materials": [{ "item": "plank", "n": 4 }] },
+  { "id": "minecart", "name": "Minecart", "kind": "minecart",
+    "materials": [{ "item": "plank", "n": 4 }, { "item": "iron_bar", "n": 2 }] }
 ]

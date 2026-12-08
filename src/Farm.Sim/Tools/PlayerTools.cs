@@ -5,7 +5,7 @@ using Farm.Sim.Stations;
 
 namespace Farm.Sim.Tools;
 
-public enum ToolError { None, UnknownTool, MaxTier, SmithyNotBuilt, MissingItems, InsufficientFunds }
+public enum ToolError { None, UnknownTool, MaxTier, SmithyNotBuilt, MissingItems, InsufficientFunds, AnvilNotBuilt }
 
 public readonly record struct ToolResult(ToolError Error, string? NewTier = null)
 {
@@ -60,6 +60,7 @@ public static class PlayerTools
         if (next >= def.Tiers.Count) return new(ToolError.MaxTier);
         if (!world.Tech.Contains(SmithyTech)) return new(ToolError.SmithyNotBuilt);
         var tier = def.Tiers[next];
+        if (tier.RequiresTech is not null && !world.Tech.Contains(tier.RequiresTech)) return new(ToolError.AnvilNotBuilt);
         var cost = tier.Upgrade ?? new ToolUpgradeDef();
         // Favor discounts (M2 spec §3) apply to the gold price only; the bars are the same.
         var gold = Favors.Discount(cost.Gold, Favors.PriceMult(world, db, "tool_upgrades"));

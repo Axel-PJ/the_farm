@@ -36,5 +36,11 @@ public sealed class ProtocolUnionTests
         Assert.Equal(76, keys["PlaceFarmObjectIntent"]);
         Assert.Equal(77, keys["RemoveFarmObjectIntent"]);
         Assert.Equal(78, keys["OpenShortcutIntent"]);
+        Assert.Equal(79, keys["UseBombIntent"]);
+        Assert.Equal(80, keys["PlaceMinecartIntent"]);
+        Assert.Equal(81, keys["RemoveRailObjectIntent"]);
+        Assert.Equal(82, keys["BoardCartIntent"]);
+        Assert.Equal(83, keys["DismountCartIntent"]);
+        Assert.Equal(84, keys["CallCartIntent"]);
     }
 }

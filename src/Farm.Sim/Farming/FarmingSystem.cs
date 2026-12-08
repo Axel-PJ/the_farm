@@ -29,7 +29,7 @@ public sealed class FarmingSystem(ContentDatabase content) : ISimSystem
         if (tile.Indoor) return new(FarmError.Indoor);
         if (tile.Cave || !content.IsBuildable(tile.Kind)) return new(FarmError.BadTerrain);
         if (tile.Tilled) return new(FarmError.AlreadyTilled);
-        if (FarmObjects.Blocks(world, x, y, 1, 1)) return new(FarmError.Occupied);
+        if (FarmObjects.Blocks(world, x, y, 1, 1) || Rails.Blocks(world, x, y, 1, 1)) return new(FarmError.Occupied);
         world.SetTile(x, y, tile.WithTilled(true));
         return new(FarmError.None);
     }
@@ -42,7 +42,7 @@ public sealed class FarmingSystem(ContentDatabase content) : ISimSystem
         var tile = world.GetTile(x, y);
         if (!tile.Tilled) return new(FarmError.NotTilled);
         if (world.TryGetCrop(x, y, out _)) return new(FarmError.Occupied);
-        if (FarmObjects.Blocks(world, x, y, 1, 1)) return new(FarmError.Occupied);
+        if (FarmObjects.Blocks(world, x, y, 1, 1) || Rails.Blocks(world, x, y, 1, 1)) return new(FarmError.Occupied);
         if (def.Environments.Count > 0 && !def.Environments.Contains(tile.Environment)) return new(FarmError.WrongEnvironment);
         if (!tile.Indoor && !InSeason(def, world.Clock.Season)) return new(FarmError.OutOfSeason);
         world.SetCrop(x, y, new CropState(cropId, 0, 0));

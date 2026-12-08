@@ -32,4 +32,5 @@ internal static class Keys
     public static string Build(EntityId site) => $"build:{site}";
     public static string Worker(EntityId id) => $"worker:{id}";
     public static string Light(EntityId id) => $"light:{id}";
+    public static string RailLine(EntityId lineId, string item) => $"line:{lineId}:{item}";
 }

@@ -45,6 +45,8 @@ public sealed class MovementPredictor
     public int PendingCount => _pending.Count;
     /// <summary>Largest reconcile error seen (sub-tile units); diagnostics/tests.</summary>
     public double MaxCorrection { get; private set; }
+    /// <summary>True while movement prediction is suspended (e.g. riding a minecart).</summary>
+    public bool Suspended { get; private set; }
 
     public double RenderX => X + OffsetX;
     public double RenderY => Y + OffsetY;
@@ -54,9 +56,25 @@ public sealed class MovementPredictor
         X = x; Y = y; _fracX = _fracY = _ackFracX = _ackFracY = 0; OffsetX = OffsetY = 0; _pending.Clear();
     }
 
+    /// <summary>Suspends or resumes prediction (e.g. while aboard a minecart) without triggering a correction spike.</summary>
+    public void SetSuspended(bool suspended, int serverX, int serverY)
+    {
+        if (suspended)
+        {
+            Suspended = true;
+            Reset(serverX, serverY);
+        }
+        else if (Suspended)
+        {
+            Suspended = false;
+            Reset(serverX, serverY);
+        }
+    }
+
     /// <summary>Applies the input locally. Call once per sent <see cref="MoveInput"/> with its seq.</summary>
     public void Apply(uint seq, int dirX, int dirY)
     {
+        if (Suspended) return;
         dirX = Math.Clamp(dirX, -1, 1); dirY = Math.Clamp(dirY, -1, 1);
         Step(dirX, dirY);
         _pending.Add((seq, dirX, dirY, _fracX, _fracY));
@@ -69,6 +87,11 @@ public sealed class MovementPredictor
     /// </summary>
     public void Reconcile(int serverX, int serverY, uint lastProcessedSeq)
     {
+        if (Suspended)
+        {
+            Reset(serverX, serverY);
+            return;
+        }
         var beforeX = RenderX; var beforeY = RenderY;
         // The server carries its sub-unit remainders from tick to tick, so the replay must start from the same ones.
         var acked = _pending.FindLastIndex(p => p.Seq <= lastProcessedSeq);
