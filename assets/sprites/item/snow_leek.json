@@ -1,0 +1,44 @@
+{
+  "id": "snow_leek",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "q": "#2d4a34",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "T": "#3a6f8f",
+    "B": "#6a9bb5",
+    "I": "#a9c9d8",
+    "L": "#d6dcf5",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6"
+  },
+  "parts": {
+    "leek": [
+      "........L..I",
+      "......L.IB.B",
+      ".....IB.lTB.",
+      "....IBggTTg.",
+      "....gTTlqg..",
+      "...BTTgq....",
+      "..LLhhc.....",
+      ".Lhhhcct....",
+      ".hhccctt....",
+      ".tcctt......",
+      "..ttt......."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "leek", "x": 2, "y": 2 }
+        ]
+      }
+    ]
+  }
+}

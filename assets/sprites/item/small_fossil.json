@@ -1,0 +1,40 @@
+{
+  "id": "small_fossil",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "d": "#3c3f4a",
+    "s": "#5d6170",
+    "m": "#8b8f99",
+    "f": "#bcbfc4",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6"
+  },
+  "parts": {
+    "slab": [
+      "..mmmmmmss..",
+      ".mffmmmmmsd.",
+      "mfmhccchmsd.",
+      "mfhcdddctsd.",
+      "mmcdhhcdtsd.",
+      "mscddtdctdd.",
+      "msctddttddd.",
+      "mssctttdddd.",
+      ".mssssdddd..",
+      "..ddddddd..."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "slab", "x": 2, "y": 3 }
+        ]
+      }
+    ]
+  }
+}

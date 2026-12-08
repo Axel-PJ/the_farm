@@ -58,4 +58,21 @@ Toutes les 68 clés précédemment listées dans `assets/sprites/exceptions.txt`
 | **Évolutions M2** | 5 | `species/treant_sapling` (`16×24`), `species/treant_elder_oak` (`32×32`), `species/treant_bonsai` (`16×24`, pot en `idle`/`sleep`), `species/moth_lantern` (`16×24`), `species/moth_luna_weaver` (`24×24`) | `16×24` à `32×32` | `true` | `idle`, `walk`/`fly`, `sleep` | Non |
 | **PNJ M2** | 3 | `npc/traveling_merchant`, `npc/retired_blacksmith`, `npc/eccentric_botanist` | `16×24` | `true` | `idle` (2f) | Non |
 
-*(Total sous `assets/sprites/` : **82 recettes validées**, 1 exception restante `light/cave_lantern` issue de #151 ; + 6 recettes en attente sous `assets/sprites-staging/`.)*
+*(Total sous `assets/sprites/` après Lot 2 : **82 recettes validées**.)*
+
+## Lot 3 — Objets, cultures, postes et rails des derniers lots M3a (33 recettes validées, #274)
+
+Toutes les 33 clés restantes de `assets/sprites/exceptions.txt` (issues de #151, #153, #155, #156 et #157) disposent désormais de leur recette JSON sous `assets/sprites/`. La recette `assets/sprites-staging/props/cave_lantern.json` a été promue et adaptée en `assets/sprites/light/cave_lantern.json` avec les animations `lit`/`dim`/`out` attendues par le client.
+
+| Famille | Nb | Clés (`assets/sprites/<clé>.json`) | Dimensions | `outline` | Animations / états | Cyan mana |
+|---|---:|---|---|---|---|---|
+| **Lumière M3a** | 1 | `light/cave_lantern` | `16×16` | `true` | `lit` (4f), `dim` (4f), `out` (1f) | Non |
+| **Cultures M3a** | 2 | `crop/star_corn`, `crop/snow_leek` | `16×16` | `true` | `stage0`..`stage3`, `ready` (2f étincelle) | Non (`snow_leek` utilise la rampe glace/sarcelle) |
+| **Objets — Récoltes & Graines M3a** | 4 | `item/star_corn`, `item/star_corn_seed`, `item/snow_leek`, `item/snow_leek_seed` | `16×16` | `true` | `idle` (1f) | Non |
+| **Objets — Errances, Apiculture & Cuisine** | 6 | `item/shiny_pebble`, `item/small_fossil`, `item/honey`, `item/beeswax`, `item/honey_cake`, `item/wax_sealed_jam` | `16×16` | `true` | `idle` (1f) | Non |
+| **Objets — Bûcheron, Sève & Minage** | 6 | `item/plank`, `item/coal`, `item/sap`, `item/syrup`, `item/steel_bar`, `item/mining_bomb` | `16×16` | `true` | `idle` (1f) | Non (`steel_bar` utilise la rampe nuit/ardoise) |
+| **Bâtiment M3a** | 1 | `building/anvil` | `16×16` | `true` | `wall` (1f), `roof` (1f) | Non |
+| **Objets de ferme & Ferroviaire** | 7 | `object/sprinkler_basic`, `object/sprinkler_advanced`, `object/scarecrow`, `object/fence`, `object/rail`, `object/rail_stop`, `object/minecart` | `16×16` | `true` | `idle` (1f) | Uniquement `object/sprinkler_advanced` (rune centrale) |
+| **Postes M3a** | 6 | `station/beehive`, `station/sawmill`, `station/charcoal_kiln`, `station/sap_tapper`, `station/advanced_furnace`, `station/slow_drill` | `16×16` | `true` | `idle` (1f), `work` (2–3f) | Uniquement `station/advanced_furnace` (rune fronton) |
+
+*(Total sous `assets/sprites/` : **115 recettes validées**, **0 exception restante** dans `assets/sprites/exceptions.txt` ; + 6 recettes en attente sous `assets/sprites-staging/`.)*

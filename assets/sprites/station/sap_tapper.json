@@ -1,0 +1,98 @@
+{
+  "id": "sap_tapper",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "u": "#3b2a26",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "z": "#b98d5e",
+    "g": "#2d4a34",
+    "l": "#6a9a45",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "d": "#3c3f4a",
+    "s": "#5d6170",
+    "m": "#8b8f99"
+  },
+  "parts": {
+    "trunk": [
+      ".zwwk.",
+      "zwkwku",
+      "zwkwku",
+      "zwkwku",
+      "lglwku",
+      "zwkwku",
+      "zwkwku",
+      "zwkwku",
+      "zwkwku",
+      "zwkwku",
+      "ukwkku",
+      "zzwwku",
+      "uukkuu"
+    ],
+    "spout": [
+      "ooaa..",
+      "oaaooo",
+      "..bbaa"
+    ],
+    "bucket_empty": [
+      ".m..m.",
+      ".s..s.",
+      "sdddds",
+      "zwwwwk",
+      "ssssss",
+      ".kkku."
+    ],
+    "bucket_full": [
+      ".m..m.",
+      ".s..s.",
+      "soyyos",
+      "zwwwwk",
+      "ssssss",
+      ".kkku."
+    ],
+    "drop1": [
+      "yo"
+    ],
+    "drop2": [
+      "yo"
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 600,
+        "layers": [
+          { "part": "trunk", "x": 2, "y": 1 },
+          { "part": "spout", "x": 6, "y": 5 },
+          { "part": "bucket_empty", "x": 8, "y": 8 }
+        ]
+      }
+    ],
+    "work": [
+      {
+        "ms": 260,
+        "layers": [
+          { "part": "trunk", "x": 2, "y": 1 },
+          { "part": "spout", "x": 6, "y": 5 },
+          { "part": "bucket_full", "x": 8, "y": 8 },
+          { "part": "drop1", "x": 10, "y": 8 }
+        ]
+      },
+      {
+        "ms": 260,
+        "layers": [
+          { "part": "trunk", "x": 2, "y": 1 },
+          { "part": "spout", "x": 6, "y": 5 },
+          { "part": "bucket_full", "x": 8, "y": 8 },
+          { "part": "drop2", "x": 10, "y": 9 }
+        ]
+      }
+    ]
+  }
+}

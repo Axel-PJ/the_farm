@@ -1,0 +1,133 @@
+{
+  "id": "advanced_furnace",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "d": "#3c3f4a",
+    "s": "#5d6170",
+    "m": "#8b8f99",
+    "f": "#bcbfc4",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "h": "#fff4d6",
+    "c": "#145a66",
+    "t": "#1fa3b0",
+    "e": "#46e6e0",
+    "k": "#c4fff9"
+  },
+  "parts": {
+    "furnace": [
+      "....fmssmd....",
+      "....mssssd....",
+      ".ffmmmmmmmmdd.",
+      "fmsddddddddsdd",
+      "fmsddddddddsdd",
+      "dmssmmmmmmmsdd",
+      "dmdmiiiiiimsdd",
+      "dmdmiiiiiimsdd",
+      "dssmiiiiiimsdd",
+      "dssmiiiiiimsdd",
+      "ddsddddddddsdd",
+      ".dddddddddddd."
+    ],
+    "rune_idle": [
+      ".cc.",
+      "cttc",
+      ".cc."
+    ],
+    "rune_w1": [
+      ".tt.",
+      "teet",
+      ".tt."
+    ],
+    "rune_w2": [
+      "ceec",
+      "ekke",
+      "ceec"
+    ],
+    "rune_w3": [
+      ".tt.",
+      "teet",
+      ".tt."
+    ],
+    "embers": [
+      ".b..a.",
+      "babaab"
+    ],
+    "flames1": [
+      "..oa..",
+      ".aooa.",
+      "aoyyoa",
+      "oyhhyo"
+    ],
+    "flames2": [
+      "..ao..",
+      ".oayo.",
+      "aoyhya",
+      "oyhhyo"
+    ],
+    "flames3": [
+      "..oo..",
+      ".aoya.",
+      "oayyoo",
+      "ayhhyo"
+    ],
+    "smoke1": [
+      "..mm..",
+      ".fmm.."
+    ],
+    "smoke2": [
+      ".fmf..",
+      "..ms.."
+    ],
+    "smoke3": [
+      "..ff..",
+      ".m..m."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 400,
+        "layers": [
+          { "part": "furnace", "x": 1, "y": 3 },
+          { "part": "rune_idle", "x": 6, "y": 5 },
+          { "part": "embers", "x": 5, "y": 11 }
+        ]
+      }
+    ],
+    "work": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "furnace", "x": 1, "y": 3 },
+          { "part": "rune_w1", "x": 6, "y": 5 },
+          { "part": "flames1", "x": 5, "y": 9 },
+          { "part": "smoke1", "x": 5, "y": 1 }
+        ]
+      },
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "furnace", "x": 1, "y": 3 },
+          { "part": "rune_w2", "x": 6, "y": 5 },
+          { "part": "flames2", "x": 5, "y": 9 },
+          { "part": "smoke2", "x": 5, "y": 1 }
+        ]
+      },
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "furnace", "x": 1, "y": 3 },
+          { "part": "rune_w3", "x": 6, "y": 5 },
+          { "part": "flames3", "x": 5, "y": 9 },
+          { "part": "smoke3", "x": 5, "y": 1 }
+        ]
+      }
+    ]
+  }
+}

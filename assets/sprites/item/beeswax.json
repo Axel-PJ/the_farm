@@ -1,0 +1,39 @@
+{
+  "id": "beeswax",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a"
+  },
+  "parts": {
+    "comb": [
+      "...hcyyyc..",
+      "..hcoyyyoh.",
+      ".hcbboycboy",
+      ".hcbaoybaoy",
+      "hcyybboyyoa",
+      "cbooybaoyba",
+      "cbaoyyyooba",
+      ".coooaaaoob",
+      "..aaabbbbab",
+      "...bbbbbbb."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "comb", "x": 2, "y": 3 }
+        ]
+      }
+    ]
+  }
+}

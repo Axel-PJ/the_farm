@@ -1,0 +1,44 @@
+{
+  "id": "star_corn",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "q": "#2d4a34",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "h": "#fff4d6"
+  },
+  "parts": {
+    "cob": [
+      "....hy....",
+      "...hyoh...",
+      "...yoao...",
+      "..hyooao..",
+      "..yoaooa..",
+      ".vyooabgv.",
+      "vl.aoabglv",
+      "lgqbbbqgll",
+      ".lggggggl.",
+      "..qgllgq..",
+      "...qqqq...",
+      "....qq...."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "cob", "x": 3, "y": 2 }
+        ]
+      }
+    ]
+  }
+}

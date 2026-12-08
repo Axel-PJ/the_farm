@@ -1,0 +1,46 @@
+{
+  "id": "star_corn_seed",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "z": "#b98d5e",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a"
+  },
+  "parts": {
+    "pouch": [
+      "..cctcc...",
+      "..tcczt...",
+      "..kwwkk...",
+      ".ccttttz..",
+      "cctthtttzw",
+      "ctthyottzw",
+      "ctzyoaotzw",
+      "ctlgoaglzt",
+      "ztzzggzzww",
+      "ztzzzzzwww",
+      ".zzzzwwww.",
+      "..kkkkkk.."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "pouch", "x": 3, "y": 2 }
+        ]
+      }
+    ]
+  }
+}

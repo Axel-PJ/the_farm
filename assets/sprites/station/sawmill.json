@@ -1,0 +1,97 @@
+{
+  "id": "sawmill",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "u": "#3b2a26",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "z": "#b98d5e",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "d": "#3c3f4a",
+    "s": "#5d6170",
+    "m": "#8b8f99",
+    "f": "#bcbfc4"
+  },
+  "parts": {
+    "bench": [
+      "zzzzzzzzzzzzwk",
+      "wwwwwwwwwwwwkk",
+      "kkkkkkkkkkkkuu",
+      ".wk........ku.",
+      ".wkwwwwwwwwku.",
+      ".wk........ku.",
+      ".ku........uu."
+    ],
+    "plank": [
+      "hhccccccccct",
+      "cccttttttttk"
+    ],
+    "blade_a": [
+      ".f..f.",
+      "fmffmf",
+      "fmsdmf",
+      ".mddm.",
+      "..dd.."
+    ],
+    "blade_b": [
+      "..ff..",
+      ".fmmf.",
+      "fmsdmf",
+      "mmddmm",
+      "..dd.."
+    ],
+    "chips_a": [
+      ".hc........",
+      ".........ch",
+      "..........."
+    ],
+    "chips_b": [
+      ".........ch",
+      "hc.........",
+      "..........."
+    ],
+    "sawdust": [
+      ".hc.",
+      "tcct"
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 600,
+        "layers": [
+          { "part": "bench", "x": 1, "y": 7 },
+          { "part": "plank", "x": 2, "y": 6 },
+          { "part": "blade_a", "x": 5, "y": 3 }
+        ]
+      }
+    ],
+    "work": [
+      {
+        "ms": 140,
+        "layers": [
+          { "part": "bench", "x": 1, "y": 7 },
+          { "part": "sawdust", "x": 6, "y": 12 },
+          { "part": "plank", "x": 2, "y": 6 },
+          { "part": "blade_a", "x": 5, "y": 3 },
+          { "part": "chips_a", "x": 2, "y": 2 }
+        ]
+      },
+      {
+        "ms": 140,
+        "layers": [
+          { "part": "bench", "x": 1, "y": 7 },
+          { "part": "sawdust", "x": 6, "y": 12 },
+          { "part": "plank", "x": 2, "y": 6 },
+          { "part": "blade_b", "x": 5, "y": 3 },
+          { "part": "chips_b", "x": 2, "y": 2 }
+        ]
+      }
+    ]
+  }
+}

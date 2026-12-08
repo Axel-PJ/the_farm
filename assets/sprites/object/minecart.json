@@ -1,0 +1,46 @@
+{
+  "id": "minecart",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "u": "#3b2a26",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "z": "#b98d5e",
+    "d": "#3c3f4a",
+    "s": "#5d6170",
+    "m": "#8b8f99",
+    "f": "#bcbfc4"
+  },
+  "parts": {
+    "hull": [
+      ".zzzzzzzzzz.",
+      "zwiiiiiiiiwk",
+      "zdiiddddiidk",
+      "kwwwwwwwwwwu",
+      "sfsdssssdsfs",
+      "dssdssssdssd",
+      ".sfddddddfs.",
+      "..dddddddd.."
+    ],
+    "wheels": [
+      ".mm....mm.",
+      "mfsddddsfm",
+      "msdd..ddsm",
+      ".dd....dd."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 600,
+        "layers": [
+          { "part": "hull", "x": 2, "y": 3 },
+          { "part": "wheels", "x": 3, "y": 10 }
+        ]
+      }
+    ]
+  }
+}

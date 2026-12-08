@@ -1,0 +1,53 @@
+{
+  "id": "sprinkler_basic",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "d": "#3c3f4a",
+    "s": "#5d6170",
+    "m": "#8b8f99",
+    "w": "#3a6f8f",
+    "l": "#6a9bb5",
+    "p": "#a9c9d8"
+  },
+  "parts": {
+    "stand": [
+      "..mm..",
+      ".mssd.",
+      "ddssdd"
+    ],
+    "cross": [
+      ".....pl.....",
+      ".....oa.....",
+      ".....ab.....",
+      "poaaoyyaaabl",
+      "labboaaabbbw",
+      ".....yo.....",
+      ".....ab.....",
+      ".....ab.....",
+      ".....bb....."
+    ],
+    "droplet": [
+      "pl",
+      "lw"
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 600,
+        "layers": [
+          { "part": "stand", "x": 5, "y": 11 },
+          { "part": "cross", "x": 2, "y": 2 },
+          { "part": "droplet", "x": 5, "y": 9 }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "id": "coal",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "d": "#3c3f4a",
+    "s": "#5d6170",
+    "m": "#8b8f99"
+  },
+  "parts": {
+    "lump": [
+      "...ssss....",
+      "..smmmssd..",
+      ".ssmmssddd.",
+      "smmssddddi.",
+      "ssdddsddiid",
+      "ddsmdddddii",
+      "ddsdddidddi",
+      ".ddddiiidd.",
+      "..ddiiiid..",
+      "...ddiid..."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "lump", "x": 2, "y": 3 }
+        ]
+      }
+    ]
+  }
+}
