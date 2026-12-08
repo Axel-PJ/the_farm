@@ -19,6 +19,7 @@ public sealed class LoggingExplorationNetTests
     {
         public readonly InMemoryNetwork Net = new(7);
         public readonly World World;
+        public readonly LogisticsEngine Engine;
         public readonly GameServer Server;
         public readonly GameClient Client;
         private readonly List<GameClient> _clients = [];
@@ -38,8 +39,8 @@ public sealed class LoggingExplorationNetTests
             var farming = new FarmingSystem(Db);
             var loop = new TickLoop(World);
             loop.AddSystem(farming);
-            var engine = new LogisticsEngine(Db, farming);
-            engine.Install(loop);
+            Engine = new LogisticsEngine(Db, farming);
+            Engine.Install(loop);
             Server = new GameServer(Net.Server, loop, Db, farming, new ServerOptions
             {
                 StartingItems = startingItems ?? [],
@@ -305,10 +306,88 @@ public sealed class LoggingExplorationNetTests
         }
 
         // Tick after bridge: workers resume/pick up haul jobs across the bridge to the high-priority east stockpile
-        rig.Step(600);
+        rig.Step(900);
 
         var eastItems = Stockpiles.GetState(east).Items;
-        Assert.True(eastItems.Count("plank") >= 1 || eastItems.Count("coal") >= 1,
-            $"Expected workers to haul materials across the newly built bridge (east total={eastItems.Total}).");
+        Assert.True(eastItems.Count("plank") >= 1 && eastItems.Count("coal") >= 1,
+            $"Expected workers to haul both planks and coal across the newly built bridge (plank={eastItems.Count("plank")}, coal={eastItems.Count("coal")}).");
+    }
+
+    [Fact]
+    public void BridgePlacement_DoesNotBreakInFlightHaulJobOrReservations()
+    {
+        Entity worker = null!;
+        Entity east = null!;
+        var rig = new Rig(
+            startingItems: [new("plank", 6)],
+            prep: w =>
+            {
+                for (var y = 0; y < WorldConstants.WorldSizeTiles; y++)
+                    for (var x = 132; x <= 134; x++)
+                        w.SetTile(x, y, new Tile(TerrainKinds.River, 0));
+
+                // Distant ford at y = 148 so the east stockpile is reachable by a long detour before the bridge is built.
+                for (var x = 132; x <= 134; x++)
+                    w.SetTile(x, 148, new Tile(TerrainKinds.Rock, 0));
+
+                var westStock = Stockpiles.Create(w, Db, 126, 127, 2, 2)!;
+                var wst = Stockpiles.GetState(westStock);
+                wst.Items.Add(Db, "plank", 4);
+                Stockpiles.SetState(westStock, wst);
+
+                east = Stockpiles.Create(w, Db, 136, 127, 2, 2)!;
+                var est = Stockpiles.GetState(east);
+                est.Priority = 9;
+                est.Filter.AllowTags = ["material"];
+                Stockpiles.SetState(east, est);
+
+                worker = Workers.Spawn(w, Db, "treant", 127, 127)!;
+            });
+
+        // Unlock logging L4 and position player near the river before the worker finishes the detour.
+        PlayerMasteries.AddXp(Db, rig.Player(), MasteryIds.Logging, 450);
+        rig.MovePlayerTo(131, 128);
+
+        // Advance until the worker has picked up the haul job and is actively carrying planks toward the east stockpile.
+        WorkerState? inFlight = null;
+        for (var i = 0; i < 200; i++)
+        {
+            rig.Step();
+            var st = Workers.GetState(worker);
+            if (st.Job is { Kind: JobKind.Haul } && st.Carry is { Item: "plank", N: > 0 })
+            {
+                inFlight = st;
+                break;
+            }
+        }
+        Assert.NotNull(inFlight);
+        var jobKeyBefore = inFlight!.Job!.Key;
+        var carryBefore = inFlight.Carry!;
+        var claimsBefore = inFlight.Job.Claims.ToList();
+        Assert.NotEmpty(claimsBefore);
+        foreach (var claim in claimsBefore)
+            Assert.True(rig.Engine.Reservations.Get(claim.Key) >= claim.N, $"Expected claim {claim.Key} to be held before bridge placement.");
+
+        // Place the 3 bridge tiles across the river while the haul is in flight.
+        for (var x = 132; x <= 134; x++)
+            Assert.Equal(CommandStatus.Ok, rig.Do(new PlaceFarmObjectIntent { Def = "bridge", X = x, Y = 128 }).Status);
+
+        // Immediately after placement: same job, same carried items, same reservations still held.
+        var afterBridge = Workers.GetState(worker);
+        Assert.NotNull(afterBridge.Job);
+        Assert.Equal(jobKeyBefore, afterBridge.Job!.Key);
+        Assert.Equal(carryBefore, afterBridge.Carry);
+        foreach (var claim in claimsBefore)
+            Assert.True(rig.Engine.Reservations.Get(claim.Key) >= claim.N, $"Expected claim {claim.Key} to remain held right after bridge placement.");
+
+        // Advance until the full quantity is delivered to the east stockpile.
+        for (var i = 0; i < 600 && (Stockpiles.GetState(east).Items.Count("plank") < 4 || Workers.GetState(worker).Job is not null); i++)
+            rig.Step();
+
+        Assert.Equal(4, Stockpiles.GetState(east).Items.Count("plank"));
+        Assert.DoesNotContain(rig.World.Ledger, e => e.Kind == LedgerKinds.ItemLost);
+        foreach (var claim in claimsBefore)
+            Assert.Equal(0, rig.Engine.Reservations.Get(claim.Key));
+        Assert.Empty(rig.Engine.Reservations.Held);
     }
 }

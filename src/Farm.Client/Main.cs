@@ -430,9 +430,10 @@ public partial class Main : Node
     private void OpenNearest()
     {
         var s = _s!;
-        if (NearestClosedShortcut(s.Client) is { } sc) { s.Send(new OpenShortcutIntent { Id = sc.Id }, "Open shortcut"); return; }
         var current = _hud.OpenKind == PanelKind.None ? null : _lastTarget;
-        if (Interaction.Next(Interaction.Reachable(s.Client, s.Db), current) is { } next) Open(next); else _hud.Close();
+        if (Interaction.Next(Interaction.Reachable(s.Client, s.Db), current) is { } next) Open(next);
+        else if (NearestClosedShortcut(s.Client) is { } sc) s.Send(new OpenShortcutIntent { Id = sc.Id }, "Open shortcut");
+        else _hud.Close();
     }
 
     private static ShortcutSnapshot? ShortcutAt(GameClient c, int x, int y)
@@ -461,7 +462,7 @@ public partial class Main : Node
             {
                 var sx = vertical ? sc.X : sc.X + i;
                 var sy = vertical ? sc.Y + i : sc.Y;
-                if (Math.Max(Math.Abs(c.TileX - sx), Math.Abs(c.TileY - sy)) <= 3) return sc;
+                if (Math.Max(Math.Abs(c.TileX - sx), Math.Abs(c.TileY - sy)) <= ConstructionView.InteractRange) return sc;
             }
         }
         return null;
