@@ -19,6 +19,16 @@ public partial class EntityLayer : Node2D
     public float? ChargeProgress { get; set; }
     /// <summary>The fully charged area; replaces the hover outline while set.</summary>
     public IReadOnlyList<AreaTile>? Area { get; set; }
+    /// <summary>0..3 while the local player swings a tool, else null.</summary>
+    public int? SwingFrame { get; set; }
+    /// <summary>Raised once per evolution burst, with the creature's position in pixels.</summary>
+    public event Action<Vector2>? Evolved;
+
+    private static readonly Color Amber = new("f2a83b");
+    private static readonly Color Refused = new("d1586a");
+    private static readonly Color Ink = new("211c2b");
+    private static readonly Color Cream = new("fff4d6");
+    private static readonly float[] SwingDegrees = [-60, -20, 20, 60];
 
     private static readonly Dictionary<string, Color> StationColors = new()
     {
@@ -30,11 +40,81 @@ public partial class EntityLayer : Node2D
     private readonly Dictionary<ulong, string> _lastStage = [];
     private readonly Dictionary<ulong, double> _bursts = []; // worker id -> seconds left
 
+    // What the last redraw request saw.
+    private bool _ready, _glowing;
+    private object? _stockpiles, _stations, _workers, _players;
+    private List<WorkerLook> _workerLooks = [];
+    private List<(int Slot, string Name)> _playerLooks = [];
+    private List<Vector2> _positions = [], _sampled = [];
+    private ((int X, int Y)? Hover, (int W, int H, bool Valid)? Ghost, float? Charge, int? Swing) _inputs;
+    private AreaTile[]? _area;
+
+    /// <summary>The fields of a worker that <see cref="_Draw"/> shows, apart from its sampled position.</summary>
+    private readonly record struct WorkerLook(
+        ulong Id, string Species, string Name, string Activity, string CarryItem, int CarryN,
+        string EligibleStage, string LeadingBranch, string KeepsakeItem);
+
     public override void _Process(double delta)
     {
+        var bursting = _bursts.Count > 0; // the frame a burst expires still has to erase it
         TrackEvolutions(delta);
-        QueueRedraw();
+        var changed = TrackChanges();
+        if (changed || bursting || _bursts.Count > 0 || _glowing) QueueRedraw();
     }
+
+    /// <summary>True when something drawn differs from the previous call. Runs after Main has set this frame's inputs.</summary>
+    private bool TrackChanges()
+    {
+        var ready = Session is { Ready: true };
+        var changed = ready != _ready;
+        _ready = ready;
+        if (Session is not { Ready: true } s) return changed;
+        var c = s.Client;
+
+        // A StructureSync is only sent on change, so a reference check is enough.
+        changed |= !ReferenceEquals(_stockpiles, c.Stockpiles) || !ReferenceEquals(_stations, c.Stations);
+        (_stockpiles, _stations) = (c.Stockpiles, c.Stations);
+
+        // Entity snapshots bring new lists 10 times a second even when idle: compare what is shown.
+        if (!ReferenceEquals(_workers, c.Workers))
+        {
+            _workers = c.Workers;
+            var looks = c.Workers.Select(w => new WorkerLook(w.Id, w.Species, w.Name, w.Activity, w.CarryItem, w.CarryN, w.EligibleStage, w.LeadingBranch, w.KeepsakeItem)).ToList();
+            changed |= !looks.SequenceEqual(_workerLooks);
+            _workerLooks = looks;
+            _glowing = looks.Any(w => !string.IsNullOrEmpty(w.EligibleStage));
+        }
+        if (!ReferenceEquals(_players, c.Players))
+        {
+            _players = c.Players;
+            var looks = c.Players.Select(p => (p.Slot, p.Name)).ToList();
+            changed |= !looks.SequenceEqual(_playerLooks);
+            _playerLooks = looks;
+        }
+
+        var tick = s.Clock?.Tick ?? 0;
+        _sampled.Clear();
+        _sampled.Add(Pixels(s.LocalPosition));
+        foreach (var w in c.Workers)
+            if (s.Workers.Sample(w.Id, tick) is { } p) _sampled.Add(Pixels(p));
+        foreach (var pl in c.Players)
+            if (pl.Slot != c.Slot && s.Players.Sample(pl.Slot, tick) is { } p) _sampled.Add(Pixels(p));
+        changed |= !_sampled.SequenceEqual(_positions);
+        (_positions, _sampled) = (_sampled, _positions);
+
+        var inputs = (Hover, Ghost, ChargeProgress, SwingFrame);
+        changed |= inputs != _inputs;
+        _inputs = inputs;
+        // Main rebuilds the area list every frame, so compare its content.
+        if (Area is null ? _area is not null : _area is null || !Area.SequenceEqual(_area))
+        {
+            changed = true;
+            _area = Area?.ToArray();
+        }
+        return changed;
+    }
+
+    private static Vector2 Pixels((double X, double Y) p) => new((float)(p.X * GameSession.PxPerUnit), (float)(p.Y * GameSession.PxPerUnit));
 
     public override void _Draw()
     {
@@ -70,7 +150,7 @@ public partial class EntityLayer : Node2D
         foreach (var w in s.Client.Workers)
         {
             if (s.Workers.Sample(w.Id, tick) is not { } p) continue;
-            var pos = new Vector2((float)(p.X * GameSession.PxPerUnit), (float)(p.Y * GameSession.PxPerUnit));
+            var pos = Pixels(p);
             var col = w.Species switch { "treant" => new Color(0.3f, 0.7f, 0.3f), "lantern_moth" => new Color(0.95f, 0.85f, 0.4f), _ => new Color(0.55f, 0.55f, 0.6f) };
             DrawCircle(pos, 5f, col);
             DrawArc(pos, 5f, 0, Mathf.Tau, 12, Colors.Black, 1f);
@@ -86,14 +166,14 @@ public partial class EntityLayer : Node2D
         {
             if (pl.Slot == s.Client.Slot) continue;
             if (s.Players.Sample(pl.Slot, tick) is not { } p) continue;
-            var pos = new Vector2((float)(p.X * GameSession.PxPerUnit), (float)(p.Y * GameSession.PxPerUnit));
+            var pos = Pixels(p);
             DrawCircle(pos, 5.5f, new Color(0.9f, 0.5f, 0.2f));
             DrawString(font, pos + new Vector2(-14, -8), pl.Name, HorizontalAlignment.Left, -1, 7, Colors.White);
         }
-        var (lx, ly) = s.LocalPosition;
-        var lp = new Vector2((float)(lx * GameSession.PxPerUnit), (float)(ly * GameSession.PxPerUnit));
+        var lp = Pixels(s.LocalPosition);
         DrawCircle(lp, 5.5f, new Color(0.25f, 0.55f, 0.95f));
         DrawArc(lp, 5.5f, 0, Mathf.Tau, 12, Colors.White, 1f);
+        if (SwingFrame is { } frame) DrawSwing(lp, frame);
 
         if (Area is { } area)
         {
@@ -101,16 +181,31 @@ public partial class EntityLayer : Node2D
             {
                 var r = new Rect2(a.X * T, a.Y * T, T, T).Grow(-0.5f);
                 var ok = a.State == AreaTileState.Ok;
-                if (ok) DrawRect(r, new Color(1, 1, 1, 0.25f));
-                DrawRect(r, ok ? new Color(1, 1, 1, 0.9f) : new Color(1, 0.3f, 0.3f, 0.55f), false, 1f);
+                if (ok) DrawRect(r, new Color(Amber, 0.25f));
+                DrawRect(r, ok ? Amber : Refused, false, 1f);
             }
         }
         else if (Hover is { } h)
         {
             var (gw, gh, valid) = Ghost ?? (1, 1, true);
-            DrawRect(new Rect2(h.X * T, h.Y * T, gw * T, gh * T), valid ? new Color(1, 1, 1, 0.9f) : new Color(1, 0.3f, 0.3f, 0.9f), false, 1f);
+            DrawHighlight(new Rect2(h.X * T, h.Y * T, gw * T, gh * T), valid);
             if (ChargeProgress is { } charge) DrawRect(new Rect2(h.X * T, h.Y * T - 4, T * charge, 2), Colors.Yellow);
         }
+    }
+
+    /// <summary>A 1 px outline just inside the footprint, ringed by 1 px of ink just outside it.</summary>
+    private void DrawHighlight(Rect2 footprint, bool valid)
+    {
+        DrawRect(footprint.Grow(0.5f), Ink, false, 1f);
+        DrawRect(footprint.Grow(-0.5f), valid ? Amber : Refused, false, 1f);
+    }
+
+    /// <summary>A 6 px stroke beside the local player, sweeping across the direction of the hovered tile.</summary>
+    private void DrawSwing(Vector2 playerPos, int frame)
+    {
+        var aim = Hover is { } h ? new Vector2(h.X + 0.5f, h.Y + 0.5f) * Atlas.TilePx - playerPos : Vector2.Down;
+        var dir = Vector2.Right.Rotated(aim.Angle() + Mathf.DegToRad(SwingDegrees[Math.Clamp(frame, 0, SwingDegrees.Length - 1)]));
+        DrawLine(playerPos + dir * 7, playerPos + dir * 13, Cream, 1.5f);
     }
 
     /// <summary>Starts a burst when a known worker reports a new stage; this also covers other players' rituals.</summary>
@@ -128,8 +223,13 @@ public partial class EntityLayer : Node2D
             present.Add(w.Id);
             if (string.IsNullOrEmpty(w.Stage)) continue;
             // A first sighting has no previous stage, so it never bursts.
-            if (_lastStage.TryGetValue(w.Id, out var last) && last != w.Stage) _bursts[w.Id] = BurstSeconds;
+            var evolved = _lastStage.TryGetValue(w.Id, out var last) && last != w.Stage;
             _lastStage[w.Id] = w.Stage;
+            if (!evolved) continue;
+            _bursts[w.Id] = BurstSeconds;
+            var at = s.Workers.Sample(w.Id, s.Clock?.Tick ?? 0)
+                ?? ((w.X + 0.5) * WorldConstants.SubTile, (w.Y + 0.5) * WorldConstants.SubTile);
+            Evolved?.Invoke(Pixels(at));
         }
         foreach (var id in _lastStage.Keys)
         {
