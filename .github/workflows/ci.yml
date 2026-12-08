@@ -51,7 +51,7 @@ jobs:
         (github.event.pull_request.head.repo.full_name == github.repository &&
          github.event.pull_request.user.login == github.repository_owner &&
          needs.classify-pr.outputs.docs-only != 'true'))
-    runs-on: the-farm-local
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
