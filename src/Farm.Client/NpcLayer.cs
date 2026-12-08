@@ -6,9 +6,32 @@ namespace Farm.Client;
 /// <summary>Landmark NPCs and their landmark's favor dressing, drawn over the buildings and roofs.</summary>
 public partial class NpcLayer : Node2D
 {
+    private readonly HashSet<string> _tech = [];
+    private object? _buildings;
+    private bool _ready;
+
     public GameSession? Session { get; set; }
 
-    public override void _Process(double delta) => QueueRedraw();
+    public override void _Process(double delta)
+    {
+        var ready = Session is { Ready: true };
+        var changed = ready != _ready;
+        _ready = ready;
+        if (ready)
+        {
+            var c = Session!.Client;
+            changed |= !ReferenceEquals(_buildings, c.Buildings);
+            _buildings = c.Buildings;
+            // The client refills its tech set in place, so compare the contents.
+            if (!_tech.SetEquals(c.Tech))
+            {
+                _tech.Clear();
+                _tech.UnionWith(c.Tech);
+                changed = true;
+            }
+        }
+        if (changed) QueueRedraw();
+    }
 
     public override void _Draw()
     {
