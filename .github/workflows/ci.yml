@@ -19,9 +19,38 @@ env:
   GODOT_VERSION: 4.7.2-stable
 
 jobs:
+  classify-pr:
+    name: Classer les fichiers de la PR
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == github.repository_owner
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      docs-only: ${{ steps.files.outputs.result }}
+    steps:
+      - id: files
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              ...context.repo,
+              pull_number: pr.number,
+              per_page: 100,
+            });
+            const isDoc = path => path.startsWith('docs/') && path.endsWith('.md');
+            return files.length > 0 && files.length === pr.changed_files &&
+              files.every(file => isDoc(file.filename) &&
+                (!file.previous_filename || isDoc(file.previous_filename)));
   linux:
     name: Tests Linux
-    if: github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == github.repository_owner)
+    needs: classify-pr
+    if: >-
+      !cancelled() &&
+      (github.event_name == 'push' ||
+        (github.event.pull_request.head.repo.full_name == github.repository &&
+         github.event.pull_request.user.login == github.repository_owner &&
+         needs.classify-pr.outputs.docs-only != 'true'))
     runs-on: the-farm-local
     timeout-minutes: 30
     steps:
