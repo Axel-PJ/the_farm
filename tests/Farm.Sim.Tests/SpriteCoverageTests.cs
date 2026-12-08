@@ -122,6 +122,10 @@ public sealed class SpriteCoverageTests
         Assert.Contains("object/sprinkler_basic", required.Keys);
         Assert.True(required.TryGetValue("light/cave_lantern", out var lantern));
         Assert.Equal(["lit", "dim", "out"], lantern.Animations);
+        Assert.True(required.TryGetValue("object/rail", out var rail));
+        Assert.Equal(["idle", "vertical"], rail.Animations);
+        Assert.True(required.TryGetValue("object/rail_stop", out var railStop));
+        Assert.Equal(["idle", "vertical"], railStop.Animations);
     }
 
     [Fact]

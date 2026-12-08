@@ -10,6 +10,7 @@ public static class SpriteCatalog
     private static readonly IReadOnlyList<string> AnyAnimation = [];
     private static readonly IReadOnlyList<string> BuildingAnimations = ["wall", "roof"];
     private static readonly IReadOnlyList<string> LightAnimations = ["lit", "dim", "out"];
+    private static readonly IReadOnlyList<string> RailAnimations = ["idle", "vertical"];
 
     /// <summary>Toutes les clés de sprite exigées par <paramref name="db"/>, triées par clé (ordre ordinal), sans doublon.</summary>
     public static IReadOnlyList<SpriteRequirement> Required(ContentDatabase db)
@@ -53,7 +54,8 @@ public static class SpriteCatalog
         Add("landmark/grove_shrine");
         Add("object/bed");
         foreach (var fo in db.FarmObjects.Values)
-            if (fo.Kind is not ("hive" or "tapper" or "bridge" or "drill")) Add($"object/{fo.Id}");
+            if (fo.Kind is "rail" or "rail_stop") Add($"object/{fo.Id}", RailAnimations);
+            else if (fo.Kind is not ("hive" or "tapper" or "bridge" or "drill")) Add($"object/{fo.Id}");
 
         return map.Values.OrderBy(r => r.Key, StringComparer.Ordinal).ToList();
     }

@@ -260,7 +260,7 @@ public sealed class SoakTests(ITestOutputHelper output) : IDisposable
                 MaxPlayers = 4,
                 Password = "soak",
                 AutosaveMinutes = 0,
-                DisconnectGraceSeconds = 30,
+                DisconnectGraceSeconds = 0,
             };
             var opts = new ServerOptions
             {
@@ -294,8 +294,11 @@ public sealed class SoakTests(ITestOutputHelper output) : IDisposable
         var tickMs = new List<double>(m3aTicks);
         var saveMs = new List<double>();
         long baselineMem = 0;
-        int ridesRequested = 0;
-        EntityId s1Id, s2Id, stopAId, stopBId, cartId, light1Id;
+        var observedRiding = false;
+        var seenAtStopA = false;
+        var seenAtStopB = false;
+        var tendLightOkAcks = 0;
+        EntityId s1Id, s2Id, stopAId, stopBId, cartId, light1Id, light2Id;
         int expectedRouteCount, expectedLightCount, expectedRailCount;
 
         using (var host = NewM3aHost())
@@ -322,6 +325,7 @@ public sealed class SoakTests(ITestOutputHelper output) : IDisposable
             Assert.NotNull(light1);
             Assert.NotNull(light2);
             light1Id = light1.Id;
+            light2Id = light2.Id;
             Workers.Spawn(w, Db, "lantern_moth", caveX + 2, caveY - 1, "MothTender");
 
             // Rail line (12 tiles), two rail stops, and a minecart.
@@ -382,24 +386,24 @@ public sealed class SoakTests(ITestOutputHelper output) : IDisposable
 
             // ---- 2. Connect 4 bots over real ENet loopback
             var clients = Enumerable.Range(0, 4).Select(ConnectBot).ToArray();
-            var okAcks = new int[4];
-            for (var i = 0; i < 4; i++)
+
+            void WaitConnected()
             {
-                var idx = i;
-                clients[idx].AckReceived += a => { if (a.Status == CommandStatus.Ok) okAcks[idx]++; };
+                var until = DateTime.UtcNow.AddSeconds(15);
+                while (clients.Any(c => c.State != ClientState.Connected) && DateTime.UtcNow < until)
+                {
+                    server.Tick1();
+                    foreach (var c in clients) c.Poll();
+                    Thread.Sleep(1);
+                }
+                Assert.All(clients, c => Assert.Equal(ClientState.Connected, c.State));
             }
 
-            var until = DateTime.UtcNow.AddSeconds(15);
-            while (clients.Any(c => c.State != ClientState.Connected) && DateTime.UtcNow < until)
-            {
-                server.Tick1();
-                foreach (var c in clients) c.Poll();
-                Thread.Sleep(1);
-            }
-            Assert.All(clients, c => Assert.Equal(ClientState.Connected, c.State));
+            WaitConnected();
             Assert.Equal(4, server.ConnectedPlayers);
 
-            // Place bot 3 inside the cave at StopA with active Mining mastery Lv 8, and give farming bots active masteries.
+            // Disconnect bot 3 (with DisconnectGraceSeconds = 0), move its persisted player entity to StopA inside
+            // the cave, and reconnect so GameServer initializes its live Session position directly at StopA.
             var playerEntities = Enumerable.Range(0, 4)
                 .Select(i => w.Entities.Single(e => e.Kind == GameServer.PlayerKind && e.Data!["id_hash"]!.GetValue<string>() == GameServer.HashIdentity(Secret(100 + i))))
                 .ToArray();
@@ -407,10 +411,30 @@ public sealed class SoakTests(ITestOutputHelper output) : IDisposable
             PlayerMasteries.AddXp(Db, playerEntities[0], MasteryIds.Farming, 450);
             PlayerMasteries.AddXp(Db, playerEntities[1], MasteryIds.Logging, 450);
             PlayerMasteries.AddXp(Db, playerEntities[2], MasteryIds.Exploration, 450);
+
+            clients[3].Dispose();
+            var dropDeadline = DateTime.UtcNow.AddSeconds(5);
+            while (server.ConnectedPlayers > 3 && DateTime.UtcNow < dropDeadline)
+            {
+                server.Tick1();
+                Thread.Sleep(1);
+            }
+            Assert.Equal(3, server.ConnectedPlayers);
+
             playerEntities[3].Data!["px"] = caveX * WorldConstants.SubTile + WorldConstants.SubTile / 2;
             playerEntities[3].Data!["py"] = caveY * WorldConstants.SubTile + WorldConstants.SubTile / 2;
             playerEntities[3].X = caveX;
             playerEntities[3].Y = caveY;
+
+            clients[3] = ConnectBot(3);
+            var tendSeqs = new HashSet<uint>();
+            clients[3].AckReceived += a =>
+            {
+                if (tendSeqs.Remove(a.ClientSeq) && a.Status == CommandStatus.Ok)
+                    tendLightOkAcks++;
+            };
+            WaitConnected();
+            Assert.Equal(4, server.ConnectedPlayers);
             var farmXpBefore = Enumerable.Range(0, 3).Sum(i => PlayerMasteries.GetXp(playerEntities[i], MasteryIds.Farming));
 
             var rngs = Enumerable.Range(0, 4).Select(i => new Random(2000 + i)).ToArray();
@@ -441,17 +465,25 @@ public sealed class SoakTests(ITestOutputHelper output) : IDisposable
                     }
                 }
 
-                // Bot 3 in the cave: rides the minecart back and forth and tends the cave lantern.
+                // Bot 3 in the cave: tends the nearest cave lantern, summons the minecart if needed, and rides between StopA and StopB.
                 var caveBot = clients[3];
-                if (t % 80 == 10 && !caveBot.IsRidingCart)
+                if (t % 40 == 10 && !caveBot.IsRidingCart)
                 {
-                    caveBot.Send(new BoardCartIntent { CartId = cartId.Value });
-                    ridesRequested++;
-                    caveBot.Acks.Clear();
+                    var mc = caveBot.Minecarts.FirstOrDefault(m => m.Id == cartId.Value);
+                    if (mc is not null && mc.DestinationId == 0)
+                    {
+                        var atCart = Math.Abs(mc.X - caveBot.TileX) <= 1 && Math.Abs(mc.Y - caveBot.TileY) <= 1;
+                        if (atCart)
+                            caveBot.Send(new BoardCartIntent { CartId = cartId.Value });
+                        else
+                            caveBot.Send(new CallCartIntent { CartId = cartId.Value, StopId = (caveBot.TileX <= stopA.X + 2 ? stopAId : stopBId).Value });
+                        caveBot.Acks.Clear();
+                    }
                 }
-                else if (t % 200 == 50 && !caveBot.IsRidingCart)
+                else if (t % 200 == 25 && !caveBot.IsRidingCart)
                 {
-                    caveBot.Send(new TendLightIntent { LightId = light1Id.Value });
+                    var targetLight = caveBot.TileX <= stopA.X + 2 ? light1Id : light2Id;
+                    tendSeqs.Add(caveBot.Send(new TendLightIntent { LightId = targetLight.Value }));
                     caveBot.Acks.Clear();
                 }
 
@@ -459,6 +491,10 @@ public sealed class SoakTests(ITestOutputHelper output) : IDisposable
                 server.Tick1();
                 tickMs.Add(Stopwatch.GetElapsedTime(sw).TotalMilliseconds);
                 foreach (var c in clients) c.Poll();
+
+                if (caveBot.IsRidingCart) observedRiding = true;
+                if (caveBot.TileX == stopA.X && caveBot.TileY == stopA.Y) seenAtStopA = true;
+                if (caveBot.TileX == stopB.X && caveBot.TileY == stopB.Y) seenAtStopB = true;
 
                 if (t % (3 * TicksPerSimMinute) == 0)
                 {
@@ -479,7 +515,10 @@ public sealed class SoakTests(ITestOutputHelper output) : IDisposable
                 "Expected cave route + minecart chain to deliver copper_ore to destination stockpile S2.");
             Assert.True(Stockpiles.GetState(w.Entities.Single(e => e.Id == surfB.Id)).Items.Count("wheat") > 0,
                 "Expected surface route to deliver wheat to destination stockpile.");
-            Assert.True(ridesRequested > 0);
+            Assert.True(observedRiding, $"Expected cave bot to be observed riding the minecart (botPos=({clients[3].TileX},{clients[3].TileY}), stopA=({stopA.X},{stopA.Y}), stopB=({stopB.X},{stopB.Y}), carts={clients[3].Minecarts.Count}, seenA={seenAtStopA}, seenB={seenAtStopB}, tendOk={tendLightOkAcks}).");
+            Assert.True(seenAtStopA, "Expected cave bot to be observed on the Stop A tile.");
+            Assert.True(seenAtStopB, "Expected cave bot to be observed on the Stop B tile.");
+            Assert.True(tendLightOkAcks > 0, "Expected at least one Ok ack for TendLightIntent.");
 
             var farmXpAfter = Enumerable.Range(0, 3).Sum(i => PlayerMasteries.GetXp(playerEntities[i], MasteryIds.Farming));
             Assert.True(farmXpAfter > farmXpBefore, $"Expected farming mastery XP to grow ({farmXpBefore} -> {farmXpAfter}).");
