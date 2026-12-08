@@ -54,7 +54,7 @@ Toutes les 68 clés précédemment listées dans `assets/sprites/exceptions.txt`
 | **Mobilier & Outils** | 5 | `object/bed`, `tool/axe`, `tool/hoe`, `tool/pickaxe`, `tool/watering_can` | `16×16` | `true` | `idle` (1f) | Non |
 | **Postes M2** | 3 | `station/smelter`, `station/brewer`, `station/loom` | `16×16` | `true` | `idle` (1f), `work` (2–3f) | Non |
 | **Nœuds de ressources** | 4 | `node/tree` (`16×24`), `node/stone`, `node/copper_ore`, `node/iron_ore` (`16×16`) | `16×16` / `16×24` | `true` | `idle` (1f) | Non |
-| **Monument** | 1 | `landmark/grove_shrine` | `32×32` | `true` | `idle` (1f), `active` (2f runes) | **Oui** (runes du sanctuaire) |
+| **Monument** | 1 | `landmark/grove_shrine` | `32×32` | `true` | `idle` (1f dormant), `active` (2f runes) | **Oui** (uniquement en `active` ; `idle` pierre + mousse) |
 | **Évolutions M2** | 5 | `species/treant_sapling` (`16×24`), `species/treant_elder_oak` (`32×32`), `species/treant_bonsai` (`16×24`, pot en `idle`/`sleep`), `species/moth_lantern` (`16×24`), `species/moth_luna_weaver` (`24×24`) | `16×24` à `32×32` | `true` | `idle`, `walk`/`fly`, `sleep` | Non |
 | **PNJ M2** | 3 | `npc/traveling_merchant`, `npc/retired_blacksmith`, `npc/eccentric_botanist` | `16×24` | `true` | `idle` (2f) | Non |
 
