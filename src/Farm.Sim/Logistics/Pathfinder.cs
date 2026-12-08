@@ -17,8 +17,8 @@ public readonly record struct GoalRect(int X, int Y, int W, int H)
 }
 
 /// <summary>
-/// 4-connected A* on the tile grid (ADR-004 step 5). Walkability is cached per 16×16 chunk (station footprints block) and
-/// rebuilt only when the entity set changes. The search is capped by an expansion budget so one request can't blow the tick.
+/// 4-connected A* on the tile grid (ADR-004 step 5). Blocking footprints are cached per 16×16 chunk and rebuilt only when the
+/// entity set changes; terrain (ADR-008 §2) is read live from the world, so tile edits need no rebuild. The search is capped by an expansion budget so one request can't blow the tick.
 /// </summary>
 public sealed class Pathfinder
 {
@@ -33,6 +33,8 @@ public sealed class Pathfinder
     private readonly int[] _seen = new int[Side * Side];
     private readonly PriorityQueue<int, long> _open = new();
     private int _generation;
+    private World? _world;
+    private ContentDatabase? _db;
 
     /// <summary>Walkability cache rebuilds performed (tests assert it is not rebuilt every tick).</summary>
     public int CacheRebuilds { get; private set; }
@@ -40,16 +42,18 @@ public sealed class Pathfinder
     /// <summary>Nodes expanded by the most recent search.</summary>
     public int LastExpansions { get; private set; }
 
-    /// <summary>Re-reads blocking structures if the world's entity set changed since the last call.</summary>
+    /// <summary>Remembers the world and content for terrain tests, and re-reads blocking structures if the entity set changed.</summary>
     public void Sync(World world, ContentDatabase db)
     {
+        _world = world;
+        _db = db;
         var stamp = (world.Ids.Next, world.EntityCount);
         if (stamp == _stamp) return;
         _stamp = stamp;
         Rebuild(world, db);
     }
 
-    /// <summary>Forces a rebuild on next <see cref="Sync"/> (call when tiles that affect walkability change).</summary>
+    /// <summary>Forces a rebuild of the blocking footprints on next <see cref="Sync"/>.</summary>
     public void Invalidate() => _stamp = (0, -1);
 
     private void Rebuild(World world, ContentDatabase db)
@@ -81,7 +85,8 @@ public sealed class Pathfinder
     public bool Walkable(int x, int y)
     {
         if (!World.InBounds(x, y)) return false;
-        return !_blocked.TryGetValue(ChunkCoord.FromTile(x, y), out var arr) || !arr[(y % Cs) * Cs + x % Cs];
+        if (_blocked.TryGetValue(ChunkCoord.FromTile(x, y), out var arr) && arr[(y % Cs) * Cs + x % Cs]) return false;
+        return _world is null || _db!.IsWalkable(_world.GetTile(x, y).Kind);
     }
 
     /// <summary>Path from (sx, sy) to any tile within reach of <paramref name="goal"/>; empty when already there, null when unreachable or over budget.</summary>
