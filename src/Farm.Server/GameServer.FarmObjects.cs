@@ -44,22 +44,22 @@ public sealed partial class GameServer
         return true;
     }
 
-    private bool IsHive(Entity e) =>
+    private bool IsStationFarmObject(Entity e) =>
         Workstations.IsStation(e) && e.Def is not null
-        && _db.FarmObjects.TryGetValue(e.Def, out var fd) && fd.Kind == "hive";
+        && _db.FarmObjects.TryGetValue(e.Def, out var fd) && fd.Kind is "hive" or "tapper";
 
     private int CountFarmObjects() =>
-        World.Entities.Count(e => FarmObjects.IsFarmObject(e) || IsHive(e));
+        World.Entities.Count(e => FarmObjects.IsFarmObject(e) || IsStationFarmObject(e));
 
     private void PlaceFarmObject(Session s, CommandMsg msg, PlaceFarmObjectIntent t)
     {
-        if (string.IsNullOrEmpty(t.Def) || !_db.FarmObjects.ContainsKey(t.Def) || !World.InBounds(t.X, t.Y))
+        if (string.IsNullOrEmpty(t.Def) || !_db.FarmObjects.TryGetValue(t.Def, out var def) || !World.InBounds(t.X, t.Y))
         { Ack(s, msg.ClientSeq, CommandStatus.Invalid, "Unknown farm object or bad position."); return; }
         if (DistanceTo(s, t.X, t.Y, 1, 1) > _opt.InteractRange)
         { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Too far away."); return; }
         if (!CheckMasteryUnlock(s.Player!, t.Def, out var lockError))
         { Ack(s, msg.ClientSeq, CommandStatus.Rejected, lockError); return; }
-        if (CountFarmObjects() >= _opt.MaxFarmObjects)
+        if (def.Kind != "bridge" && CountFarmObjects() >= _opt.MaxFarmObjects)
         { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Farm object limit reached."); return; }
 
         var res = FarmObjects.Place(World, _db, s.Inventory, t.Def, t.X, t.Y);
@@ -97,6 +97,7 @@ public sealed partial class GameServer
         FarmObjectError.InventoryFull => "Inventory full.",
         FarmObjectError.NotEmpty => "Farm object is not empty.",
         FarmObjectError.NotAFarmObject => "Not a farm object.",
+        FarmObjectError.NoTree => "Requires an adjacent tree.",
         _ => err.ToString(),
     };
 

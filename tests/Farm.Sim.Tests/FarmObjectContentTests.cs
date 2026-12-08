@@ -31,7 +31,7 @@ public class FarmObjectContentTests
     public void ShippedFarmObjects_LoadInStrictMode()
     {
         var db = ContentLoader.LoadDirectory(TestPaths.ContentDir, strict: true);
-        Assert.Equal(5, db.FarmObjects.Count);
+        Assert.Equal(7, db.FarmObjects.Count);
         Assert.Equal("cross4", db.FarmObjects["sprinkler_basic"].Pattern);
         var beehive = db.FarmObjects["beehive"];
         Assert.Equal([("honey", 1), ("beeswax", 1)], beehive.Outputs.Select(o => (o.Item, o.N)));

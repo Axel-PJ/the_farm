@@ -16,6 +16,7 @@ public enum FarmObjectError
     InventoryFull,
     NotEmpty,
     NotAFarmObject,
+    NoTree,
 }
 
 public readonly record struct FarmObjectResult(FarmObjectError Error, Entity? Entity = null)
@@ -66,16 +67,45 @@ public static class FarmObjects
         if (World.InBounds(x, y)) list.Add((x, y));
     }
 
+    public static bool HasAdjacentTree(World world, int x, int y)
+    {
+        ReadOnlySpan<(int Dx, int Dy)> dirs = [(0, -1), (1, 0), (0, 1), (-1, 0)];
+        foreach (var (dx, dy) in dirs)
+        {
+            var nx = x + dx;
+            var ny = y + dy;
+            if (!World.InBounds(nx, ny)) continue;
+            var node = ResourceNodes.At(world, nx, ny);
+            if (node is not null && node.Def == "tree" && ResourceNodes.IsReady(world, node))
+                return true;
+        }
+        return false;
+    }
+
     public static FarmObjectResult Place(World world, ContentDatabase db, Inventory inventory, string defId, int x, int y)
     {
         if (!db.FarmObjects.TryGetValue(defId, out var def)) return new(FarmObjectError.Unknown);
         if (!World.InBounds(x, y)) return new(FarmObjectError.OutOfBounds);
+
+        if (def.Kind == "bridge")
+        {
+            var tile = world.GetTile(x, y);
+            if (tile.Kind != TerrainKinds.River) return new(FarmObjectError.BadTerrain);
+            if (!inventory.Has(def.Materials)) return new(FarmObjectError.MissingMaterials);
+
+            world.SetTile(x, y, new Tile(TerrainKinds.Bridge, tile.Flags));
+            foreach (var m in def.Materials)
+                inventory.Remove(m.Item, m.N);
+            return new(FarmObjectError.None);
+        }
+
         if (world.GetTile(x, y).Cave || !db.CanBuildOn(world, x, y, 1, 1)) return new(FarmObjectError.BadTerrain);
         if (IsTileOccupied(world, db, x, y)) return new(FarmObjectError.Occupied);
+        if (def.Kind == "tapper" && !HasAdjacentTree(world, x, y)) return new(FarmObjectError.NoTree);
         if (!inventory.Has(def.Materials)) return new(FarmObjectError.MissingMaterials);
 
         Entity? entity;
-        if (def.Kind == "hive")
+        if (def.Kind is "hive" or "tapper")
         {
             entity = Workstations.Place(world, db, defId, x, y);
             if (entity is null) return new(FarmObjectError.Occupied);
@@ -118,12 +148,12 @@ public static class FarmObjects
         if (IsFarmObject(entity) && db.FarmObjects.TryGetValue(entity.Def!, out var d))
             def = d;
         else if (entity.Kind == Workstations.EntityKind && entity.Def is not null
-                 && db.FarmObjects.TryGetValue(entity.Def, out var d2) && d2.Kind == "hive")
+                 && db.FarmObjects.TryGetValue(entity.Def, out var d2) && d2.Kind is "hive" or "tapper")
             def = d2;
 
         if (def is null) return new(FarmObjectError.NotAFarmObject);
 
-        if (def.Kind == "hive")
+        if (def.Kind is "hive" or "tapper")
         {
             var st = Workstations.GetState(entity);
             if (st.Output.Total > 0) return new(FarmObjectError.NotEmpty);
@@ -154,9 +184,10 @@ public static class FarmObjects
                     farming.Water(world, tx, ty);
             }
             else if (e.Kind == Workstations.EntityKind && e.Def is not null
-                     && db.FarmObjects.TryGetValue(e.Def, out var hdef) && hdef.Kind == "hive")
+                     && db.FarmObjects.TryGetValue(e.Def, out var hdef) && hdef.Kind is "hive" or "tapper")
             {
                 if (hdef.Seasons.Count > 0 && !hdef.Seasons.Contains(season)) continue;
+                if (hdef.Kind == "tapper" && !HasAdjacentTree(world, e.X, e.Y)) continue;
                 if (!db.Workstations.TryGetValue(e.Def, out var wsDef)) continue;
                 var st = Workstations.GetState(e);
                 var addTotal = hdef.Outputs.Sum(o => o.N);

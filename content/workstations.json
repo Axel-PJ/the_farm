@@ -6,7 +6,7 @@
   { "id": "press", "name": "Berry Press", "size": [2, 2], "work_type": "press", "worker_slots": 1,
     "environment": "outdoor", "power": null, "input_buffer": 20, "output_buffer": 20, "recipes": ["jam_from_sunberry", "treat_moon_nectar", "treat_starlight_nectar"] },
   { "id": "hearth", "name": "Stone Hearth", "size": [2, 2], "work_type": "cook", "worker_slots": 1,
-    "environment": "outdoor", "environments": ["outdoor", "indoor"], "power": null, "input_buffer": 20, "output_buffer": 20, "recipes": ["tart_from_flour_jam", "cake_from_flour_honey", "seal_jam_with_wax"] },
+    "environment": "outdoor", "environments": ["outdoor", "indoor"], "power": null, "input_buffer": 20, "output_buffer": 20, "recipes": ["tart_from_flour_jam", "cake_from_flour_honey", "seal_jam_with_wax", "boil_syrup"] },
   { "id": "infuser", "name": "Mana Infuser", "size": [2, 2], "work_type": "infuse", "worker_slots": 1,
     "environment": "outdoor", "power": null, "input_buffer": 20, "output_buffer": 20, "recipes": ["fuel_from_mana_bloom"] },
   { "id": "smelter", "name": "Stone Smelter", "size": [2, 2], "work_type": "smelt", "worker_slots": 1,
@@ -16,5 +16,11 @@
   { "id": "loom", "name": "Moon Loom", "size": [2, 2], "work_type": "weave", "worker_slots": 1,
     "environment": "indoor", "power": null, "input_buffer": 20, "output_buffer": 20, "recipes": ["weave_glow_cloth"] },
   { "id": "beehive", "name": "Beehive", "size": [1, 1], "work_type": "apiary", "worker_slots": 0,
+    "environment": "outdoor", "power": null, "input_buffer": 0, "output_buffer": 10, "recipes": [] },
+  { "id": "sawmill", "name": "Sawmill", "size": [2, 2], "work_type": "mill", "worker_slots": 1,
+    "environment": "outdoor", "power": null, "input_buffer": 20, "output_buffer": 20, "recipes": ["saw_plank"] },
+  { "id": "charcoal_kiln", "name": "Charcoal Kiln", "size": [2, 2], "work_type": "smelt", "worker_slots": 1,
+    "environment": "outdoor", "power": null, "input_buffer": 20, "output_buffer": 20, "recipes": ["burn_coal"] },
+  { "id": "sap_tapper", "name": "Sap Tapper", "size": [1, 1], "work_type": "tapping", "worker_slots": 0,
     "environment": "outdoor", "power": null, "input_buffer": 0, "output_buffer": 10, "recipes": [] }
 ]

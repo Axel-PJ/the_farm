@@ -35,5 +35,6 @@ public sealed class ProtocolUnionTests
         Assert.Equal(75, keys["SendErrandIntent"]);
         Assert.Equal(76, keys["PlaceFarmObjectIntent"]);
         Assert.Equal(77, keys["RemoveFarmObjectIntent"]);
+        Assert.Equal(78, keys["OpenShortcutIntent"]);
     }
 }

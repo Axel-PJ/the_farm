@@ -31,7 +31,7 @@ public class TerrainContentTests
     {
         var db = ContentLoader.LoadDirectory(TestPaths.ContentDir, strict: true);
 
-        Assert.Equal(7, db.Terrain.Count);
+        Assert.Equal(8, db.Terrain.Count);
         Assert.True(db.IsWalkable(0));
         Assert.False(db.IsWalkable(1));
         Assert.False(db.IsWalkable(4));

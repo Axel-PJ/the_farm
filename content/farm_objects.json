@@ -10,5 +10,11 @@
   { "id": "beehive", "name": "Beehive", "kind": "hive",
     "materials": [{ "item": "wood", "n": 10 }, { "item": "clover_herb", "n": 3 }],
     "outputs": [{ "item": "honey", "n": 1 }, { "item": "beeswax", "n": 1 }],
-    "seasons": ["spring", "summer", "autumn"] }
+    "seasons": ["spring", "summer", "autumn"] },
+  { "id": "bridge", "name": "Wooden Bridge", "kind": "bridge",
+    "materials": [{ "item": "plank", "n": 2 }] },
+  { "id": "sap_tapper", "name": "Sap Tapper", "kind": "tapper",
+    "materials": [{ "item": "plank", "n": 4 }, { "item": "copper_bar", "n": 1 }],
+    "outputs": [{ "item": "sap", "n": 1 }],
+    "seasons": ["spring", "autumn", "winter"] }
 ]

@@ -62,7 +62,7 @@ public partial class Main : Node
         _crops = db.Crops.Values.Where(c => c.Seed is not null).Select(c => c.Id).OrderBy(x => x, StringComparer.Ordinal).Append(Sapling).ToArray();
         _buildings = db.Buildings.Values.Where(b => !b.IsLandmark).Select(b => b.Id).OrderBy(x => x, StringComparer.Ordinal).ToArray();
         _stations = db.Workstations.Keys
-            .Where(k => !(db.FarmObjects.TryGetValue(k, out var fo) && fo.Kind == "hive"))
+            .Where(k => !(db.FarmObjects.TryGetValue(k, out var fo) && fo.Kind is "hive" or "tapper"))
             .OrderBy(x => x, StringComparer.Ordinal)
             .ToArray();
         _farmObjects = db.FarmObjects.Keys.OrderBy(x => x, StringComparer.Ordinal).ToArray();
@@ -124,6 +124,7 @@ public partial class Main : Node
         AddChild(new DebugOverlay());
         _hud.BlueprintPicked += id => { _charge.Cancel(); _buildingPick = Math.Max(0, Array.IndexOf(_buildings, id)); _tool = Tool.Build; UpdateToolText(); };
         _hud.FarmObjectPicked += id => { _charge.Cancel(); _farmObjectPick = Math.Max(0, Array.IndexOf(_farmObjects, id)); _tool = Tool.FarmObject; UpdateToolText(); };
+        _hud.StationPicked += id => { _charge.Cancel(); _stationPick = Math.Max(0, Array.IndexOf(_stations, id)); _tool = Tool.PlaceStation; UpdateToolText(); };
         UpdateToolText();
         if (args.Contains("--smoke")) _smoke = new Smoke(_s, this, _world, _roofs, _hud);
     }
@@ -421,15 +422,49 @@ public partial class Main : Node
     private void OpenAt((int X, int Y) t)
     {
         if (t == (Landmarks.GroveShrineX, Landmarks.GroveShrineY)) { OpenShrine(); return; }
-        if (Interaction.At(_s!.Client, _s.Db, t.X, t.Y) is { } target) Open(target);
+        if (ShortcutAt(_s!.Client, t.X, t.Y) is { } sc) { _s.Send(new OpenShortcutIntent { Id = sc.Id }, "Open shortcut"); return; }
+        if (Interaction.At(_s.Client, _s.Db, t.X, t.Y) is { } target) Open(target);
     }
 
     /// <summary>Opens the closest thing in reach; pressing again moves on to the next one.</summary>
     private void OpenNearest()
     {
         var s = _s!;
+        if (NearestClosedShortcut(s.Client) is { } sc) { s.Send(new OpenShortcutIntent { Id = sc.Id }, "Open shortcut"); return; }
         var current = _hud.OpenKind == PanelKind.None ? null : _lastTarget;
         if (Interaction.Next(Interaction.Reachable(s.Client, s.Db), current) is { } next) Open(next); else _hud.Close();
+    }
+
+    private static ShortcutSnapshot? ShortcutAt(GameClient c, int x, int y)
+    {
+        foreach (var sc in c.Shortcuts)
+        {
+            if (sc.Open) continue;
+            var vertical = sc.Id == Farm.Sim.WorldGen.IslandShortcuts.MineGallery;
+            for (var i = 0; i < 3; i++)
+            {
+                var sx = vertical ? sc.X : sc.X + i;
+                var sy = vertical ? sc.Y + i : sc.Y;
+                if (sx == x && sy == y) return sc;
+            }
+        }
+        return null;
+    }
+
+    private static ShortcutSnapshot? NearestClosedShortcut(GameClient c)
+    {
+        foreach (var sc in c.Shortcuts)
+        {
+            if (sc.Open) continue;
+            var vertical = sc.Id == Farm.Sim.WorldGen.IslandShortcuts.MineGallery;
+            for (var i = 0; i < 3; i++)
+            {
+                var sx = vertical ? sc.X : sc.X + i;
+                var sy = vertical ? sc.Y + i : sc.Y;
+                if (Math.Max(Math.Abs(c.TileX - sx), Math.Abs(c.TileY - sy)) <= 3) return sc;
+            }
+        }
+        return null;
     }
 
     private void Open(InteractTarget t)
