@@ -56,5 +56,8 @@ La prédiction locale (`MovementPredictor`) et l'interpolation (`EntityInterpola
 7. **Socle des maîtrises avec bonus passifs** (parallèle à 4–6).
 8. **Objets débloqués par les maîtrises** (arroseur, ruche, scierie, charbonnière, four, enclume, ponts...), un lot par maîtrise.
 
-## 9. Points ouverts (Studio Director)
-- **Rails + wagonnets et foreuse lente :** la spec les inclut, mais le minerai en wagonnet contredit à mon avis la logistique vivante. Recommandation : wagonnets pour le joueur seulement. En attendant la réponse, ils sont en fin d'étape 8.
+## 9. Wagonnets (décision du Studio Director)
+Les rails et wagonnets transportent **le joueur et le minerai**.
+- Proposition technique : les créatures chargent et déchargent les wagonnets aux extrémités ; le rail ne remplace que le trajet. Un arrêt de rail est une source ou une cible de route (§4).
+- Le contenu d'un wagonnet est sauvegardé et compte dans le « maintenir N ». Un rail coupé ne détruit jamais d'objets.
+- Livré en fin d'étape 8, après les routes.
