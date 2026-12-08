@@ -154,4 +154,63 @@ public sealed class MasteryNetTests
                       + rig.Client.QualityInventory.GetValueOrDefault(("sunberry_tart", CookingQualities.MasterworkTag));
         Assert.True(nonNormal > 0, "Expected at least one fine or masterwork dish over 6 cooks at level 10.");
     }
+
+    [Fact]
+    public void StockpileTransfer_DepositAndWithdraw_PreservesMasterworkQuality()
+    {
+        Entity stockpile = null!;
+        var rig = new Rig(
+            startingItems: [new("sunberry_tart", 1, CookingQualities.MasterworkTag)],
+            prep: w => stockpile = Stockpiles.Create(w, Db, 129, 128, 2, 2)!);
+
+        Assert.Equal(1, rig.Client.QualityInventory.GetValueOrDefault(("sunberry_tart", CookingQualities.MasterworkTag)));
+
+        // Deposit into stockpile
+        var dep = rig.Do(new StockpileTransferIntent { StockpileId = stockpile.Id.Value, Item = "sunberry_tart", N = 1, Deposit = true });
+        Assert.Equal(CommandStatus.Ok, dep.Status);
+        rig.Step(2);
+        Assert.Equal(0, rig.Client.Inventory.GetValueOrDefault("sunberry_tart"));
+        Assert.Equal(1, Stockpiles.GetState(stockpile).Items.Count("sunberry_tart", CookingQualities.MasterworkTag));
+
+        // Withdraw back to player inventory
+        var wit = rig.Do(new StockpileTransferIntent { StockpileId = stockpile.Id.Value, Item = "sunberry_tart", N = 1, Deposit = false });
+        Assert.Equal(CommandStatus.Ok, wit.Status);
+        rig.Step(2);
+        Assert.Equal(1, rig.Client.Inventory["sunberry_tart"]);
+        Assert.Equal(1, rig.Client.QualityInventory.GetValueOrDefault(("sunberry_tart", CookingQualities.MasterworkTag)));
+    }
+
+    [Fact]
+    public void ReWateringWetCrop_SucceedsWithZeroXp_SingleAndArea()
+    {
+        var rig = new Rig(startingItems: [new("wheat_seed", 4), new("copper_bar", 5)]);
+        // Enable Smithy + upgrade watering_can to copper so AreaWaterIntent works on 2 tiles.
+        rig.World.Tech.Add(PlayerTools.SmithyTech);
+        Assert.Equal(CommandStatus.Ok, rig.Do(new UpgradeToolIntent { Tool = "watering_can" }).Status);
+
+        // Plant two dry crops at (128, 129) and (129, 129)
+        Assert.Equal(CommandStatus.Ok, rig.Do(new TillIntent { X = 128, Y = 129 }).Status);
+        Assert.Equal(CommandStatus.Ok, rig.Do(new PlantIntent { X = 128, Y = 129, CropId = "wheat" }).Status);
+        Assert.Equal(CommandStatus.Ok, rig.Do(new TillIntent { X = 129, Y = 129 }).Status);
+        Assert.Equal(CommandStatus.Ok, rig.Do(new PlantIntent { X = 129, Y = 129, CropId = "wheat" }).Status);
+        rig.Step(2);
+
+        var waterXp = Db.Masteries[MasteryIds.Farming].XpActions["water"];
+        var xpBefore = rig.Client.MasteryXp[MasteryIds.Farming];
+
+        // First water on dry (128, 129) grants water XP once
+        Assert.Equal(CommandStatus.Ok, rig.Do(new WaterIntent { X = 128, Y = 129 }).Status);
+        rig.Step(2);
+        Assert.Equal(xpBefore + waterXp, rig.Client.MasteryXp[MasteryIds.Farming]);
+
+        // Second water on already-wet (128, 129) still succeeds, with 0 extra XP
+        Assert.Equal(CommandStatus.Ok, rig.Do(new WaterIntent { X = 128, Y = 129 }).Status);
+        rig.Step(2);
+        Assert.Equal(xpBefore + waterXp, rig.Client.MasteryXp[MasteryIds.Farming]);
+
+        // Area water covering 1 wet crop (128, 129) and 1 dry crop (129, 129) grants XP for exactly 1 tile
+        Assert.Equal(CommandStatus.Ok, rig.Do(new AreaWaterIntent { Xs = [128, 129], Ys = [129, 129] }).Status);
+        rig.Step(2);
+        Assert.Equal(xpBefore + 2 * waterXp, rig.Client.MasteryXp[MasteryIds.Farming]);
+    }
 }

@@ -136,6 +136,85 @@ public sealed class MasteryRuleTests
     }
 
     [Fact]
+    public void ResourceNodes_DoubledTreeYield_DoesNotDestroyBaseSaplingsWhenSharingLastSlot()
+    {
+        // Find a world seed where the very first double-wood roll (counter 0) procs at logging level 10 (30%).
+        var world = new World { Seed = 1UL };
+        var player = world.Spawn("player", null, 10, 10);
+        PlayerMasteries.AddXp(Db, player, MasteryIds.Logging, 3200);
+        var procSeed = Enumerable.Range(1, 500)
+            .Select(i => (ulong)i)
+            .First(seed => PlayerMasteries.DeterministicUnit(seed, player.Id.Value, MasteryRollSalts.DoubleWood, 0) < 0.30);
+        world.Seed = procSeed;
+
+        // Spawn a tree with 1 HP left so one hit breaks it; probe base yield on an identical world with level 1 player.
+        var probeWorld = new World { Seed = procSeed };
+        var probePlayer = probeWorld.Spawn("player", null, 10, 10);
+        var probeTree = ResourceNodes.Spawn(probeWorld, Db, "tree", 11, 10)!;
+        probeTree.Data!["hp"] = 1;
+        var probeBag = new Inventory(24);
+        var probeRes = ResourceNodes.Hit(probeWorld, Db, probePlayer, probeBag, probeTree);
+        Assert.True(probeRes.Ok && probeRes.Broke);
+        var baseWood = probeBag.Count("wood");
+        var baseSaplings = probeBag.Count("sapling");
+        Assert.True(baseWood > 0 && baseSaplings > 0);
+
+        // Build the exact tight inventory: 2 slots total, slot 1 has wood with room for EXACTLY baseWood,
+        // slot 2 is empty (needed for saplings). Doubled wood would steal slot 2 and drop saplings if not checked together.
+        var woodStackMax = Db.Items["wood"].Stack;
+        var inv = new Inventory(maxSlots: 2);
+        inv.Add(Db, "wood", woodStackMax - baseWood);
+
+        var tree = ResourceNodes.Spawn(world, Db, "tree", 11, 10)!;
+        tree.Data!["hp"] = 1;
+        var hit = ResourceNodes.Hit(world, Db, player, inv, tree);
+
+        Assert.True(hit.Ok && hit.Broke);
+        Assert.Equal(1UL, PlayerMasteries.GetRollCounter(player)); // bonus roll did run
+        Assert.Equal(woodStackMax, inv.Count("wood"));             // got full base wood
+        Assert.Equal(baseSaplings, inv.Count("sapling"));          // got all base saplings, nothing lost
+    }
+
+    [Fact]
+    public void LogisticsHaul_PreservesNormalFineMasterworkCountsFromHearthToStockpile()
+    {
+        var world = new World { Seed = 55UL };
+        world.Clock.Restore(1, WorldClock.DayBandStartTick, 0);
+        var farming = new Farm.Sim.Farming.FarmingSystem(Db);
+        var loop = new TickLoop(world);
+        loop.AddSystem(farming);
+        var engine = new LogisticsEngine(Db, farming);
+        engine.Install(loop);
+
+        var hearth = Workstations.Place(world, Db, "hearth", 10, 10)!;
+        var st = Workstations.GetState(hearth);
+        st.Output.Add(Db, "sunberry_tart", 1, null);
+        st.Output.Add(Db, "sunberry_tart", 1, CookingQualities.FineTag);
+        st.Output.Add(Db, "sunberry_tart", 1, CookingQualities.MasterworkTag);
+        Workstations.SetState(hearth, st);
+
+        var stockpile = Stockpiles.Create(world, Db, 14, 10, 3, 2)!;
+        var porter = Workers.Spawn(world, Db, "cobble_golem", 12, 10);
+        // Keep porter focused on hauling only
+        foreach (var cap in Db.Species["cobble_golem"].Capabilities.Keys)
+            Workers.SetPriority(porter, cap, cap == "haul" ? 4 : 0);
+
+        for (var i = 0; i < 600; i++)
+        {
+            loop.Step();
+            if (Workstations.GetState(hearth).Output.Total == 0 && Workers.GetState(porter).Carry is null)
+                break;
+        }
+
+        Assert.Equal(0, Workstations.GetState(hearth).Output.Total);
+        var stored = Stockpiles.GetState(stockpile).Items;
+        Assert.Equal(3, stored.Count("sunberry_tart"));
+        Assert.Equal(1, stored.Count("sunberry_tart", null));
+        Assert.Equal(1, stored.Count("sunberry_tart", CookingQualities.FineTag));
+        Assert.Equal(1, stored.Count("sunberry_tart", CookingQualities.MasterworkTag));
+    }
+
+    [Fact]
     public void InventoryQuality_StacksSeparately_RemovesLowestFirst_AndBoostsSellPrice()
     {
         var world = new World();

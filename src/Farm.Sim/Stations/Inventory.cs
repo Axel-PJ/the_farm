@@ -116,4 +116,33 @@ public sealed class Inventory
         }
         return true;
     }
+
+    /// <summary>
+    /// Moves up to <paramref name="n"/> units of <paramref name="item"/> into <paramref name="dest"/> stack by stack,
+    /// preserving culinary quality and removing only what <paramref name="dest"/> actually accepted.
+    /// </summary>
+    public int MoveTo(ContentDatabase db, Inventory dest, string item, int n)
+    {
+        if (n < 0) throw new ArgumentOutOfRangeException(nameof(n));
+        var moved = 0;
+        foreach (var stack in Stacks.Where(s => s.Item == item).ToList())
+        {
+            if (moved >= n) break;
+            var want = Math.Min(n - moved, stack.N);
+            var put = dest.Add(db, item, want, stack.Quality);
+            if (put <= 0) continue;
+            RemoveQuality(item, put, stack.Quality);
+            moved += put;
+        }
+        return moved;
+    }
+
+    /// <summary>True when every stack in <paramref name="items"/> fits together (accounting for shared free slots).</summary>
+    public bool FitsAll(ContentDatabase db, IEnumerable<ItemStack> items)
+    {
+        var copy = new Inventory(MaxSlots) { Stacks = Stacks.ToList() };
+        foreach (var s in items)
+            if (copy.Add(db, s.Item, s.N, s.Quality) < s.N) return false;
+        return true;
+    }
 }

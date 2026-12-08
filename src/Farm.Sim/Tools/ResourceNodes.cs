@@ -62,11 +62,11 @@ public static class ResourceNodes
             return new(NodeError.None);
         }
 
-        // Breaking hit: every base yield must fit before anything is granted or the node changes.
+        // Breaking hit: every base yield must fit together before anything is granted or the node changes.
         var yield = Roll(def, world.Clock.TickCount, node.X, node.Y);
-        foreach (var y in yield) if (inventory.Room(db, y.Item) < y.N) return new(NodeError.InventoryFull);
+        if (!inventory.FitsAll(db, yield)) return new(NodeError.InventoryFull);
 
-        // Deterministic mastery bonus roll (zero malus: only doubles when the extra items also fit).
+        // Deterministic mastery bonus roll (zero malus: only doubles when all doubled items fit together).
         var bonusChance = def.Tool switch
         {
             "axe" => bonuses.DoubleWoodChance,
@@ -77,7 +77,7 @@ public static class ResourceNodes
         if (bonusChance > 0 && PlayerMasteries.RollChance(world, player, bonusChance, salt))
         {
             var doubled = yield.Select(y => y with { N = y.N * 2 }).ToList();
-            if (doubled.All(y => inventory.Room(db, y.Item) >= y.N))
+            if (inventory.FitsAll(db, doubled))
                 yield = doubled;
         }
 

@@ -76,6 +76,28 @@ public sealed class SaveV7Tests : IDisposable
     }
 
     [Fact]
+    public void WorkerCarryingFineDish_SurvivesSaveLoadWithQuality()
+    {
+        var db = ContentLoader.LoadDirectory(TestPaths.ContentDir, strict: true);
+        var world = new World { Seed = 42UL };
+        var worker = Workers.Spawn(world, db, "cobble_golem", 10, 10);
+        var ws = Workers.GetState(worker);
+        ws.Carry = new Farm.Sim.Stations.ItemStack("sunberry_tart", 1, CookingQualities.FineTag);
+        Workers.SetState(worker, ws);
+
+        var store = new SaveStore(SaveDir);
+        store.Save(world, db.Hash);
+
+        var reloaded = store.Load().World;
+        var loadedWorker = reloaded.Entities.Single(e => e.Kind == Workers.EntityKind);
+        var loadedCarry = Workers.GetState(loadedWorker).Carry;
+        Assert.NotNull(loadedCarry);
+        Assert.Equal("sunberry_tart", loadedCarry.Item);
+        Assert.Equal(1, loadedCarry.N);
+        Assert.Equal(CookingQualities.FineTag, loadedCarry.Quality);
+    }
+
+    [Fact]
     public void GoldenV3Save_IsRefused_AndLeftUntouched()
     {
         var golden = Path.Combine(TestPaths.RepoRoot, "tests", "Farm.Sim.Tests", "Golden", "save_m1_v3");

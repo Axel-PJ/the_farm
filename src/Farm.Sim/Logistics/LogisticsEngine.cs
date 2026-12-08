@@ -1,5 +1,6 @@
 using Farm.Sim.Content;
 using Farm.Sim.Farming;
+using Farm.Sim.Masteries;
 using Farm.Sim.Stations;
 
 namespace Farm.Sim.Logistics;
@@ -264,8 +265,8 @@ public sealed class LogisticsEngine
 
         if (s.Carry is { } carried && carried.Item != StationInteraction.WaterItem && canRetry)
         {
-            var left = carried.N - Stockpiles.StoreNearest(world, _db, e.X, e.Y, carried.Item, carried.N);
-            s.Carry = left > 0 ? new ItemStack(carried.Item, left) : null;
+            var left = carried.N - Stockpiles.StoreNearest(world, _db, e.X, e.Y, carried.Item, carried.N, carried.Quality);
+            s.Carry = left > 0 ? carried with { N = left } : null;
             if (left > 0) _nextSelfCare[e.Id] = Tick + SelfCareRetryTicks;
             else _justFreed = true;
         }
@@ -499,12 +500,12 @@ public sealed class LogisticsEngine
         var keepRemainder = s.Job is { Route.IsValid: true } or { Kind: JobKind.SelfRefuel or JobKind.Eat or JobKind.GoHome or JobKind.ErrandReturn };
         s.Carry = null;
         if (carry.Item == StationInteraction.WaterItem) return;
-        var left = carry.N - Stockpiles.StoreNearest(world, _db, e.X, e.Y, carry.Item, carry.N);
+        var left = carry.N - Stockpiles.StoreNearest(world, _db, e.X, e.Y, carry.Item, carry.N, carry.Quality);
         if (left > 0)
         {
             if (keepRemainder)
             {
-                s.Carry = new ItemStack(carry.Item, left);
+                s.Carry = carry with { N = left };
                 _nextSelfCare[e.Id] = Tick + SelfCareRetryTicks;
             }
             else
@@ -588,10 +589,22 @@ public sealed class LogisticsEngine
                 if (!world.TryGetEntity(stop.Entity, out var src)) return Outcome.Fail;
                 var inv = InventoryOf(src, out var save);
                 if (inv is null) return Outcome.Fail;
-                var take = Math.Min(Math.Min(stop.N, inv.Count(stop.Item!)), sp.Stats.Carry - (s.Carry?.N ?? 0));
-                if (take <= 0 || !inv.Remove(stop.Item!, take)) return Outcome.Fail;
+                string? quality;
+                if (s.Carry is { } existing)
+                {
+                    if (existing.Item != stop.Item!) return Outcome.Fail;
+                    quality = CookingQualities.NormalizeTag(existing.Quality);
+                }
+                else
+                {
+                    var first = inv.Stacks.FirstOrDefault(st => st.Item == stop.Item!);
+                    if (first is null) return Outcome.Fail;
+                    quality = CookingQualities.NormalizeTag(first.Quality);
+                }
+                var take = Math.Min(Math.Min(stop.N, inv.Count(stop.Item!, quality)), sp.Stats.Carry - (s.Carry?.N ?? 0));
+                if (take <= 0 || !inv.RemoveQuality(stop.Item!, take, quality)) return Outcome.Fail;
                 save();
-                s.Carry = new ItemStack(stop.Item!, (s.Carry?.N ?? 0) + take);
+                s.Carry = s.Carry is { } prev ? prev with { N = prev.N + take } : new ItemStack(stop.Item!, take, quality);
                 var job = s.Job!;
                 if (job.Stops[job.Index + 1] is { Action: StopAction.DropOff } drop) drop.N = s.Carry.N;
                 return Outcome.Advance;
@@ -668,8 +681,8 @@ public sealed class LogisticsEngine
         if (Stockpiles.IsStockpile(dst))
         {
             var st = Stockpiles.GetState(dst);
-            var put = Math.Min(left, Stockpiles.Room(_db, st, carry.Item));
-            if (put > 0) { left -= st.Items.Add(_db, carry.Item, put); Stockpiles.SetState(dst, st); }
+            var put = Math.Min(left, Stockpiles.Room(_db, st, carry.Item, carry.Quality));
+            if (put > 0) { left -= st.Items.Add(_db, carry.Item, put, carry.Quality); Stockpiles.SetState(dst, st); }
             if (left > 0)
             {
                 // Destination full or no longer accepting: redirect to the best other stockpile, else give up (items get dropped).
@@ -677,7 +690,7 @@ public sealed class LogisticsEngine
                 if (JobBoard.BestStockpile(snap, carry.Item, e.X, e.Y, exclude: dst.Id, minRoom: 1) is { } alt)
                 {
                     stop.Entity = alt.Zone.Entity.Id;
-                    s.Carry = new ItemStack(carry.Item, left);
+                    s.Carry = carry with { N = left };
                     return Outcome.Continue;
                 }
             }
@@ -690,7 +703,7 @@ public sealed class LogisticsEngine
         {
             var st = Workstations.GetState(dst);
             var put = Math.Min(left, Math.Max(0, _db.Workstations[dst.Def!].InputBuffer - st.Input.Total));
-            if (put > 0) { left -= st.Input.Add(_db, carry.Item, put); Workstations.SetState(dst, st); }
+            if (put > 0) { left -= st.Input.Add(_db, carry.Item, put, carry.Quality); Workstations.SetState(dst, st); }
         }
         else if (Workers.IsWorker(dst) && _db.Species.ContainsKey(dst.Def!) && Workers.GetState(dst) is var t
                  && WorkerStatsCalc.EffectiveSpecies(_db, t).Upkeep.Power is { } pw)
@@ -706,7 +719,7 @@ public sealed class LogisticsEngine
         }
         else return Outcome.Fail;
 
-        s.Carry = left > 0 ? new ItemStack(carry.Item, left) : null;
+        s.Carry = left > 0 ? carry with { N = left } : null;
         return left > 0 ? Outcome.Fail : Outcome.Advance;
     }
 

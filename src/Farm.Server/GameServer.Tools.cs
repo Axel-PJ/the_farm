@@ -18,12 +18,13 @@ public sealed partial class GameServer
     }
 
     /// <summary>Validates the wire tile list (untrusted) then runs the all-or-nothing area command.</summary>
-    private void AreaCommand(Session s, CommandMsg msg, List<int>? xs, List<int>? ys, Func<List<(int X, int Y)>, AreaResult> run, bool spendsInventory, string? masteryAction = null)
+    private void AreaCommand(Session s, CommandMsg msg, List<int>? xs, List<int>? ys, Func<List<(int X, int Y)>, AreaResult> run, bool spendsInventory, string? masteryAction = null, Func<int>? masteryCount = null)
     {
         if (xs is null || ys is null || xs.Count != ys.Count || xs.Count > AreaShapes.AbsoluteMaxTiles) { Ack(s, msg.ClientSeq, CommandStatus.Invalid, "Bad tile list."); return; }
         var r = run(xs.Select((x, i) => (x, ys[i])).ToList());
         if (!r.Ok) { Ack(s, msg.ClientSeq, r.Error is AreaError.UnknownTool or AreaError.NoTiles or AreaError.DuplicateTile ? CommandStatus.Invalid : CommandStatus.Rejected, r.ToString()); return; }
-        var granted = masteryAction is not null && r.Applied > 0 && GrantMasteryAction(s, MasteryIds.Farming, masteryAction, r.Applied);
+        var xpUnits = masteryCount is not null ? masteryCount() : r.Applied;
+        var granted = masteryAction is not null && xpUnits > 0 && GrantMasteryAction(s, MasteryIds.Farming, masteryAction, xpUnits);
         if (spendsInventory) { PersistInventory(s); SendInventory(s); }
         else if (granted) SendInventory(s);
         Ack(s, msg.ClientSeq, CommandStatus.Ok);

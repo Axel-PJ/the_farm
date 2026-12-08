@@ -344,7 +344,7 @@ public sealed partial class GameServer : IDisposable
             if (_opt.StartingTreasury > 0 && !Players().Any()) World.Treasury += _opt.StartingTreasury;
             player = World.Spawn(PlayerKind, null, _opt.SpawnX, _opt.SpawnY);
             var inv = new Inventory(_opt.InventorySlots);
-            foreach (var st in _opt.StartingItems) if (_db.Items.ContainsKey(st.Item)) inv.Add(_db, st.Item, st.N);
+            foreach (var st in _opt.StartingItems) if (_db.Items.ContainsKey(st.Item)) inv.Add(_db, st.Item, st.N, st.Quality);
             player.Data = new JsonObject { ["id_hash"] = idHash, ["slot"] = slot, ["name"] = "", ["inventory"] = JsonSerializer.SerializeToNode(inv, Json) };
         }
 
@@ -469,7 +469,12 @@ public sealed partial class GameServer : IDisposable
                 Ack(s, msg.ClientSeq, CommandStatus.Ok);
                 return;
             case TillIntent t: Farm(s, msg, t.X, t.Y, w => _farming.Till(w, t.X, t.Y), masteryAction: "till"); return;
-            case WaterIntent t: Farm(s, msg, t.X, t.Y, w => _farming.Water(w, t.X, t.Y), masteryAction: "water"); return;
+            case WaterIntent t:
+            {
+                var wasDry = World.InBounds(t.X, t.Y) && world.TryGetCrop(t.X, t.Y, out var cropBefore) && cropBefore.Moisture <= 0;
+                Farm(s, msg, t.X, t.Y, w => _farming.Water(w, t.X, t.Y), masteryAction: wasDry ? "water" : null);
+                return;
+            }
             case PlantIntent t:
                 if (!_db.Crops.TryGetValue(t.CropId ?? "", out var crop)) { Fail("Unknown crop.", CommandStatus.Invalid); return; }
                 if (crop.Seed is null || s.Inventory.Count(crop.Seed) < 1) { Fail("No seed in inventory."); return; }
@@ -500,7 +505,16 @@ public sealed partial class GameServer : IDisposable
             case UpgradeToolIntent t: UpgradeTool(s, msg, t); return;
             case AreaTillIntent t: AreaCommand(s, msg, t.Xs, t.Ys, tiles => AreaFarming.Till(world, _farming, _db, p, tiles, _opt.InteractRange), false, "till"); return;
             case AreaPlantIntent t: AreaCommand(s, msg, t.Xs, t.Ys, tiles => AreaFarming.Plant(world, _farming, _db, p, s.Inventory, t.CropId ?? "", tiles, _opt.InteractRange), true, "plant"); return;
-            case AreaWaterIntent t: AreaCommand(s, msg, t.Xs, t.Ys, tiles => AreaFarming.Water(world, _farming, _db, p, tiles, _opt.InteractRange), false, "water"); return;
+            case AreaWaterIntent t:
+            {
+                var dryTiles = 0;
+                AreaCommand(s, msg, t.Xs, t.Ys, tiles =>
+                {
+                    dryTiles = tiles.Count(c => World.InBounds(c.X, c.Y) && world.TryGetCrop(c.X, c.Y, out var cropBefore) && cropBefore.Moisture <= 0);
+                    return AreaFarming.Water(world, _farming, _db, p, tiles, _opt.InteractRange);
+                }, false, "water", () => dryTiles);
+                return;
+            }
             case GatherNodeIntent t: Gather(s, msg, t); return;
             case PlantSaplingIntent t: PlantSapling(s, msg, t); return;
             case StationLoadIntent t: Station(s, msg, t.StationId, (st, inv) => _stations.LoadInput(st, inv, t.Item ?? "", t.N)); return;
@@ -573,22 +587,15 @@ public sealed partial class GameServer : IDisposable
         var item = t.Item!;
         var zone = Stockpiles.GetState(e);
         if (DistanceTo(s, e.X, e.Y, zone.W, zone.H) > _opt.InteractRange) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Too far away."); return; }
-        int moved;
         if (t.Deposit)
         {
             if (!Stockpiles.Accepts(_db, zone, item)) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Stockpile does not accept this item."); return; }
-            var want = Math.Min(Math.Min(t.N, s.Inventory.Count(item)), Stockpiles.Room(_db, zone, item));
-            if (want <= 0) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Nothing to deposit or no room."); return; }
-            moved = zone.Items.Add(_db, item, want);
-            s.Inventory.Remove(item, moved);
+            if (s.Inventory.MoveTo(_db, zone.Items, item, t.N) <= 0) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Nothing to deposit or no room."); return; }
         }
         else
         {
-            var want = Math.Min(t.N, zone.Items.Count(item));
-            if (want <= 0) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Nothing to withdraw."); return; }
-            moved = s.Inventory.Add(_db, item, want);
-            if (moved == 0) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Inventory full."); return; }
-            zone.Items.Remove(item, moved);
+            if (zone.Items.Count(item) <= 0) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Nothing to withdraw."); return; }
+            if (zone.Items.MoveTo(_db, s.Inventory, item, t.N) <= 0) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Inventory full."); return; }
         }
         Stockpiles.SetState(e, zone);
         PersistInventory(s); SendInventory(s);
