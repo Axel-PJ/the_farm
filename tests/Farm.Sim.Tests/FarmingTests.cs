@@ -390,48 +390,6 @@ public sealed class FarmingTests : IDisposable
     }
 
     [Fact]
-    public void V1Save_MigratesToV2_KeepingTilesAndAddingNoCrops()
-    {
-        var old = new World();
-        old.SetTile(0, 0, new Tile(3, 0));
-        old.SetTile(17, 33, new Tile(7, Tile.IndoorFlag));
-        old.Treasury = 99;
-        old.Spawn("station", "mill", 20, 20);
-        var path = Path.Combine(_dir, "save");
-        new SaveStore(path, new SaveMigrator(1)).Save(old, "h"); // schema_version 1
-        DowngradeChunksToFormat1(path);
-        Assert.Equal(1, JsonSchemaVersion());
-        Assert.Equal(ChunkCodec.V1FileSize, new FileInfo(Path.Combine(path, "chunks", "0_0.bin")).Length);
-
-        var loaded = new SaveStore(path).Load().World; // default migrator: v1 -> v2
-        Assert.Equal(new Tile(3, 0), loaded.GetTile(0, 0));
-        Assert.Equal(new Tile(7, Tile.IndoorFlag), loaded.GetTile(17, 33));
-        Assert.Equal(99, loaded.Treasury);
-        Assert.Equal(1, loaded.EntityCount);
-        Assert.Empty(loaded.AllCrops());
-
-        // The migrated world is fully farmable and re-saves at v2.
-        Assert.True(_farm.Till(loaded, 0, 1).Ok);
-        Assert.True(_farm.Plant(loaded, 0, 1, "wheat").Ok);
-        var store = new SaveStore(path);
-        store.Save(loaded, "h");
-        Assert.Equal(SaveFormat.CurrentVersion, JsonSchemaVersion());
-        Assert.Single(store.Load().World.AllCrops());
-    }
-
-    [Fact]
-    public void Migration_RejectsMalformedV1Chunk()
-    {
-        var doc = new SaveDocument
-        {
-            World = new JsonObject { ["schema_version"] = 1 },
-            Entities = new JsonObject { ["schema_version"] = 1 },
-            Chunks = new() { [new ChunkCoord(0, 0)] = new byte[10] },
-        };
-        Assert.Throws<SaveException>(() => new ChunkFormatV1ToV2().Migrate(doc));
-    }
-
-    [Fact]
     public void Decode_RejectsFormat1_AndCorruptCropLists()
     {
         var bytes = ChunkCodec.Encode(new ChunkCoord(0, 0), new Chunk());
@@ -450,17 +408,5 @@ public sealed class FarmingTests : IDisposable
         using var fs = File.OpenRead(Path.Combine(_dir, "save", "world.json.gz"));
         using var gz = new GZipStream(fs, CompressionMode.Decompress);
         return JsonNode.Parse(gz)!["schema_version"]!.GetValue<int>();
-    }
-
-    /// <summary>Rewrites every chunk file as a genuine format-1 file (what a pre-farming build wrote).</summary>
-    private static void DowngradeChunksToFormat1(string savePath)
-    {
-        foreach (var f in Directory.GetFiles(Path.Combine(savePath, "chunks"), "*.bin"))
-        {
-            var b = File.ReadAllBytes(f);
-            var v1 = b[..ChunkCodec.V1FileSize];
-            v1[4] = 1;
-            File.WriteAllBytes(f, v1);
-        }
     }
 }

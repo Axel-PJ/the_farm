@@ -217,19 +217,6 @@ public sealed class EconomyTests : IDisposable
         Assert.Equal(["contract_jam_order"], back.Contracts.Completed);
     }
 
-    [Fact]
-    public void V2Save_MigratesToV3_WithEmptyContracts()
-    {
-        var w = new World { Treasury = 42 };
-        w.Tech.Add(Tech.TownLedger);
-        new SaveStore(Path.Combine(_dir, "old"), new SaveMigrator(2)).Save(w, Db.Hash); // a v2-era save
-        Assert.True(SaveFormat.CurrentVersion >= 3);
-        var back = new SaveStore(Path.Combine(_dir, "old")).Load().World; // current build runs the v2 -> v3 step
-        Assert.Equal(42, back.Treasury);
-        Assert.Contains(Tech.TownLedger, back.Tech);
-        Assert.Empty(back.Contracts.Completed);
-    }
-
     // ---------------------------------------------------------------- over the wire (server-authoritative)
 
     private static SoloHost NewHost(long treasury)

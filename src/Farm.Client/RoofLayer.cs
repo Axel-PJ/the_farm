@@ -13,10 +13,21 @@ public partial class RoofLayer : Node2D
     private static readonly Color Ink = new("211c2b");
     private readonly Dictionary<ulong, float> _openness = [];
     private List<RoofedStructure> _roofs = [];
+    private object? _sites;
+    private (Footprint Area, bool Valid)? _blueprint;
 
     public GameSession? Session { get; set; }
     /// <summary>Blueprint under the cursor while the build tool is selected.</summary>
-    public (Footprint Area, bool Valid)? Blueprint { get; set; }
+    public (Footprint Area, bool Valid)? Blueprint
+    {
+        get => _blueprint;
+        set
+        {
+            if (Nullable.Equals(_blueprint, value)) return;
+            _blueprint = value;
+            QueueRedraw();
+        }
+    }
 
     /// <summary>0 (roof on) .. 1 (lifted) for a structure, or null when it has no roof.</summary>
     public float? Openness(ulong id) => _openness.TryGetValue(id, out var v) ? v : null;
@@ -27,15 +38,22 @@ public partial class RoofLayer : Node2D
         var (lx, ly) = s.LocalPosition;
         var tx = (int)Math.Floor(lx / Farm.Sim.WorldConstants.SubTile);
         var ty = (int)Math.Floor(ly / Farm.Sim.WorldConstants.SubTile);
-        _roofs = ConstructionView.Roofed(s.Client, s.Db).ToList();
+        var roofs = ConstructionView.Roofed(s.Client, s.Db).ToList();
+        // Sites carry the progress bars and labels.
+        var changed = !roofs.SequenceEqual(_roofs) || !ReferenceEquals(_sites, s.Client.Sites);
+        _roofs = roofs;
+        _sites = s.Client.Sites;
         foreach (var gone in _openness.Keys.Where(k => _roofs.All(r => r.Id != k)).ToList()) _openness.Remove(gone);
         foreach (var r in _roofs)
         {
             var inside = r.Area.Contains(tx, ty);
             // A roof seen for the first time starts in its resting state, so nothing animates on join.
-            _openness[r.Id] = _openness.TryGetValue(r.Id, out var v) ? RoofFade.Step(v, inside, delta) : inside ? 1f : 0f;
+            var known = _openness.TryGetValue(r.Id, out var v);
+            var next = known ? RoofFade.Step(v, inside, delta) : inside ? 1f : 0f;
+            changed |= !known || next != v;
+            _openness[r.Id] = next;
         }
-        QueueRedraw();
+        if (changed) QueueRedraw();
     }
 
     public override void _Draw()

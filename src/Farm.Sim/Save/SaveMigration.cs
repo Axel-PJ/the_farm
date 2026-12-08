@@ -42,10 +42,18 @@ public sealed class SaveMigrator
             if (!_byFrom.TryAdd(m.FromVersion, m)) throw new ArgumentException($"Duplicate migration from v{m.FromVersion}.", nameof(migrations));
     }
 
-    /// <summary>Migrator for the shipped format: current version plus every historical step.</summary>
-    public static SaveMigrator Default { get; } = new(SaveFormat.CurrentVersion, [new ChunkFormatV1ToV2(), new ContractsV2ToV3(), new M2DefaultsV3ToV4(), new FavorsV4ToV5(), new KeepsakesV5ToV6()]);
+    /// <summary>Migrator for the shipped format. No migration: saves older than v7 are refused (ADR-008 §7).</summary>
+    public static SaveMigrator Default { get; } = new(SaveFormat.CurrentVersion);
 
     public int CurrentVersion { get; }
+
+    /// <summary>True when a save at <paramref name="fromVersion"/> needs no step, or every step up to <see cref="CurrentVersion"/> is registered.</summary>
+    public bool CanMigrate(int fromVersion)
+    {
+        for (var v = fromVersion; v < CurrentVersion; v++)
+            if (!_byFrom.ContainsKey(v)) return false;
+        return true;
+    }
 
     public void Migrate(SaveDocument doc)
     {
@@ -68,7 +76,7 @@ public sealed class SaveMigrator
 public static class SaveFormat
 {
     /// <summary>Bump together with a new <see cref="ISaveMigration"/> whenever any persisted shape changes.</summary>
-    public const int CurrentVersion = 6; // v2: chunks carry crops (M1 Step 3); v3: contract progress in world.json.gz (M1 Step 9); v4: M2 extension slot (ADR-006); v5: partial favor deliveries in m2.favors (#85); v6: worker keepsake_item (M2.5)
+    public const int CurrentVersion = 7; // v7: world_seed (M3a, ADR-008); no migration from v6 or earlier
     public const string WorldFile = "world.json.gz";
     public const string EntitiesFile = "entities.json.gz";
     public const string ChunksDir = "chunks";

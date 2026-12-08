@@ -197,30 +197,4 @@ public sealed class FavorTests : IDisposable
         Assert.True(Give(back, Inv(("stone", 14), ("mana_fuel", 4)), "bob").Completed);
         Assert.Contains("Delivered by ada, bob.", back.Ledger[^1].Message);
     }
-
-    [Fact]
-    public void V4Save_MigratesWithNoFavorProgress()
-    {
-        var path = Path.Combine(_dir, "v4");
-        new SaveStore(path).Save(NewWorld(), "hash");
-        foreach (var name in new[] { SaveFormat.WorldFile, SaveFormat.EntitiesFile })
-            Rewrite(Path.Combine(path, name), json =>
-            {
-                json["schema_version"] = 4;
-                if (name == SaveFormat.WorldFile) json["m2"] = new JsonObject(); // the v4 shape
-            });
-
-        var back = new SaveStore(path).Load().World;
-        Assert.Empty(back.Favors.Open);
-        Assert.True(Give(back, Inv(("stone", 1))).Ok);
-    }
-
-    private static void Rewrite(string file, Action<JsonObject> edit)
-    {
-        JsonObject json;
-        using (var gz = new GZipStream(File.OpenRead(file), CompressionMode.Decompress)) json = JsonNode.Parse(gz)!.AsObject();
-        edit(json);
-        using var o = new GZipStream(File.Create(file), CompressionLevel.Fastest);
-        o.Write(Encoding.UTF8.GetBytes(json.ToJsonString()));
-    }
 }

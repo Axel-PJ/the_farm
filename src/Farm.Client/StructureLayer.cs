@@ -1,5 +1,6 @@
 using Farm.Protocol;
 using Farm.Protocol.Client;
+using Farm.Sim;
 using Godot;
 
 namespace Farm.Client;
@@ -12,9 +13,56 @@ public partial class StructureLayer : Node2D
 {
     private static readonly Color Ink = new("211c2b");
 
-    public GameSession? Session { get; set; }
+    private readonly Dictionary<ChunkCoord, (ReplicatedChunk Ref, uint Version)> _chunks = [];
+    private object? _nodes, _buildings, _sites, _beds;
+    private bool _ready, _shaking;
 
-    public override void _Process(double delta) => QueueRedraw();
+    public GameSession? Session { get; set; }
+    /// <summary>Horizontal offset in pixels of a resource node, by id.</summary>
+    public Func<ulong, int>? NodeShakePx { get; set; }
+
+    /// <summary>True redraws every frame; going back to false redraws once more, to put the nodes back in place.</summary>
+    public bool Shaking
+    {
+        get => _shaking;
+        set
+        {
+            if (_shaking == value) return;
+            _shaking = value;
+            QueueRedraw();
+        }
+    }
+
+    public override void _Process(double delta)
+    {
+        var ready = Session is { Ready: true };
+        var changed = ready != _ready;
+        _ready = ready;
+        if (ready)
+        {
+            var c = Session!.Client;
+            // Every StructureSync brings new lists, so a reference check is enough.
+            changed |= !ReferenceEquals(_nodes, c.ResourceNodes) || !ReferenceEquals(_buildings, c.Buildings)
+                || !ReferenceEquals(_sites, c.Sites) || !ReferenceEquals(_beds, c.Beds) || ChunksChanged(c.Chunks);
+            (_nodes, _buildings, _sites, _beds) = (c.ResourceNodes, c.Buildings, c.Sites, c.Beds);
+        }
+        if (changed || Shaking) QueueRedraw();
+    }
+
+    /// <summary>True when a chunk was loaded, unloaded, replaced or updated since the previous call.</summary>
+    private bool ChunksChanged(Dictionary<ChunkCoord, ReplicatedChunk> chunks)
+    {
+        var same = chunks.Count == _chunks.Count;
+        foreach (var (coord, chunk) in chunks)
+        {
+            if (!same) break;
+            same = _chunks.TryGetValue(coord, out var seen) && ReferenceEquals(seen.Ref, chunk) && seen.Version == chunk.Version;
+        }
+        if (same) return false;
+        _chunks.Clear();
+        foreach (var (coord, chunk) in chunks) _chunks[coord] = (chunk, chunk.Version);
+        return true;
+    }
 
     public override void _Draw()
     {
@@ -74,7 +122,7 @@ public partial class StructureLayer : Node2D
     private void DrawResourceNode(GameSession s, ResourceNodeSnapshot n)
     {
         const int T = Atlas.TilePx;
-        var o = new Vector2(n.X * T, n.Y * T);
+        var o = new Vector2(n.X * T + (NodeShakePx?.Invoke(n.Id) ?? 0), n.Y * T);
         var mid = o + new Vector2(T / 2, T / 2);
         if (n.Def == "tree")
         {

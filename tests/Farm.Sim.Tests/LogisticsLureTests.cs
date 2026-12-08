@@ -6,6 +6,7 @@ using Farm.Sim.Stations;
 
 namespace Farm.Sim.Tests;
 
+[Collection(TickTimingCollection.Name)]
 public sealed class LogisticsLureTests : IDisposable
 {
     private const int Hour = WorldClock.TicksPerHour;
