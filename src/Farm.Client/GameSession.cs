@@ -26,6 +26,7 @@ public sealed class GameSession : IDisposable
     private int _prevX, _prevY; // predicted position before the last tick, for drawing between ticks
     private double _saveAccum;
     private readonly Dictionary<uint, string> _sent = [];
+    private readonly FeedbackTracker _feedback = new();
 
     public GameSession(ContentDatabase db, GameClient client, SoloHost? solo, SaveStore? store, LanHost? lan = null)
     {
@@ -36,8 +37,14 @@ public sealed class GameSession : IDisposable
             Sleep.OnAck(a);
             _sent.Remove(a.ClientSeq, out var what);
             LastMessage = a.Status == CommandStatus.Ok ? "" : $"{what ?? "Command"}: {(string.IsNullOrEmpty(a.Error) ? a.Status.ToString() : a.Error)}";
+            if (_feedback.OnAck(a) is { } cue) Feedback?.Invoke(cue);
         };
     }
+
+    /// <summary>Raised as soon as a tool command is sent, before the server answers.</summary>
+    public event Action? ToolUsed;
+    /// <summary>Raised when the server accepts a command that has effects to play.</summary>
+    public event Action<FeedbackCue>? Feedback;
 
     public ContentDatabase Db => _db;
     public GameClient Client { get; }
@@ -125,6 +132,11 @@ public sealed class GameSession : IDisposable
     {
         var seq = Client.Send(intent);
         _sent[seq] = what;
+        var tile = Predictor is { } p ? (p.X / WorldConstants.SubTile, p.Y / WorldConstants.SubTile) : (Client.TileX, Client.TileY);
+        _feedback.Sent(seq, intent, Client.ResourceNodes, tile);
+        // The hand-tool rows of the FeedbackTracker table; placing and forging swing nothing.
+        if (intent is TillIntent or AreaTillIntent or WaterIntent or AreaWaterIntent or PlantIntent or AreaPlantIntent
+            or PlantSaplingIntent or HarvestIntent or GatherNodeIntent) ToolUsed?.Invoke();
         if (intent is SleepIntent sl) Sleep.Sent(seq, sl.Sleeping);
         else if (intent is RespawnIntent) Sleep.Sent(seq, false); // respawning gets you out of bed
         return seq;
