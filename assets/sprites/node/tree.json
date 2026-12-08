@@ -1,0 +1,58 @@
+{
+  "id": "tree",
+  "width": 16,
+  "height": 24,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "u": "#3b2a26",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "z": "#b98d5e",
+    "q": "#2d4a34",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763"
+  },
+  "parts": {
+    "trunk": [
+      "..zwwk..",
+      "..zwku..",
+      "..zwku..",
+      "..zwkku.",
+      "..wzkku.",
+      ".zwkkku.",
+      ".zwwkku.",
+      "zzwkkkuu",
+      "zk.wk.ku"
+    ],
+    "crown": [
+      "....vvvvll....",
+      "..vvvvlllllg..",
+      ".vvvllllllggg.",
+      ".vvlllvvllggq.",
+      "vvlllvvvllgggq",
+      "vlllllvllggggq",
+      "llvvvvllggggqq",
+      "llvvllllgggqqq",
+      "gllllgggggqqqq",
+      "ggllgggglggqqq",
+      "ggggggggllgqqq",
+      "qqggqgggllqqqq",
+      ".qqqqqqqqqqqq.",
+      "..qqqq..qqqq..",
+      "...qq....qq..."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 400,
+        "layers": [
+          { "part": "trunk", "x": 4, "y": 14 },
+          { "part": "crown", "x": 1, "y": 1 }
+        ]
+      }
+    ]
+  }
+}

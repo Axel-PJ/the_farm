@@ -1,0 +1,39 @@
+{
+  "id": "rich_mulch",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "u": "#3b2a26",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763"
+  },
+  "parts": {
+    "mound": [
+      ".....vv.....",
+      "...v.vl.l...",
+      "...vlgglg...",
+      "....gggk....",
+      "..kkwwgkkk..",
+      ".kwwkkkkwwk.",
+      "kwkkwkkwkkwk",
+      "kkwkkkkkkwku",
+      "ukkkwukkkkuu",
+      "uuuuuuuuuuuu"
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "mound", "x": 2, "y": 3 }
+        ]
+      }
+    ]
+  }
+}

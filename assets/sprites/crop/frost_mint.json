@@ -1,0 +1,128 @@
+{
+  "id": "frost_mint",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "u": "#3b2a26",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "x": "#3e6b4a",
+    "j": "#5f9a5c",
+    "W": "#1f3f57",
+    "T": "#3a6f8f",
+    "B": "#6a9bb5",
+    "I": "#a9c9d8",
+    "L": "#d6dcf5"
+  },
+  "parts": {
+    "soil": [
+      "..wwwwww..",
+      "kwwwwkwwkk",
+      ".ukkkkkku."
+    ],
+    "shoot": [
+      "I..I",
+      "jxxj",
+      ".jx.",
+      ".xT."
+    ],
+    "stem": [
+      "...Ij...",
+      ".IjxxjI.",
+      "BjxxxxjB",
+      "..jxxj..",
+      "...xT...",
+      "...xT..."
+    ],
+    "bush": [
+      "..Ijj..jjI..",
+      ".IjjxxjjxxB.",
+      "BjjxxxxxxjjT",
+      ".jxxBjjBxxT.",
+      "..xxjxxjxx..",
+      "...xTxxTx...",
+      "....WTTW...."
+    ],
+    "crown": [
+      "...LI...",
+      "..LjjI..",
+      ".IjxxjB.",
+      "BjxxxxjT",
+      ".TxxxxT."
+    ],
+    "crown_bright": [
+      "...LL...",
+      "..LjjL..",
+      ".IjjxjI.",
+      "BjxxxxjB",
+      ".TxxxxT."
+    ],
+    "spark": [
+      ".I.",
+      "ILI",
+      ".I."
+    ],
+    "glint": [
+      "L"
+    ]
+  },
+  "animations": {
+    "stage0": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "soil", "x": 3, "y": 12 },
+          { "part": "shoot", "x": 6, "y": 9 }
+        ]
+      }
+    ],
+    "stage1": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "soil", "x": 3, "y": 12 },
+          { "part": "stem", "x": 4, "y": 7 }
+        ]
+      }
+    ],
+    "stage2": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "bush", "x": 2, "y": 6 }
+        ]
+      }
+    ],
+    "stage3": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "bush", "x": 2, "y": 6 },
+          { "part": "crown", "x": 4, "y": 2 }
+        ]
+      }
+    ],
+    "ready": [
+      {
+        "ms": 320,
+        "layers": [
+          { "part": "bush", "x": 2, "y": 6 },
+          { "part": "crown", "x": 4, "y": 2 },
+          { "part": "spark", "x": 11, "y": 1 },
+          { "part": "glint", "x": 2, "y": 7 }
+        ]
+      },
+      {
+        "ms": 320,
+        "layers": [
+          { "part": "bush", "x": 2, "y": 6 },
+          { "part": "crown_bright", "x": 4, "y": 2 },
+          { "part": "spark", "x": 2, "y": 2 },
+          { "part": "glint", "x": 12, "y": 6 }
+        ]
+      }
+    ]
+  }
+}

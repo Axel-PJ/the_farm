@@ -1,0 +1,148 @@
+{
+  "id": "golden_melon",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "u": "#3b2a26",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "q": "#2d4a34",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6"
+  },
+  "parts": {
+    "soil": [
+      "..wwwwww..",
+      "kwwwwkwwkk",
+      ".ukkkkkku."
+    ],
+    "sprout": [
+      ".vl.v.",
+      "vllgl.",
+      "..lg..",
+      "..gq.."
+    ],
+    "vine": [
+      "..vv....vv..",
+      ".vllg..gllg.",
+      "vllgllllgglv",
+      ".g..gllg..g.",
+      ".....qq....."
+    ],
+    "vine_full": [
+      ".....vv.....",
+      "..vv.ll.vv..",
+      ".vllgllgllg.",
+      "vllglgglgglv",
+      ".qg.gggg.gq.",
+      "..q..qq..q..",
+      ".....qq....."
+    ],
+    "melon_green": [
+      "..vg..",
+      ".vlgl.",
+      "vllgll",
+      "llglgq",
+      ".ggqg.",
+      "..qq.."
+    ],
+    "melon_gold": [
+      "...vl....",
+      "....g....",
+      "..hycyo..",
+      ".hcyoyct.",
+      "hcyoyoyct",
+      "cyoyoyoct",
+      "tyootootb",
+      ".tootttb.",
+      "..bbbbb.."
+    ],
+    "melon_gold_glow": [
+      "...vl....",
+      "....l....",
+      "..hhyyo..",
+      ".hcyoyct.",
+      "hhyoyoyct",
+      "cyoyoyoct",
+      "tyootootb",
+      ".tootttb.",
+      "..bbbbb.."
+    ],
+    "spark": [
+      ".y.",
+      "yhy",
+      ".y."
+    ],
+    "glint": [
+      "h"
+    ]
+  },
+  "animations": {
+    "stage0": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "soil", "x": 3, "y": 12 },
+          { "part": "sprout", "x": 5, "y": 9 }
+        ]
+      }
+    ],
+    "stage1": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "soil", "x": 3, "y": 12 },
+          { "part": "vine", "x": 2, "y": 9 }
+        ]
+      }
+    ],
+    "stage2": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "vine_full", "x": 2, "y": 7 },
+          { "part": "melon_green", "x": 5, "y": 6 }
+        ]
+      }
+    ],
+    "stage3": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "vine_full", "x": 2, "y": 7 },
+          { "part": "melon_gold", "x": 3, "y": 4 }
+        ]
+      }
+    ],
+    "ready": [
+      {
+        "ms": 320,
+        "layers": [
+          { "part": "vine_full", "x": 2, "y": 7 },
+          { "part": "melon_gold", "x": 3, "y": 4 },
+          { "part": "spark", "x": 11, "y": 2 },
+          { "part": "glint", "x": 5, "y": 6 }
+        ]
+      },
+      {
+        "ms": 320,
+        "layers": [
+          { "part": "vine_full", "x": 2, "y": 7 },
+          { "part": "melon_gold_glow", "x": 3, "y": 4 },
+          { "part": "spark", "x": 2, "y": 3 },
+          { "part": "glint", "x": 12, "y": 7 }
+        ]
+      }
+    ]
+  }
+}

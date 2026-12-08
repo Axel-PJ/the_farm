@@ -1,0 +1,42 @@
+{
+  "id": "mana_bloom_seed",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "N": "#1d2440",
+    "M": "#33406b",
+    "n": "#7d8fc4",
+    "D": "#145a66",
+    "E": "#1fa3b0",
+    "e": "#46e6e0",
+    "C": "#c4fff9"
+  },
+  "parts": {
+    "pouch": [
+      "..nMnMn...",
+      "..MnMnM...",
+      "..NNNNN...",
+      ".nMMMMMN..",
+      "nMMMMMMMN.",
+      "nMMDEeMMMN",
+      "nMMeCCeMMN",
+      "nMMeCCeMMN",
+      "MMMEeeEMMN",
+      "MMNDDDNNNN",
+      ".MNNNNNNN.",
+      "..NNNNNN.."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "pouch", "x": 3, "y": 2 }
+        ]
+      }
+    ]
+  }
+}

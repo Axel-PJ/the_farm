@@ -1,0 +1,36 @@
+{
+  "id": "stone",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "d": "#3c3f4a",
+    "s": "#5d6170",
+    "m": "#8b8f99",
+    "f": "#bcbfc4"
+  },
+  "parts": {
+    "stones": [
+      "..mmmmm.....",
+      ".mffffmms...",
+      "mfmmmmmssd..",
+      "mmmmmssddmm.",
+      "sssssddimffm",
+      ".dddddismmms",
+      ".imffmsisssd",
+      "mffmmmsdddd.",
+      "ssssddd....."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "stones", "x": 2, "y": 4 }
+        ]
+      }
+    ]
+  }
+}

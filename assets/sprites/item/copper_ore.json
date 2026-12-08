@@ -1,0 +1,40 @@
+{
+  "id": "copper_ore",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "d": "#3c3f4a",
+    "s": "#5d6170",
+    "m": "#8b8f99",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a"
+  },
+  "parts": {
+    "ore": [
+      "...smms.....",
+      "..smmmyoa...",
+      ".smsssoabm..",
+      "smmsdmmbsss.",
+      "sdbyoamsssd.",
+      "sdyoabddddsd",
+      "ddaaodssaaod",
+      ".dddddssyobd",
+      "..ddddddbddd",
+      "...dddddddd."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "ore", "x": 2, "y": 3 }
+        ]
+      }
+    ]
+  }
+}

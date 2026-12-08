@@ -1,0 +1,41 @@
+{
+  "id": "amber_pumpkin",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a"
+  },
+  "parts": {
+    "pumpkin": [
+      "....vv......",
+      ".....lg.....",
+      ".....gg.....",
+      ".yyoo..aooy.",
+      "yooyaoyooaoy",
+      "ooayoooaaooa",
+      "ooaoooaaooab",
+      "ooabaooaabob",
+      "oabaaooabaab",
+      ".baabbaabab.",
+      "..bbb..bbb.."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "pumpkin", "x": 2, "y": 2 }
+        ]
+      }
+    ]
+  }
+}

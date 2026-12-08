@@ -1,0 +1,44 @@
+{
+  "id": "starlight_nectar",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "z": "#b98d5e",
+    "N": "#1d2440",
+    "M": "#33406b",
+    "n": "#7d8fc4",
+    "L": "#d6dcf5",
+    "y": "#ffe08a",
+    "h": "#fff4d6"
+  },
+  "parts": {
+    "vial": [
+      "...wzw...",
+      "...kzk...",
+      "..LnnnM..",
+      "...LnM...",
+      "..LnLLnM.",
+      ".LnnhnnMM",
+      "LnhyyyhnM",
+      "LnnLyyLnM",
+      "MnnnhnnNM",
+      "MnnnnnnNM",
+      ".MNNNNNM.",
+      "..MMMMM.."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "vial", "x": 3, "y": 2 }
+        ]
+      }
+    ]
+  }
+}

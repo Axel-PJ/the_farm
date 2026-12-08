@@ -1,0 +1,70 @@
+{
+  "id": "landmark_smithy",
+  "width": 16,
+  "height": 16,
+  "outline": false,
+  "palette": {
+    "i": "#211c2b",
+    "d": "#3c3f4a",
+    "s": "#5d6170",
+    "m": "#8b8f99",
+    "b": "#7a3f22",
+    "a": "#c66f2c"
+  },
+  "parts": {
+    "wall": [
+      "immmmmssimmmmmss",
+      "isssssddibaaaasd",
+      "idddddssibbbbbdd",
+      "iiiiiiiiiiiiiiii",
+      "mmssimmsssssimms",
+      "ssssidddddddsisd",
+      "ddddidddddddsidb",
+      "iiiiiiiiiiiiiiii",
+      "ibaaaassimmmmmss",
+      "ibbbbbddissssssd",
+      "idddddssidddddds",
+      "iiiiiiiiiiiiiiii",
+      "mmmssimmmmmssims",
+      "sssssiddddddsiss",
+      "dddddiddddddsidd",
+      "iiiiiiiiiiiiiiii"
+    ],
+    "roof": [
+      "mssdmssdmssdmssd",
+      "ssddssddsbddssdd",
+      "idddidddidddiddd",
+      "iiiiiiiiiiiiiiii",
+      "sdmssdmssdmssdms",
+      "ddssddssddsbddss",
+      "ddidddidddidddid",
+      "iiiiiiiiiiiiiiii",
+      "mssbmssdmssdmssd",
+      "ssddsbaddssddssd",
+      "idddidddidddiddd",
+      "iiiiiiiiiiiiiiii",
+      "sdmssdmssdmssdms",
+      "ddssddsbddssddss",
+      "ddidddidddidddid",
+      "iiiiiiiiiiiiiiii"
+    ]
+  },
+  "animations": {
+    "wall": [
+      {
+        "ms": 1000,
+        "layers": [
+          { "part": "wall", "x": 0, "y": 0 }
+        ]
+      }
+    ],
+    "roof": [
+      {
+        "ms": 1000,
+        "layers": [
+          { "part": "roof", "x": 0, "y": 0 }
+        ]
+      }
+    ]
+  }
+}

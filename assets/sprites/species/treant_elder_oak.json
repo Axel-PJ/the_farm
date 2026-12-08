@@ -1,0 +1,250 @@
+{
+  "id": "treant_elder_oak",
+  "width": 32,
+  "height": 32,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "q": "#2d4a34",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763",
+    "u": "#3b2a26",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "z": "#b98d5e",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "t": "#c9a865"
+  },
+  "parts": {
+    "tuft": [
+      "...vv...",
+      ".vvvll..",
+      "..vvlg..",
+      "...gq..."
+    ],
+    "ear_l": [
+      "vv..",
+      "vvl.",
+      ".llg",
+      "..gq"
+    ],
+    "ear_r": [
+      "..vl",
+      ".vlg",
+      "llg.",
+      "qg.."
+    ],
+    "droop_l": [
+      "..lg",
+      ".llg",
+      "vvgq",
+      "vv.."
+    ],
+    "droop_r": [
+      "gl..",
+      "gll.",
+      "qgvl",
+      "..ll"
+    ],
+    "crown": [
+      "......vvvvll....vvvvll......",
+      "....vvvvllllllvvvvlllllg....",
+      "..vvvvlllllllllllllllllgg...",
+      ".vvllllllvvlllvvlllvvlllgg..",
+      "vvllllllvvllllvvllllvvlllgg.",
+      "vlllllggbbllllgbbllllgbbllgq",
+      "lllllgq.ta.lgg.ta.lgg.ta.ggq",
+      "qllggq..gg.qqq.gg.qqq.gg.qq.",
+      ".qqq....q.......q......q...."
+    ],
+    "trunk": [
+      "..zzzzwwwwwwwwkk..",
+      ".zzzzwwwwwwwwkkkk.",
+      "zzzzwwwwwwwwwwkkkk",
+      "zzzwwwwwwwwwwwwkkk",
+      "zzzwwwwwwwwwwwwkkk",
+      "zzwwwwwwwwwwwwkkkk",
+      "zzwwwwwwwwwwwkkkku",
+      ".zzwwwwwwwwwkkkku.",
+      ".zzwwwwwwwwwkkkku.",
+      "zzzwwwwwwwwwkkkkku",
+      "zzwwwwwwwwwwwkkkku",
+      "zzwwwwwwkkwwwwkkku",
+      ".zzwwwwk..kwwkkku.",
+      "..ukku......ukku.."
+    ],
+    "arm_l": [
+      ".vlg",
+      "zzwk",
+      "zzwk",
+      "zwkk",
+      "zwkk",
+      "wkku",
+      ".uu."
+    ],
+    "arm_r": [
+      "lgq.",
+      "wwkk",
+      "wwkk",
+      "wkku",
+      "wkku",
+      "kkuu",
+      ".uu."
+    ],
+    "eyes": [
+      "i....i",
+      "i....i"
+    ],
+    "eyes_closed": [
+      "ii....ii"
+    ],
+    "leg_l": [
+      "zzwwkk",
+      "zwwwkk",
+      "wwkkku",
+      "kkkuuu",
+      ".uuuu."
+    ],
+    "leg_r": [
+      "zzwwkk",
+      "zwwwkk",
+      "wwkkku",
+      "kkkuuu",
+      ".uuuu."
+    ],
+    "roots": [
+      "...zzzzwwwwwwwwwwkkkk...",
+      ".zzwwk..zwwkk..zwwkkkku.",
+      "zwwkk....wkku....wkkkkuu",
+      "uuu......uuuu......uuuu."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 600,
+        "layers": [
+          { "part": "leg_l", "x": 8, "y": 26 },
+          { "part": "leg_r", "x": 18, "y": 26 },
+          { "part": "trunk", "x": 7, "y": 12 },
+          { "part": "arm_l", "x": 4, "y": 14 },
+          { "part": "arm_r", "x": 24, "y": 14 },
+          { "part": "ear_l", "x": 1, "y": 9 },
+          { "part": "ear_r", "x": 27, "y": 9 },
+          { "part": "crown", "x": 2, "y": 3 },
+          { "part": "tuft", "x": 12, "y": 1 },
+          { "part": "eyes", "x": 13, "y": 15 }
+        ]
+      },
+      {
+        "ms": 600,
+        "layers": [
+          { "part": "leg_l", "x": 8, "y": 26 },
+          { "part": "leg_r", "x": 18, "y": 26 },
+          { "part": "trunk", "x": 7, "y": 13 },
+          { "part": "arm_l", "x": 4, "y": 15 },
+          { "part": "arm_r", "x": 24, "y": 15 },
+          { "part": "ear_l", "x": 1, "y": 10 },
+          { "part": "ear_r", "x": 27, "y": 10 },
+          { "part": "crown", "x": 2, "y": 4 },
+          { "part": "tuft", "x": 12, "y": 2 },
+          { "part": "eyes", "x": 13, "y": 16 }
+        ]
+      }
+    ],
+    "walk": [
+      {
+        "ms": 180,
+        "layers": [
+          { "part": "leg_l", "x": 8, "y": 25 },
+          { "part": "leg_r", "x": 18, "y": 26 },
+          { "part": "trunk", "x": 7, "y": 12 },
+          { "part": "arm_l", "x": 4, "y": 15 },
+          { "part": "arm_r", "x": 24, "y": 13 },
+          { "part": "ear_l", "x": 1, "y": 9 },
+          { "part": "ear_r", "x": 27, "y": 9 },
+          { "part": "crown", "x": 2, "y": 3 },
+          { "part": "tuft", "x": 12, "y": 1 },
+          { "part": "eyes", "x": 13, "y": 15 }
+        ]
+      },
+      {
+        "ms": 180,
+        "layers": [
+          { "part": "leg_l", "x": 8, "y": 26 },
+          { "part": "leg_r", "x": 18, "y": 26 },
+          { "part": "trunk", "x": 7, "y": 13 },
+          { "part": "arm_l", "x": 4, "y": 15 },
+          { "part": "arm_r", "x": 24, "y": 15 },
+          { "part": "ear_l", "x": 1, "y": 10 },
+          { "part": "ear_r", "x": 27, "y": 10 },
+          { "part": "crown", "x": 2, "y": 4 },
+          { "part": "tuft", "x": 11, "y": 2 },
+          { "part": "eyes", "x": 13, "y": 16 }
+        ]
+      },
+      {
+        "ms": 180,
+        "layers": [
+          { "part": "leg_l", "x": 8, "y": 26 },
+          { "part": "leg_r", "x": 18, "y": 25 },
+          { "part": "trunk", "x": 7, "y": 12 },
+          { "part": "arm_l", "x": 4, "y": 13 },
+          { "part": "arm_r", "x": 24, "y": 15 },
+          { "part": "ear_l", "x": 1, "y": 9 },
+          { "part": "ear_r", "x": 27, "y": 9 },
+          { "part": "crown", "x": 2, "y": 3 },
+          { "part": "tuft", "x": 12, "y": 1 },
+          { "part": "eyes", "x": 13, "y": 15 }
+        ]
+      },
+      {
+        "ms": 180,
+        "layers": [
+          { "part": "leg_l", "x": 8, "y": 26 },
+          { "part": "leg_r", "x": 18, "y": 26 },
+          { "part": "trunk", "x": 7, "y": 13 },
+          { "part": "arm_l", "x": 4, "y": 15 },
+          { "part": "arm_r", "x": 24, "y": 15 },
+          { "part": "ear_l", "x": 1, "y": 10 },
+          { "part": "ear_r", "x": 27, "y": 10 },
+          { "part": "crown", "x": 2, "y": 4 },
+          { "part": "tuft", "x": 13, "y": 2 },
+          { "part": "eyes", "x": 13, "y": 16 }
+        ]
+      }
+    ],
+    "sleep": [
+      {
+        "ms": 900,
+        "layers": [
+          { "part": "roots", "x": 4, "y": 27 },
+          { "part": "trunk", "x": 7, "y": 13 },
+          { "part": "arm_l", "x": 4, "y": 16 },
+          { "part": "arm_r", "x": 24, "y": 16 },
+          { "part": "droop_l", "x": 1, "y": 12 },
+          { "part": "droop_r", "x": 27, "y": 12 },
+          { "part": "crown", "x": 2, "y": 4 },
+          { "part": "tuft", "x": 12, "y": 2 },
+          { "part": "eyes_closed", "x": 12, "y": 17 }
+        ]
+      },
+      {
+        "ms": 900,
+        "layers": [
+          { "part": "roots", "x": 4, "y": 27 },
+          { "part": "trunk", "x": 7, "y": 14 },
+          { "part": "arm_l", "x": 4, "y": 17 },
+          { "part": "arm_r", "x": 24, "y": 17 },
+          { "part": "droop_l", "x": 1, "y": 13 },
+          { "part": "droop_r", "x": 27, "y": 13 },
+          { "part": "crown", "x": 2, "y": 5 },
+          { "part": "tuft", "x": 12, "y": 3 },
+          { "part": "eyes_closed", "x": 12, "y": 18 }
+        ]
+      }
+    ]
+  }
+}

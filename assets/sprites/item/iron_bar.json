@@ -1,0 +1,35 @@
+{
+  "id": "iron_bar",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "d": "#3c3f4a",
+    "s": "#5d6170",
+    "m": "#8b8f99",
+    "f": "#bcbfc4",
+    "h": "#fff4d6"
+  },
+  "parts": {
+    "ingot": [
+      "...mmmmmm...",
+      "..mhhfffmm..",
+      ".mmfffffmms.",
+      "mmmmmmmmsssd",
+      "sssssssddddd",
+      "dddddddddddd",
+      ".dddddddddd."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "ingot", "x": 2, "y": 5 }
+        ]
+      }
+    ]
+  }
+}

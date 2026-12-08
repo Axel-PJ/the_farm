@@ -1,0 +1,37 @@
+{
+  "id": "wood",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "u": "#3b2a26",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "z": "#b98d5e",
+    "c": "#e8d39a"
+  },
+  "parts": {
+    "logs": [
+      "...zzzzwwww.",
+      "..zcczzwwwwk",
+      "..zcwzzkkkkk",
+      "..iiiuiiiiuk",
+      ".zzzzwizcczw",
+      "zcczzwizcwzk",
+      "zcwzzwizwwzk",
+      "zwwzzk.uuuu.",
+      ".uuuu......."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "logs", "x": 2, "y": 4 }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "id": "amber_pumpkin",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "u": "#3b2a26",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "q": "#2d4a34",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "h": "#fff4d6"
+  },
+  "parts": {
+    "soil": [
+      "..wwwwww..",
+      "kwwwwkwwkk",
+      ".ukkkkkku."
+    ],
+    "sprout": [
+      ".vl.v.",
+      "vllgl.",
+      "..lg..",
+      "..gq.."
+    ],
+    "broad_leaves": [
+      "..vv....vv..",
+      ".vllg..gllg.",
+      "vvllgllgllgg",
+      "vllllggllggg",
+      ".gllgqqgllq.",
+      "..qq....qq.."
+    ],
+    "gourd_small": [
+      "..lg..",
+      ".voov.",
+      "vloaol",
+      "looaol",
+      ".baab.",
+      "..bb.."
+    ],
+    "pumpkin": [
+      "....vv......",
+      ".....lg.....",
+      ".yoo.gg.aoy.",
+      "yooayooaaooy",
+      "ooayoooaaooa",
+      "ooaoooaaooab",
+      "oabaooaaboab",
+      ".baabbaabab.",
+      "..bbb..bbb.."
+    ],
+    "pumpkin_glow": [
+      "....vv......",
+      ".....lg.....",
+      ".hyo.gg.aoy.",
+      "hyoayooaaooy",
+      "ooayoooaaooa",
+      "ooaoooaaooab",
+      "oabaooaaboab",
+      ".baabbaabab.",
+      "..bbb..bbb.."
+    ],
+    "spark": [
+      ".y.",
+      "yhy",
+      ".y."
+    ],
+    "glint": [
+      "h"
+    ]
+  },
+  "animations": {
+    "stage0": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "soil", "x": 3, "y": 12 },
+          { "part": "sprout", "x": 5, "y": 9 }
+        ]
+      }
+    ],
+    "stage1": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "soil", "x": 3, "y": 12 },
+          { "part": "broad_leaves", "x": 2, "y": 8 }
+        ]
+      }
+    ],
+    "stage2": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "broad_leaves", "x": 2, "y": 8 },
+          { "part": "gourd_small", "x": 5, "y": 7 }
+        ]
+      }
+    ],
+    "stage3": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "broad_leaves", "x": 2, "y": 8 },
+          { "part": "pumpkin", "x": 2, "y": 4 }
+        ]
+      }
+    ],
+    "ready": [
+      {
+        "ms": 320,
+        "layers": [
+          { "part": "broad_leaves", "x": 2, "y": 8 },
+          { "part": "pumpkin", "x": 2, "y": 4 },
+          { "part": "spark", "x": 11, "y": 2 },
+          { "part": "glint", "x": 4, "y": 6 }
+        ]
+      },
+      {
+        "ms": 320,
+        "layers": [
+          { "part": "broad_leaves", "x": 2, "y": 8 },
+          { "part": "pumpkin_glow", "x": 2, "y": 4 },
+          { "part": "spark", "x": 1, "y": 3 },
+          { "part": "glint", "x": 12, "y": 7 }
+        ]
+      }
+    ]
+  }
+}

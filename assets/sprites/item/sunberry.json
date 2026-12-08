@@ -1,0 +1,42 @@
+{
+  "id": "sunberry",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763",
+    "r": "#8e3245",
+    "p": "#d1586a",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "h": "#fff4d6"
+  },
+  "parts": {
+    "cluster": [
+      "....gl.v...",
+      "..vvllgll..",
+      "...gggll...",
+      ".hyoo..hyo.",
+      "hyoop.hyoop",
+      "yoopr.yoopr",
+      "ooprr.ooprr",
+      ".rrrhyoo.r.",
+      "...hyoopr..",
+      "...yooprr..",
+      "....rrrr..."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "cluster", "x": 2, "y": 2 }
+        ]
+      }
+    ]
+  }
+}

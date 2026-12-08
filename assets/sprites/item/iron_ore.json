@@ -1,0 +1,38 @@
+{
+  "id": "iron_ore",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "d": "#3c3f4a",
+    "s": "#5d6170",
+    "m": "#8b8f99",
+    "f": "#bcbfc4",
+    "h": "#fff4d6"
+  },
+  "parts": {
+    "ore": [
+      "...dssd.....",
+      "..dsmmhfms..",
+      ".dssmhffmsd.",
+      "dssdsmmmddsd",
+      "ddhmfsdsssd.",
+      "ddhffmddddsd",
+      "ssmmfddsffhd",
+      ".dddsssdsfmd",
+      "..ddddddssdd",
+      "...dddddddd."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "ore", "x": 2, "y": 3 }
+        ]
+      }
+    ]
+  }
+}

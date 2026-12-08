@@ -1,0 +1,40 @@
+{
+  "id": "flour",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "b": "#7a3f22",
+    "w": "#8a6142",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "o": "#f2a83b"
+  },
+  "parts": {
+    "sack": [
+      "..ch..hc..",
+      "..cchhcc..",
+      "...wbwb...",
+      "..cccccc..",
+      ".chccccct.",
+      ".chccocct.",
+      "chcccoocct",
+      "chcccocctt",
+      "ccccccccct",
+      "tcccccccct",
+      ".tttttttt."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "sack", "x": 3, "y": 2 }
+        ]
+      }
+    ]
+  }
+}

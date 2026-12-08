@@ -1,0 +1,38 @@
+{
+  "id": "glow_cloth",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "M": "#33406b",
+    "n": "#7d8fc4",
+    "L": "#d6dcf5",
+    "c": "#e8d39a",
+    "h": "#fff4d6"
+  },
+  "parts": {
+    "cloth": [
+      ".........h..",
+      "..LLLLL.hLh.",
+      ".LhhhhLL.h..",
+      "LhhcccLLn...",
+      "LccccccnnM..",
+      "MnnnnnnnMM..",
+      ".LhhhhLLnM..",
+      "LccccccnnM..",
+      "MnnnnnnnMM..",
+      ".MMMMMMMM..."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "cloth", "x": 2, "y": 3 }
+        ]
+      }
+    ]
+  }
+}

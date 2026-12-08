@@ -1,0 +1,39 @@
+{
+  "id": "clover_herb",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "q": "#2d4a34",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763"
+  },
+  "parts": {
+    "sprig": [
+      ".vv.v..v.ll.",
+      "vvllv..vlllg",
+      "vlllg..glllg",
+      ".llgg..gglq.",
+      "..vggqqggq..",
+      ".vvlgqqglgg.",
+      "vlllg..glllg",
+      "llgg..g.gllq",
+      ".qq...g..qq.",
+      ".....gq.....",
+      "....gq......",
+      "...qq......."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "sprig", "x": 2, "y": 2 }
+        ]
+      }
+    ]
+  }
+}

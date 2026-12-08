@@ -1,0 +1,47 @@
+{
+  "id": "stone",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "d": "#3c3f4a",
+    "s": "#5d6170",
+    "m": "#8b8f99",
+    "f": "#bcbfc4",
+    "x": "#3e6b4a",
+    "j": "#5f9a5c"
+  },
+  "parts": {
+    "boulder": [
+      "...ffffmm...",
+      "..ffmmmmss..",
+      ".ffmmmmmssd.",
+      ".fmmssssddd.",
+      "fmmsssmmsddd",
+      "mmsssmmmssdd",
+      "mssddddddssd",
+      "ssssssssddsd",
+      "sssddddddddd",
+      "dsddddddddsd",
+      ".dddddddddd."
+    ],
+    "moss": [
+      "jj..........",
+      "xjjs....jjj.",
+      "xxj......xjx",
+      ".xx......xxx"
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 400,
+        "layers": [
+          { "part": "boulder", "x": 2, "y": 4 },
+          { "part": "moss", "x": 2, "y": 11 }
+        ]
+      }
+    ]
+  }
+}

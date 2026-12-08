@@ -1,0 +1,38 @@
+{
+  "id": "heartwood_mulch",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "u": "#3b2a26",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a"
+  },
+  "parts": {
+    "mound": [
+      "....kkkk....",
+      "...kbaokk...",
+      "..kkyobkkk..",
+      ".kwwkaokbwk.",
+      "kwkoybbkyowk",
+      "kkbkaokbkbku",
+      "ukbkuabkbuuu",
+      "uuuuuuuuuuuu"
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "mound", "x": 2, "y": 4 }
+        ]
+      }
+    ]
+  }
+}

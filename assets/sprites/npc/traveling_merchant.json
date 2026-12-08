@@ -1,0 +1,83 @@
+{
+  "id": "traveling_merchant",
+  "width": 16,
+  "height": 24,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "r": "#8e3245",
+    "p": "#d1586a",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "u": "#3b2a26",
+    "b": "#7a3f22",
+    "t": "#c9a865"
+  },
+  "parts": {
+    "pack": [
+      "kkk......kkk",
+      "kww......wwk",
+      "kwt......twk",
+      "kww......wwk",
+      ".kk......kk."
+    ],
+    "boots": [
+      "kk..kk",
+      "kk..kk",
+      "uu..uu"
+    ],
+    "cloak": [
+      "..hccccch.",
+      ".pkcckccka",
+      "ppkkrkrrka",
+      "ppprkrrpra",
+      "ppprrrrrra",
+      "prrrrrrrra",
+      "prrrrrrrra",
+      "oyoooooooy",
+      ".rrrrrrrr."
+    ],
+    "face": [
+      "byooooab",
+      "boiooiab",
+      "boooooab",
+      ".oooooa."
+    ],
+    "hat": [
+      "....pppa....",
+      "...ppppra...",
+      "..prrrrrra..",
+      "ppooooooooaa",
+      ".rrrrrrrrrr."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 550,
+        "layers": [
+          { "part": "pack", "x": 2, "y": 11 },
+          { "part": "boots", "x": 5, "y": 20 },
+          { "part": "cloak", "x": 3, "y": 11 },
+          { "part": "face", "x": 4, "y": 7 },
+          { "part": "hat", "x": 2, "y": 3 }
+        ]
+      },
+      {
+        "ms": 550,
+        "layers": [
+          { "part": "pack", "x": 2, "y": 12 },
+          { "part": "boots", "x": 5, "y": 20 },
+          { "part": "cloak", "x": 3, "y": 12 },
+          { "part": "face", "x": 4, "y": 8 },
+          { "part": "hat", "x": 2, "y": 4 }
+        ]
+      }
+    ]
+  }
+}

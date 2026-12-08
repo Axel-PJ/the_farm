@@ -1,0 +1,42 @@
+{
+  "id": "frost_mint",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "x": "#3e6b4a",
+    "j": "#5f9a5c",
+    "W": "#1f3f57",
+    "T": "#3a6f8f",
+    "B": "#6a9bb5",
+    "I": "#a9c9d8",
+    "L": "#d6dcf5"
+  },
+  "parts": {
+    "sprig": [
+      ".....LI....",
+      "....LjjI...",
+      "...IjjxjB..",
+      "..BjjxxxjB.",
+      ".I.jxxxxj.I",
+      "LjjjxxxxjjI",
+      "IjjxxxxxxjB",
+      ".Bxxjxxjxx.",
+      "..TxxjjxxT.",
+      "...TTxxTT..",
+      ".....TT....",
+      "....WT....."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "sprig", "x": 2, "y": 2 }
+        ]
+      }
+    ]
+  }
+}

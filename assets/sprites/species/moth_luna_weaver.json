@@ -1,0 +1,297 @@
+{
+  "id": "moth_luna_weaver",
+  "width": 24,
+  "height": 24,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "N": "#1d2440",
+    "M": "#33406b",
+    "n": "#7d8fc4",
+    "L": "#d6dcf5",
+    "h": "#fff4d6",
+    "c": "#e8d39a",
+    "t": "#c9a865",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "w": "#8a6142"
+  },
+  "parts": {
+    "body": [
+      ".hLLh.",
+      "hhLLcc",
+      "LiLLiL",
+      "hhLLLh",
+      "hLccLn",
+      "Lcccnn",
+      "LcnnMn",
+      ".nnMM.",
+      ".nMMN.",
+      "..MM..",
+      "..MN..",
+      "..NN.."
+    ],
+    "body_sleep": [
+      ".hLLh.",
+      "hhLLcc",
+      "LLLLLL",
+      "LbLLbL",
+      "hhLLLh",
+      "hLccLn",
+      "Lcccnn",
+      ".nnMM.",
+      ".nMMN.",
+      "..MM..",
+      "..MN..",
+      "..NN.."
+    ],
+    "antennae": [
+      "yo......yo",
+      "oa......oa",
+      ".wn....nw.",
+      "..wn..nw..",
+      "...w..w..."
+    ],
+    "antennae_glow": [
+      "hy......hy",
+      "yo......yo",
+      ".wn....nw.",
+      "..wn..nw..",
+      "...w..w..."
+    ],
+    "antennae_sleep": [
+      "..ww..ww..",
+      ".w......w.",
+      "yo......yo",
+      "oa......oa"
+    ],
+    "antennae_sleep_dim": [
+      "..ww..ww..",
+      ".w......w.",
+      "oa......oa",
+      "ab......ab"
+    ],
+    "wing_mid_l": [
+      "...hhLL.",
+      "..hLLnnL",
+      ".hLLnnhn",
+      "hLLnhMnn",
+      "hLnnLMMn",
+      "LLnMMNNN",
+      ".nMMNNN.",
+      "..LLnnn.",
+      ".LLnLnn.",
+      ".LnMnMN.",
+      ".nMMNN..",
+      "..nMN...",
+      "..nM....",
+      ".Ln.....",
+      ".hL.....",
+      ".h......"
+    ],
+    "wing_mid_r": [
+      ".LLhh...",
+      "LnnLLh..",
+      "nhnnLLh.",
+      "nnMhnLLh",
+      "nMMLnnLh",
+      "NNNMMnLL",
+      ".NNNMMn.",
+      ".nnnLL..",
+      ".nnLnLL.",
+      ".NMnMnL.",
+      "..NNMMn.",
+      "...NMn..",
+      "....Mn..",
+      ".....nL.",
+      ".....Lh.",
+      "......h."
+    ],
+    "wing_up_l": [
+      "hhLL....",
+      "hLLnnL..",
+      ".LLnnhn.",
+      ".LnhMnn.",
+      "..nnLMMn",
+      "..nMMNNN",
+      "...MMNNN",
+      "..LLnnn.",
+      "..LnLnn.",
+      "..nMnMN.",
+      "...MMNN.",
+      "...nMN..",
+      "...nM...",
+      "..Ln....",
+      "..hL....",
+      "..h....."
+    ],
+    "wing_up_r": [
+      "....LLhh",
+      "..LnnLLh",
+      ".nhnnLL.",
+      ".nnMhnL.",
+      "nMMLnn..",
+      "NNNMMn..",
+      "NNNMM...",
+      ".nnnLL..",
+      ".nnLnL..",
+      ".NMnMn..",
+      ".NNMM...",
+      "..NMn...",
+      "...Mn...",
+      "....nL..",
+      "....Lh..",
+      ".....h.."
+    ],
+    "wing_down_l": [
+      "....LLn.",
+      "..hLLnnL",
+      ".hLLnnhn",
+      "hLLnhMnn",
+      ".LnnLMMn",
+      ".LnMMNN.",
+      "..LLnnn.",
+      ".LLnLnn.",
+      ".LnMnMN.",
+      ".nMMNN..",
+      "..nMN...",
+      "..LnM...",
+      ".Ln.....",
+      ".hL.....",
+      "hh......",
+      "h......."
+    ],
+    "wing_down_r": [
+      ".nLL....",
+      "LnnLLh..",
+      "nhnnLLh.",
+      "nnMhnLLh",
+      "nMMLnnL.",
+      ".NNMMnL.",
+      ".nnnLL..",
+      ".nnLnLL.",
+      ".NMnMnL.",
+      "..NNMMn.",
+      "...NMn..",
+      "...MnL..",
+      ".....nL.",
+      ".....Lh.",
+      "......hh",
+      ".......h"
+    ],
+    "fold_l": [
+      "..LL.",
+      ".hLLn",
+      "hLnhn",
+      "LLnLn",
+      "LnMMN",
+      ".nMMN",
+      ".LnLn",
+      ".nMMN",
+      "..nMN",
+      "..nM.",
+      "..nM.",
+      "..Ln.",
+      "..hL.",
+      "..h.."
+    ],
+    "fold_r": [
+      ".LL..",
+      "nLLh.",
+      "nhnLh",
+      "nLnLL",
+      "NMMnL",
+      "NMMn.",
+      "nLnL.",
+      "NMMn.",
+      "NMn..",
+      ".Mn..",
+      ".Mn..",
+      ".nL..",
+      ".Lh..",
+      "..h.."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 550,
+        "layers": [
+          { "part": "wing_mid_l", "x": 1, "y": 6 },
+          { "part": "wing_mid_r", "x": 15, "y": 6 },
+          { "part": "antennae", "x": 7, "y": 1 },
+          { "part": "body", "x": 9, "y": 5 }
+        ]
+      },
+      {
+        "ms": 550,
+        "layers": [
+          { "part": "wing_mid_l", "x": 1, "y": 7 },
+          { "part": "wing_mid_r", "x": 15, "y": 7 },
+          { "part": "antennae_glow", "x": 7, "y": 1 },
+          { "part": "body", "x": 9, "y": 6 }
+        ]
+      }
+    ],
+    "fly": [
+      {
+        "ms": 120,
+        "layers": [
+          { "part": "wing_up_l", "x": 1, "y": 4 },
+          { "part": "wing_up_r", "x": 15, "y": 4 },
+          { "part": "antennae", "x": 7, "y": 2 },
+          { "part": "body", "x": 9, "y": 6 }
+        ]
+      },
+      {
+        "ms": 100,
+        "layers": [
+          { "part": "wing_mid_l", "x": 1, "y": 6 },
+          { "part": "wing_mid_r", "x": 15, "y": 6 },
+          { "part": "antennae", "x": 7, "y": 2 },
+          { "part": "body", "x": 9, "y": 6 }
+        ]
+      },
+      {
+        "ms": 120,
+        "layers": [
+          { "part": "wing_down_l", "x": 1, "y": 7 },
+          { "part": "wing_down_r", "x": 15, "y": 7 },
+          { "part": "antennae_glow", "x": 7, "y": 1 },
+          { "part": "body", "x": 9, "y": 5 }
+        ]
+      },
+      {
+        "ms": 100,
+        "layers": [
+          { "part": "wing_mid_l", "x": 1, "y": 5 },
+          { "part": "wing_mid_r", "x": 15, "y": 5 },
+          { "part": "antennae_glow", "x": 7, "y": 1 },
+          { "part": "body", "x": 9, "y": 5 }
+        ]
+      }
+    ],
+    "sleep": [
+      {
+        "ms": 900,
+        "layers": [
+          { "part": "body_sleep", "x": 9, "y": 7 },
+          { "part": "fold_l", "x": 5, "y": 8 },
+          { "part": "fold_r", "x": 14, "y": 8 },
+          { "part": "antennae_sleep", "x": 7, "y": 5 }
+        ]
+      },
+      {
+        "ms": 900,
+        "layers": [
+          { "part": "body_sleep", "x": 9, "y": 7 },
+          { "part": "fold_l", "x": 5, "y": 8 },
+          { "part": "fold_r", "x": 14, "y": 8 },
+          { "part": "antennae_sleep_dim", "x": 7, "y": 5 }
+        ]
+      }
+    ]
+  }
+}

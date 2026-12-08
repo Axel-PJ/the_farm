@@ -1,0 +1,44 @@
+{
+  "id": "clover_herb_seed",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "z": "#b98d5e",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "q": "#2d4a34",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763"
+  },
+  "parts": {
+    "pouch": [
+      "..cctcc...",
+      "..tcczt...",
+      "..kwwkk...",
+      ".ccttttz..",
+      "ccttttttzw",
+      "ctzvlvlztw",
+      "ctvlgqlvtw",
+      "ctllgqgltw",
+      "ztzvgqvzww",
+      "ztzzgzzwww",
+      ".zzzzwwww.",
+      "..kkkkkk.."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "pouch", "x": 3, "y": 2 }
+        ]
+      }
+    ]
+  }
+}

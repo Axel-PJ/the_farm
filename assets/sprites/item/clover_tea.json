@@ -1,0 +1,41 @@
+{
+  "id": "clover_tea",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "w": "#8a6142",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763"
+  },
+  "parts": {
+    "cup": [
+      "....h..h....",
+      "...c....c...",
+      "....h..h....",
+      ".chcccccc...",
+      ".cgglvvggc..",
+      ".tgggggggtcc",
+      ".tccccccctiw",
+      ".tccccccctiw",
+      ".tcccttcctww",
+      "..ttttttt...",
+      "..wwwwwww..."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "cup", "x": 2, "y": 2 }
+        ]
+      }
+    ]
+  }
+}

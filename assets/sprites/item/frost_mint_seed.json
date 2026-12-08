@@ -1,0 +1,45 @@
+{
+  "id": "frost_mint_seed",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "z": "#b98d5e",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "x": "#3e6b4a",
+    "j": "#5f9a5c",
+    "T": "#3a6f8f",
+    "B": "#6a9bb5",
+    "I": "#a9c9d8"
+  },
+  "parts": {
+    "pouch": [
+      "..cctcc...",
+      "..tcczt...",
+      "..kwwkk...",
+      ".ccttttz..",
+      "cctttIttzw",
+      "ctzzIjBzzw",
+      "ctzIjxjBzw",
+      "ctzBjjjTzw",
+      "ztzzTTzzww",
+      "ztzzTzzwww",
+      ".zzzzwwww.",
+      "..kkkkkk.."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "pouch", "x": 3, "y": 2 }
+        ]
+      }
+    ]
+  }
+}

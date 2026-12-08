@@ -1,0 +1,210 @@
+{
+  "id": "treant_sapling",
+  "width": 16,
+  "height": 24,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "q": "#2d4a34",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763",
+    "u": "#3b2a26",
+    "k": "#5e4032",
+    "w": "#8a6142",
+    "z": "#b98d5e"
+  },
+  "parts": {
+    "tuft": [
+      "...vv.",
+      "vv.vl.",
+      ".vlg..",
+      "..gq.."
+    ],
+    "ear_l": [
+      "vv..",
+      "vvl.",
+      ".llg",
+      "..gq"
+    ],
+    "ear_r": [
+      "..vl",
+      ".vlg",
+      "llg.",
+      "qg.."
+    ],
+    "droop_l": [
+      "..lg",
+      ".llg",
+      "vvgq",
+      "vv.."
+    ],
+    "droop_r": [
+      "gl..",
+      "gll.",
+      "qgvl",
+      "..ll"
+    ],
+    "crown": [
+      "..vvvvll..",
+      ".vvlllllg.",
+      "vvllllllgq",
+      "vlggggggqq",
+      "lgq....qgq",
+      "q........q"
+    ],
+    "trunk": [
+      ".zzwwwk.",
+      "zzwwwwkk",
+      "zwwwwwkk",
+      "zwwwwkkk",
+      ".zwwwkk.",
+      ".zwwwkk.",
+      "zzwwwwkk",
+      "zwwwwwkk",
+      "zwwwwkku",
+      ".zwwkku.",
+      ".zwkkku.",
+      "..ukku.."
+    ],
+    "shoulders": [
+      ".vl......lg.",
+      "vlg......ggq",
+      "qg........q."
+    ],
+    "eyes": [
+      "i..i"
+    ],
+    "eyes_closed": [
+      "ii..ii"
+    ],
+    "foot": [
+      "wwk",
+      "wwk",
+      "kku"
+    ],
+    "roots": [
+      "..zwwwwwwk..",
+      "zwwk.wk.wkku",
+      "uu...uu...uu"
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 500,
+        "layers": [
+          { "part": "ear_l", "x": 1, "y": 5 },
+          { "part": "ear_r", "x": 11, "y": 5 },
+          { "part": "foot", "x": 4, "y": 20 },
+          { "part": "foot", "x": 9, "y": 20 },
+          { "part": "trunk", "x": 4, "y": 8 },
+          { "part": "shoulders", "x": 2, "y": 13 },
+          { "part": "crown", "x": 3, "y": 4 },
+          { "part": "tuft", "x": 5, "y": 1 },
+          { "part": "eyes", "x": 6, "y": 10 }
+        ]
+      },
+      {
+        "ms": 500,
+        "layers": [
+          { "part": "ear_l", "x": 1, "y": 6 },
+          { "part": "ear_r", "x": 11, "y": 6 },
+          { "part": "foot", "x": 4, "y": 20 },
+          { "part": "foot", "x": 9, "y": 20 },
+          { "part": "trunk", "x": 4, "y": 9 },
+          { "part": "shoulders", "x": 2, "y": 14 },
+          { "part": "crown", "x": 3, "y": 5 },
+          { "part": "tuft", "x": 5, "y": 2 },
+          { "part": "eyes", "x": 6, "y": 11 }
+        ]
+      }
+    ],
+    "walk": [
+      {
+        "ms": 140,
+        "layers": [
+          { "part": "ear_l", "x": 1, "y": 5 },
+          { "part": "ear_r", "x": 11, "y": 5 },
+          { "part": "foot", "x": 4, "y": 19 },
+          { "part": "foot", "x": 9, "y": 20 },
+          { "part": "trunk", "x": 4, "y": 8 },
+          { "part": "shoulders", "x": 2, "y": 13 },
+          { "part": "crown", "x": 3, "y": 4 },
+          { "part": "tuft", "x": 5, "y": 1 },
+          { "part": "eyes", "x": 6, "y": 10 }
+        ]
+      },
+      {
+        "ms": 140,
+        "layers": [
+          { "part": "ear_l", "x": 1, "y": 6 },
+          { "part": "ear_r", "x": 11, "y": 6 },
+          { "part": "foot", "x": 4, "y": 20 },
+          { "part": "foot", "x": 9, "y": 20 },
+          { "part": "trunk", "x": 4, "y": 9 },
+          { "part": "shoulders", "x": 2, "y": 14 },
+          { "part": "crown", "x": 3, "y": 5 },
+          { "part": "tuft", "x": 4, "y": 2 },
+          { "part": "eyes", "x": 6, "y": 11 }
+        ]
+      },
+      {
+        "ms": 140,
+        "layers": [
+          { "part": "ear_l", "x": 1, "y": 5 },
+          { "part": "ear_r", "x": 11, "y": 5 },
+          { "part": "foot", "x": 4, "y": 20 },
+          { "part": "foot", "x": 9, "y": 19 },
+          { "part": "trunk", "x": 4, "y": 8 },
+          { "part": "shoulders", "x": 2, "y": 13 },
+          { "part": "crown", "x": 3, "y": 4 },
+          { "part": "tuft", "x": 5, "y": 1 },
+          { "part": "eyes", "x": 6, "y": 10 }
+        ]
+      },
+      {
+        "ms": 140,
+        "layers": [
+          { "part": "ear_l", "x": 1, "y": 6 },
+          { "part": "ear_r", "x": 11, "y": 6 },
+          { "part": "foot", "x": 4, "y": 20 },
+          { "part": "foot", "x": 9, "y": 20 },
+          { "part": "trunk", "x": 4, "y": 9 },
+          { "part": "shoulders", "x": 2, "y": 14 },
+          { "part": "crown", "x": 3, "y": 5 },
+          { "part": "tuft", "x": 6, "y": 2 },
+          { "part": "eyes", "x": 6, "y": 11 }
+        ]
+      }
+    ],
+    "sleep": [
+      {
+        "ms": 800,
+        "layers": [
+          { "part": "roots", "x": 2, "y": 20 },
+          { "part": "droop_l", "x": 1, "y": 9 },
+          { "part": "droop_r", "x": 11, "y": 9 },
+          { "part": "trunk", "x": 4, "y": 9 },
+          { "part": "shoulders", "x": 2, "y": 14 },
+          { "part": "crown", "x": 3, "y": 5 },
+          { "part": "tuft", "x": 5, "y": 2 },
+          { "part": "eyes_closed", "x": 5, "y": 11 }
+        ]
+      },
+      {
+        "ms": 800,
+        "layers": [
+          { "part": "roots", "x": 2, "y": 20 },
+          { "part": "droop_l", "x": 1, "y": 10 },
+          { "part": "droop_r", "x": 11, "y": 10 },
+          { "part": "trunk", "x": 4, "y": 10 },
+          { "part": "shoulders", "x": 2, "y": 15 },
+          { "part": "crown", "x": 3, "y": 6 },
+          { "part": "tuft", "x": 5, "y": 3 },
+          { "part": "eyes_closed", "x": 5, "y": 12 }
+        ]
+      }
+    ]
+  }
+}
