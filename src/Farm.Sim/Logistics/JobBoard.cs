@@ -43,6 +43,7 @@ internal static partial class JobBoard
         if (w.State.Activity == Activities.Arriving) return false;
         if (w.Species.Upkeep.Power is not null && !(w.State.Fuel > 0)) return false;
         foreach (var env in o.Envs) if (!w.Species.Environments.Contains(env)) return false;
+        if (o.Job.Kind != JobKind.TendLight && !StopsLit(snap, w, o.Job)) return false;
         return true;
     }
 
@@ -83,6 +84,7 @@ internal static partial class JobBoard
         foreach (var o in SiteOffers(snap, w, carry)) yield return o;
         foreach (var o in CropOffers(snap, w, wx, wy)) yield return o;
         foreach (var o in RefuelOffers(snap, w, carry)) yield return o;
+        foreach (var o in LightOffers(snap, w)) yield return o;
     }
 
     private static IEnumerable<Offer> StationOffers(Snapshot snap, WorkerInfo w, StationInfo s, int carry)

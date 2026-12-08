@@ -1,3 +1,5 @@
 # Clés de sprite exigées par le contenu qui n'ont pas encore de recette JSON sous assets/sprites/.
 # Retirer une ligne dès que la recette correspondante (<clé>.json) est ajoutée.
 # Ce fichier doit être vide avant la clôture de M3a (#158).
+
+light/cave_lantern

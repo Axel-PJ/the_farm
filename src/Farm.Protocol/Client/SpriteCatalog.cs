@@ -9,6 +9,7 @@ public static class SpriteCatalog
 {
     private static readonly IReadOnlyList<string> AnyAnimation = [];
     private static readonly IReadOnlyList<string> BuildingAnimations = ["wall", "roof"];
+    private static readonly IReadOnlyList<string> LightAnimations = ["lit", "dim", "out"];
 
     /// <summary>Toutes les clés de sprite exigées par <paramref name="db"/>, triées par clé (ordre ordinal), sans doublon.</summary>
     public static IReadOnlyList<SpriteRequirement> Required(ContentDatabase db)
@@ -33,6 +34,9 @@ public static class SpriteCatalog
 
         foreach (var id in db.Buildings.Keys)
             Add($"building/{id}", BuildingAnimations);
+
+        foreach (var id in db.Lights.Keys)
+            Add($"light/{id}", LightAnimations);
 
         foreach (var sp in db.Species.Values)
         {

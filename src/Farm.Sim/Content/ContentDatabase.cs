@@ -36,6 +36,8 @@ public sealed class ContentDatabase
     public IReadOnlyDictionary<string, PartDef> Parts { get; init; } = new Dictionary<string, PartDef>();
     /// <summary>Terrain types (<c>terrain.json</c>, M3a), keyed by id. Empty when the file is absent.</summary>
     public IReadOnlyDictionary<string, TerrainDef> Terrain { get; init; } = new Dictionary<string, TerrainDef>();
+    /// <summary>Cave light sources (<c>lights.json</c>, M3a), keyed by id. Empty when the file is absent.</summary>
+    public IReadOnlyDictionary<string, LightDef> Lights { get; init; } = new Dictionary<string, LightDef>();
     public required MerchantDef Merchant { get; init; }
     public required ConfigDef Config { get; init; }
     /// <summary>Lowercase hex SHA-256 over canonicalised content files.</summary>

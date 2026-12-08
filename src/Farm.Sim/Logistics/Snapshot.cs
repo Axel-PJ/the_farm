@@ -18,9 +18,9 @@ internal sealed class Snapshot
     private readonly Dictionary<EntityId, StockInfo> _stockIndex = [];
     private List<(int X, int Y, CropState Crop, CropDef Def)>? _crops;
 
-    public Snapshot(World world, ContentDatabase db, Reservations res, TimeBand? band = null)
+    public Snapshot(World world, ContentDatabase db, Reservations res, TimeBand? band = null, long? tick = null)
     {
-        World = world; Db = db; Res = res; Band = band ?? world.Clock.Band;
+        World = world; Db = db; Res = res; Band = band ?? world.Clock.Band; Tick = tick ?? world.Clock.TickCount;
         foreach (var e in world.Entities)
         {
             if (Workstations.IsStation(e) && db.Workstations.TryGetValue(e.Def!, out var wd))
@@ -39,17 +39,20 @@ internal sealed class Snapshot
             else if (Construction.Construction.IsSite(e) && db.Buildings.TryGetValue(e.Def!, out var bd))
                 Sites.Add(new SiteInfo(e, bd, Construction.Construction.GetState(e)));
         }
+        LightSources.AddRange(Lights.Sources(world, db));
     }
 
     public World World { get; }
     public ContentDatabase Db { get; }
     public Reservations Res { get; }
     public TimeBand Band { get; }
+    public long Tick { get; }
     public List<StationInfo> Stations { get; } = [];
     public List<StockInfo> Zones { get; } = [];
     public List<WorkerInfo> Crew { get; } = [];
     public List<Entity> HabitatEntities { get; } = [];
     public List<SiteInfo> Sites { get; } = [];
+    public List<LightSource> LightSources { get; } = [];
 
     public StockInfo? Stockpile(EntityId id) => _stockIndex.GetValueOrDefault(id);
 

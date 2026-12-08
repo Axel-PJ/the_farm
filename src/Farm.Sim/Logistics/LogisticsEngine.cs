@@ -134,7 +134,7 @@ public sealed class LogisticsEngine
         foreach (var (k, n) in sums)
         {
             if (Reservations.Get(k) != n) problems.Add($"table[{k}]={Reservations.Get(k)} but jobs hold {n}");
-            if ((k.StartsWith("tile:") || k.StartsWith("worker:")) && n > 1) problems.Add($"{k} double-claimed ({n})");
+            if ((k.StartsWith("tile:") || k.StartsWith("worker:") || k.StartsWith("light:")) && n > 1) problems.Add($"{k} double-claimed ({n})");
             if (k.StartsWith("build:") && n > Construction.Construction.BuildSlots) problems.Add($"{k} over build slots ({n})");
             if (k.StartsWith("site:") && !SiteClaimWithinBill(world, k, n)) problems.Add($"{k} claims more than the building's bill ({n})");
             if (k.StartsWith("station:") && ulong.TryParse(k["station:".Length..], out var id)
@@ -286,7 +286,7 @@ public sealed class LogisticsEngine
     {
         if (!_justFreed && Tick % AssignIntervalTicks != 0) return;
         _justFreed = false;
-        var snap = new Snapshot(world, _db, Reservations, band);
+        var snap = new Snapshot(world, _db, Reservations, band, Tick);
         foreach (var w in snap.Crew)
         {
             if (w.State.Job is not null || w.State.Activity == Activities.Arriving) continue;
@@ -563,6 +563,12 @@ public sealed class LogisticsEngine
                 return ClaimHabitat(world, e, s, stop) ? Outcome.Advance : Outcome.Fail;
             case StopAction.TakeKeepsake:
                 return TakeKeepsake(world, s, stop) ? Outcome.Advance : Outcome.Fail;
+            case StopAction.TendLight:
+            {
+                if (!world.TryGetEntity(stop.Entity, out var light) || !Lights.IsLight(light)) return Outcome.Fail;
+                Lights.Tend(light, Tick);
+                return Outcome.Advance;
+            }
         }
         return Outcome.Fail;
     }
@@ -733,7 +739,7 @@ public sealed class LogisticsEngine
     {
         var snap = new Snapshot(world, _db, Reservations);
         if (Lures.HasPendingLure(world)) return true;
-        if (snap.Crew.Any(w => w.State.Job is not null) || snap.Stations.Any(st => st.State.Run is not null)) return true;
+        if (snap.Crew.Any(w => w.State.Job is { Kind: not JobKind.TendLight }) || snap.Stations.Any(st => st.State.Run is not null)) return true;
         var hands = snap.Crew.Any(w => w.State.Activity != Activities.Arriving && w.State.Activity != Activities.IdleUnpowered);
         if (!hands) return false;
         if (snap.Zones.Count > 0 && snap.Stations.Any(st => st.State.Output.Total > 0)) return true; // finished goods waiting to be hauled

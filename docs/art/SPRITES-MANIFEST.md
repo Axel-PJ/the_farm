@@ -40,7 +40,7 @@ Toutes les recettes JSON ci-dessous sont produites via l'atelier Pixel art (`age
 
 ## Lot 2 — Couverture complète de l'atlas M1/M2/M3a (68 recettes validées, #265)
 
-Toutes les clés précédemment listées dans `assets/sprites/exceptions.txt` disposent désormais de leur recette JSON sous `assets/sprites/` (`exceptions.txt` est vide).
+Toutes les 68 clés précédemment listées dans `assets/sprites/exceptions.txt` (avant #151) disposent désormais de leur recette JSON sous `assets/sprites/`. Seule la clé `light/cave_lantern` ajoutée par #151 reste en exception (en attente de promotion depuis `assets/sprites-staging/props/cave_lantern.json` avec les animations `lit`/`dim`/`out`).
 
 | Famille | Nb | Clés (`assets/sprites/<clé>.json`) | Dimensions | `outline` | Animations / états | Cyan mana |
 |---|---:|---|---|---|---|---|
@@ -58,4 +58,4 @@ Toutes les clés précédemment listées dans `assets/sprites/exceptions.txt` di
 | **Évolutions M2** | 5 | `species/treant_sapling` (`16×24`), `species/treant_elder_oak` (`32×32`), `species/treant_bonsai` (`16×24`, pot en `idle`/`sleep`), `species/moth_lantern` (`16×24`), `species/moth_luna_weaver` (`24×24`) | `16×24` à `32×32` | `true` | `idle`, `walk`/`fly`, `sleep` | Non |
 | **PNJ M2** | 3 | `npc/traveling_merchant`, `npc/retired_blacksmith`, `npc/eccentric_botanist` | `16×24` | `true` | `idle` (2f) | Non |
 
-*(Total sous `assets/sprites/` : **82 recettes validées**, `exceptions.txt` vide ; + 6 recettes en attente sous `assets/sprites-staging/`.)*
+*(Total sous `assets/sprites/` : **82 recettes validées**, 1 exception restante `light/cave_lantern` issue de #151 ; + 6 recettes en attente sous `assets/sprites-staging/`.)*
