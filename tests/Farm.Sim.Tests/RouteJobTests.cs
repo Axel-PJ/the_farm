@@ -2,6 +2,7 @@ using Farm.Sim;
 using Farm.Sim.Logistics;
 using Farm.Sim.Save;
 using Farm.Sim.Stations;
+using Farm.Sim.Time;
 
 namespace Farm.Sim.Tests;
 
@@ -319,5 +320,92 @@ public sealed class RouteJobTests : IDisposable
         var done = t.RunUntil(() => !t.Engine.HasRunnableWork(t.World), 400);
         Assert.True(done >= 0, "HasRunnableWork never became false");
         Assert.Equal(10, StockCount(t.World, b.Id, "wood"));
+    }
+
+    private static void CarveCave(World w, int x0, int y0, int x1, int y1)
+    {
+        for (var y = y0; y <= y1; y++)
+            for (var x = x0; x <= x1; x++)
+                w.SetTile(x, y, new Tile(3, Tile.CaveFlag));
+    }
+
+    [Fact]
+    public void CaveRoute_DiurnalRequiresLightAtBothEndpoints()
+    {
+        // Two stockpiles in a cave, 16 tiles apart (cave_lantern radius = 6, so one lantern cannot light both).
+        static (Town_ Town, Entity Src, Entity Dst, Entity Treant) Setup(bool lightSrc, bool lightDst)
+        {
+            var t = new Town_(WorldClock.DayBandStartTick);
+            CarveCave(t.World, 6, 8, 34, 18);
+            var src = t.Stock(10, 12, 2, 2);
+            var dst = t.Stock(26, 12, 2, 2);
+            AddStock(src, "stone", 20);
+            if (lightSrc) Assert.NotNull(Lights.Place(t.World, Town_.Db, "cave_lantern", 12, 12));
+            if (lightDst) Assert.NotNull(Lights.Place(t.World, Town_.Db, "cave_lantern", 24, 12));
+            var (route, err) = Routes.Create(t.World, Town_.Db, src.Id, dst.Id, "stone", 8);
+            Assert.Equal(RouteError.None, err);
+            var treant = t.Worker("treant", 18, 14);
+            Workers.SetPinnedRoute(treant, route!.Id);
+            return (t, src, dst, treant);
+        }
+
+        // Source lit, target dark -> diurnal treant does not haul
+        var (onlySrc, _, onlySrcDst, onlySrcTreant) = Setup(lightSrc: true, lightDst: false);
+        onlySrc.Run(80);
+        Assert.Equal(0, StockCount(onlySrc.World, onlySrcDst.Id, "stone"));
+        Assert.Null(onlySrc.State(onlySrcTreant).Job);
+        Assert.False(onlySrc.Engine.HasRunnableWork(onlySrc.World));
+
+        // Source dark, target lit -> diurnal treant does not haul
+        var (onlyDst, _, onlyDstDst, onlyDstTreant) = Setup(lightSrc: false, lightDst: true);
+        onlyDst.Run(80);
+        Assert.Equal(0, StockCount(onlyDst.World, onlyDstDst.Id, "stone"));
+        Assert.Null(onlyDst.State(onlyDstTreant).Job);
+        Assert.False(onlyDst.Engine.HasRunnableWork(onlyDst.World));
+
+        // Both endpoints lit -> diurnal treant completes the route
+        var (bothLit, _, bothLitDst, _) = Setup(lightSrc: true, lightDst: true);
+        var done = bothLit.RunUntil(() => StockCount(bothLit.World, bothLitDst.Id, "stone") == 8, 500);
+        Assert.True(done >= 0, "Diurnal treant should haul when both cave endpoints are lit");
+        Assert.Empty(bothLit.Engine.CheckInvariants(bothLit.World));
+
+        // Dark cave with cobble_golem -> hauls without any lantern
+        var darkGolem = new Town_(WorldClock.DayBandStartTick);
+        CarveCave(darkGolem.World, 6, 8, 34, 18);
+        var gSrc = darkGolem.Stock(10, 12, 2, 2);
+        var gDst = darkGolem.Stock(26, 12, 2, 2);
+        AddStock(gSrc, "stone", 20);
+        var (gRoute, _) = Routes.Create(darkGolem.World, Town_.Db, gSrc.Id, gDst.Id, "stone", 8);
+        var golem = darkGolem.Worker("cobble_golem", 18, 14);
+        Workers.SetPinnedRoute(golem, gRoute!.Id);
+        Assert.True(darkGolem.RunUntil(() => StockCount(darkGolem.World, gDst.Id, "stone") == 8, 500) >= 0);
+    }
+
+    [Fact]
+    public void OfflineSim_CompletesRouteAndStopsIdleEvenWithDimLantern()
+    {
+        var t = new Town_(WorldClock.DayBandStartTick);
+        CarveCave(t.World, 6, 8, 24, 18);
+        var src = t.Stock(10, 12, 2, 2);
+        var dst = t.Stock(16, 12, 2, 2);
+        AddStock(src, "stone", 20);
+
+        // One fresh lantern lights both endpoints; a second lantern is dim and needs tending.
+        Assert.NotNull(Lights.Place(t.World, Town_.Db, "cave_lantern", 13, 12));
+        var dimLantern = Lights.Place(t.World, Town_.Db, "cave_lantern", 20, 12)!;
+        Lights.Tend(dimLantern, -20000);
+
+        var (route, err) = Routes.Create(t.World, Town_.Db, src.Id, dst.Id, "stone", 6);
+        Assert.Equal(RouteError.None, err);
+        var treant = t.Worker("treant", 13, 14);
+        Workers.SetPinnedRoute(treant, route!.Id);
+
+        var sim = new OfflineSim(t.Loop, t.Engine, new TimeRules { OfflineSpeedMult = 1.0, OfflineMaxHours = 24 });
+        for (var i = 0; i < 400 && !sim.Idle; i++)
+            sim.Pump(TimeSpan.FromSeconds(1));
+
+        Assert.True(sim.Idle, "OfflineSim should stop idle once the route threshold is met, ignoring tend_light");
+        Assert.Equal(6, StockCount(t.World, dst.Id, "stone"));
+        Assert.Empty(t.Engine.CheckInvariants(t.World));
     }
 }
