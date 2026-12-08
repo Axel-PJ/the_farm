@@ -4,18 +4,23 @@ namespace Farm.Protocol.Client;
 
 /// <summary>
 /// Client-side prediction for the local player (ADR-002). Mirrors the server's per-tick integration exactly
-/// (one <see cref="MoveInput"/> per tick, normalised diagonals, fixed-point sub-tile units, world clamp), keeps
+/// (one <see cref="MoveInput"/> per tick, normalised diagonals, fixed-point sub-tile units, <see cref="PlayerMovement.Step"/> collisions), keeps
 /// unconfirmed inputs, and on every authoritative snapshot rewinds to the server position and replays them.
 /// Any residual error is exposed as a decaying visual offset so corrections never pop.
 /// </summary>
 public sealed class MovementPredictor
 {
     private readonly double _unitsPerTick;
-    private readonly List<(uint Seq, int Dx, int Dy)> _pending = [];
+    private readonly Func<int, int, bool> _passable;
+    private readonly List<(uint Seq, int Dx, int Dy, double FracX, double FracY)> _pending = [];
     private double _fracX, _fracY;
+    private double _ackFracX, _ackFracY; // remainders right after the last input the server confirmed
 
-    public MovementPredictor(int tickRateHz, double maxSpeedTilesPerSecond = DefaultSpeedTilesPerSecond)
+    /// <param name="passable">Tile walkability by tile coordinates; <c>null</c> means everything is walkable.</param>
+    public MovementPredictor(int tickRateHz, double maxSpeedTilesPerSecond = DefaultSpeedTilesPerSecond,
+        Func<int, int, bool>? passable = null)
     {
+        _passable = passable ?? ((_, _) => true);
         _unitsPerTick = maxSpeedTilesPerSecond * WorldConstants.SubTile / tickRateHz;
     }
 
@@ -37,16 +42,16 @@ public sealed class MovementPredictor
 
     public void Reset(int x, int y)
     {
-        X = x; Y = y; _fracX = _fracY = 0; OffsetX = OffsetY = 0; _pending.Clear();
+        X = x; Y = y; _fracX = _fracY = _ackFracX = _ackFracY = 0; OffsetX = OffsetY = 0; _pending.Clear();
     }
 
     /// <summary>Applies the input locally. Call once per sent <see cref="MoveInput"/> with its seq.</summary>
     public void Apply(uint seq, int dirX, int dirY)
     {
         dirX = Math.Clamp(dirX, -1, 1); dirY = Math.Clamp(dirY, -1, 1);
-        _pending.Add((seq, dirX, dirY));
-        if (_pending.Count > 256) _pending.RemoveAt(0); // never grow without bound if the server goes silent
         Step(dirX, dirY);
+        _pending.Add((seq, dirX, dirY, _fracX, _fracY));
+        if (_pending.Count > 256) _pending.RemoveAt(0); // never grow without bound if the server goes silent
     }
 
     /// <summary>
@@ -56,8 +61,11 @@ public sealed class MovementPredictor
     public void Reconcile(int serverX, int serverY, uint lastProcessedSeq)
     {
         var beforeX = RenderX; var beforeY = RenderY;
+        // The server carries its sub-unit remainders from tick to tick, so the replay must start from the same ones.
+        var acked = _pending.FindLastIndex(p => p.Seq <= lastProcessedSeq);
+        if (acked >= 0) (_ackFracX, _ackFracY) = (_pending[acked].FracX, _pending[acked].FracY);
         _pending.RemoveAll(p => p.Seq <= lastProcessedSeq);
-        X = serverX; Y = serverY; _fracX = _fracY = 0;
+        X = serverX; Y = serverY; _fracX = _ackFracX; _fracY = _ackFracY;
         foreach (var p in _pending) Step(p.Dx, p.Dy);
         // Keep what's on screen continuous: fold the jump into the offset, then let it decay.
         OffsetX = beforeX - X; OffsetY = beforeY - Y;
@@ -86,7 +94,6 @@ public sealed class MovementPredictor
         _fracY += dirY / len * _unitsPerTick;
         var dx = (int)Math.Truncate(_fracX); var dy = (int)Math.Truncate(_fracY);
         _fracX -= dx; _fracY -= dy;
-        X = Math.Clamp(X + dx, 0, WorldConstants.WorldSizeSubTiles - 1);
-        Y = Math.Clamp(Y + dy, 0, WorldConstants.WorldSizeSubTiles - 1);
+        (X, Y) = PlayerMovement.Step(X, Y, dx, dy, _passable);
     }
 }
