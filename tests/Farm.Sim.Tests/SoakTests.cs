@@ -13,7 +13,7 @@ namespace Farm.Sim.Tests;
 /// after being parked; saves happen throughout; at the end the server restarts from its save and every bot reconnects.
 /// Asserts: no entity/memory/session leaks, p99 server tick &lt; 25 ms, save + reconnect integrity.
 /// </summary>
-[Collection(TimingCollection.Name)]
+[Collection(TickTimingCollection.Name)]
 public sealed class SoakTests(ITestOutputHelper output) : IDisposable
 {
     private static readonly ContentDatabase Db = ContentLoader.LoadDirectory(TestPaths.ContentDir);
