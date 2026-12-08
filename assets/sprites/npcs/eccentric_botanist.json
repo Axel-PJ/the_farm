@@ -1,0 +1,86 @@
+{
+  "id": "eccentric_botanist",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763",
+    "w": "#8a6142",
+    "s": "#5d6170",
+    "p": "#d1586a",
+    "n": "#7d8fc4",
+    "e": "#46e6e0"
+  },
+  "parts": {
+    "flower": [
+      ".p.",
+      "pyp",
+      ".l."
+    ],
+    "head": [
+      "..c..c.c..",
+      ".chhccccc.",
+      "chhcccccct",
+      "chcooccoct",
+      "ccoioiioct",
+      ".tpoooopt."
+    ],
+    "face": [
+      "coiooioc",
+      "tpoooopt"
+    ],
+    "body": [
+      "lvlhhlgg",
+      "lvllglgg",
+      "llwwywgg",
+      "vlllgggg",
+      ".bb..bb."
+    ],
+    "pot": [
+      "v..l",
+      ".vl.",
+      "baab",
+      "oaab",
+      ".ab."
+    ],
+    "hand": [
+      "oo"
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 500,
+        "layers": [
+          { "part": "body", "x": 4, "y": 9 },
+          { "part": "head", "x": 3, "y": 3 },
+          { "part": "face", "x": 4, "y": 7 },
+          { "part": "flower", "x": 6, "y": 1 },
+          { "part": "pot", "x": 10, "y": 8 },
+          { "part": "hand", "x": 9, "y": 11 }
+        ]
+      },
+      {
+        "ms": 500,
+        "layers": [
+          { "part": "body", "x": 4, "y": 9 },
+          { "part": "head", "x": 3, "y": 4 },
+          { "part": "face", "x": 4, "y": 8 },
+          { "part": "flower", "x": 6, "y": 2 },
+          { "part": "pot", "x": 10, "y": 8 },
+          { "part": "hand", "x": 9, "y": 11 }
+        ]
+      }
+    ]
+  }
+}

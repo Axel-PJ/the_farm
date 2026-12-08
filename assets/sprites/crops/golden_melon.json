@@ -1,0 +1,175 @@
+{
+  "id": "golden_melon",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763",
+    "w": "#8a6142",
+    "s": "#5d6170",
+    "p": "#d1586a",
+    "n": "#7d8fc4",
+    "e": "#46e6e0"
+  },
+  "parts": {
+    "soil": [
+      "..wwww..",
+      ".wwwwwb.",
+      "wwbwwbbb"
+    ],
+    "seeds": [
+      "c...",
+      ".c.t"
+    ],
+    "sprout": [
+      "v..l",
+      ".lg.",
+      ".g.."
+    ],
+    "young": [
+      ".vv....",
+      ".vll.vl",
+      "..lglll",
+      "....gg.",
+      "...g..."
+    ],
+    "vine": [
+      "...vv.......",
+      ".vvll...vv..",
+      "vlllg..vllg.",
+      ".lgg.g.llgg.",
+      "..g..gggg...",
+      ".vllg..g.vl.",
+      "..gg.....gg."
+    ],
+    "flower": [
+      ".y.",
+      "yoy",
+      ".y."
+    ],
+    "leafL": [
+      ".vv..",
+      "vllg.",
+      "lllgg",
+      ".gg.."
+    ],
+    "leafR": [
+      "..vv.",
+      ".vllg",
+      "vllgg",
+      ".gg.."
+    ],
+    "leafLow": [
+      ".vl.",
+      "vllg",
+      ".gg."
+    ],
+    "unripe": [
+      ".vvl.",
+      "vcvlg",
+      "vvtlg",
+      "lltlg",
+      ".ggg."
+    ],
+    "stem": [
+      ".w",
+      "w."
+    ],
+    "melon": [
+      "...yyyy...",
+      ".yhhoyyoo.",
+      "yhhyoyyooo",
+      "yhyoyyyoot",
+      "yyyoyyyoot",
+      "yyyoyyooat",
+      ".tyyoyooa.",
+      ".ttooooaa.",
+      "...taaa..."
+    ],
+    "sparkBig": [
+      ".h.",
+      "hhh",
+      ".h."
+    ],
+    "sparkSmall": [
+      "h"
+    ]
+  },
+  "animations": {
+    "stage0": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "soil", "x": 4, "y": 11 },
+          { "part": "seeds", "x": 6, "y": 11 }
+        ]
+      }
+    ],
+    "stage1": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "soil", "x": 4, "y": 11 },
+          { "part": "sprout", "x": 6, "y": 9 }
+        ]
+      }
+    ],
+    "stage2": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "soil", "x": 4, "y": 11 },
+          { "part": "young", "x": 4, "y": 7 }
+        ]
+      }
+    ],
+    "stage3": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "vine", "x": 2, "y": 6 },
+          { "part": "flower", "x": 10, "y": 3 },
+          { "part": "unripe", "x": 6, "y": 8 }
+        ]
+      }
+    ],
+    "ready": [
+      {
+        "ms": 400,
+        "layers": [
+          { "part": "leafL", "x": 1, "y": 3 },
+          { "part": "leafR", "x": 9, "y": 2 },
+          { "part": "leafLow", "x": 1, "y": 11 },
+          { "part": "leafLow", "x": 10, "y": 11 },
+          { "part": "melon", "x": 3, "y": 5 },
+          { "part": "stem", "x": 7, "y": 3 },
+          { "part": "sparkBig", "x": 11, "y": 5 },
+          { "part": "sparkSmall", "x": 4, "y": 10 }
+        ]
+      },
+      {
+        "ms": 400,
+        "layers": [
+          { "part": "leafL", "x": 1, "y": 3 },
+          { "part": "leafR", "x": 9, "y": 2 },
+          { "part": "leafLow", "x": 1, "y": 11 },
+          { "part": "leafLow", "x": 10, "y": 11 },
+          { "part": "melon", "x": 3, "y": 5 },
+          { "part": "stem", "x": 7, "y": 3 },
+          { "part": "sparkSmall", "x": 12, "y": 6 },
+          { "part": "sparkBig", "x": 3, "y": 8 }
+        ]
+      }
+    ]
+  }
+}

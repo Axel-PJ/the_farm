@@ -1,0 +1,137 @@
+{
+  "id": "brewer",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763",
+    "w": "#8a6142",
+    "s": "#5d6170",
+    "p": "#d1586a",
+    "n": "#7d8fc4",
+    "e": "#46e6e0"
+  },
+  "parts": {
+    "trepied": [
+      ".sss....sss.",
+      ".ss..ss..ss.",
+      "ss...ss...ss"
+    ],
+    "chaudron": [
+      "..yyyyyyyy..",
+      ".yggllgggla.",
+      "yoglvggglgoa",
+      ".ooyyyyooaa.",
+      "oyyoooooaaab",
+      "oyhoooooaaab",
+      ".oyoooaaabb.",
+      "..aaaaabbb.."
+    ],
+    "anse": [
+      "s",
+      "s"
+    ],
+    "feuille": [
+      "lv",
+      "g."
+    ],
+    "bulle": [
+      "h",
+      "v"
+    ],
+    "petite_bulle": [
+      "v"
+    ],
+    "vapeur_repos": [
+      ".h",
+      "h.",
+      ".c"
+    ],
+    "vapeur_a": [
+      "h.",
+      ".h",
+      "h.",
+      ".c"
+    ],
+    "vapeur_b": [
+      ".h",
+      "h.",
+      ".h",
+      "c."
+    ],
+    "vapeur_c": [
+      "hh",
+      "h.",
+      ".c"
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 600,
+        "layers": [
+          { "part": "trepied", "x": 2, "y": 12 },
+          { "part": "anse", "x": 1, "y": 8 },
+          { "part": "anse", "x": 14, "y": 8 },
+          { "part": "chaudron", "x": 2, "y": 5 },
+          { "part": "feuille", "x": 9, "y": 6 },
+          { "part": "vapeur_repos", "x": 6, "y": 2 }
+        ]
+      }
+    ],
+    "work": [
+      {
+        "ms": 180,
+        "layers": [
+          { "part": "trepied", "x": 2, "y": 12 },
+          { "part": "anse", "x": 1, "y": 8 },
+          { "part": "anse", "x": 14, "y": 8 },
+          { "part": "chaudron", "x": 2, "y": 5 },
+          { "part": "feuille", "x": 9, "y": 6 },
+          { "part": "bulle", "x": 5, "y": 6 },
+          { "part": "petite_bulle", "x": 8, "y": 7 },
+          { "part": "vapeur_a", "x": 4, "y": 1 },
+          { "part": "vapeur_repos", "x": 10, "y": 2 }
+        ]
+      },
+      {
+        "ms": 180,
+        "layers": [
+          { "part": "trepied", "x": 2, "y": 12 },
+          { "part": "anse", "x": 1, "y": 8 },
+          { "part": "anse", "x": 14, "y": 8 },
+          { "part": "chaudron", "x": 2, "y": 5 },
+          { "part": "feuille", "x": 8, "y": 6 },
+          { "part": "bulle", "x": 11, "y": 6 },
+          { "part": "petite_bulle", "x": 6, "y": 7 },
+          { "part": "vapeur_b", "x": 7, "y": 1 },
+          { "part": "vapeur_c", "x": 3, "y": 1 }
+        ]
+      },
+      {
+        "ms": 180,
+        "layers": [
+          { "part": "trepied", "x": 2, "y": 12 },
+          { "part": "anse", "x": 1, "y": 8 },
+          { "part": "anse", "x": 14, "y": 8 },
+          { "part": "chaudron", "x": 2, "y": 5 },
+          { "part": "feuille", "x": 9, "y": 6 },
+          { "part": "bulle", "x": 7, "y": 6 },
+          { "part": "petite_bulle", "x": 4, "y": 7 },
+          { "part": "vapeur_a", "x": 10, "y": 1 },
+          { "part": "vapeur_b", "x": 5, "y": 1 }
+        ]
+      }
+    ]
+  }
+}
