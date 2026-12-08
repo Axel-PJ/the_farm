@@ -1,0 +1,80 @@
+{
+  "id": "tile_grass",
+  "width": 16,
+  "height": 16,
+  "outline": false,
+  "palette": {
+    "i": "#211c2b",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763",
+    "w": "#8a6142",
+    "s": "#5d6170",
+    "p": "#d1586a",
+    "n": "#7d8fc4",
+    "e": "#46e6e0"
+  },
+  "parts": {
+    "grass_a": [
+      "llllllllllllllll",
+      "llvlllllllllllll",
+      "llgvlllllllvllll",
+      "lllgllllllvgllll",
+      "llllllllllllllll",
+      "llllllllvlllllll",
+      "lllllllvgllllvll",
+      "llllllllglllvgll",
+      "llllllllllllllll",
+      "lllvllllllllllll",
+      "lllgvlllllllllll",
+      "llllllllllvlllll",
+      "llllllllllgvllll",
+      "llvlllllllllllll",
+      "llglllllvllllvll",
+      "llllllllgllllgll"
+    ],
+    "grass_b": [
+      "llllllllllllllll",
+      "llllllllvlllllll",
+      "lllllllvgllllvll",
+      "llllllllllllvgll",
+      "llvlvlllllllllll",
+      "lllgllllllllllll",
+      "llllllllllllllll",
+      "llllllllllvlllll",
+      "lllllllllvgvllll",
+      "llllllllllllllll",
+      "llvlllllllllllll",
+      "llgvlllllllllvll",
+      "llllllllllllvgll",
+      "llllllvlllllllll",
+      "lllllvglllllllll",
+      "llllllllllllllll"
+    ]
+  },
+  "animations": {
+    "variant_0": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "grass_a", "x": 0, "y": 0 }
+        ]
+      }
+    ],
+    "variant_1": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "grass_b", "x": 0, "y": 0 }
+        ]
+      }
+    ]
+  }
+}

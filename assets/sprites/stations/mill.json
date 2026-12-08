@@ -1,0 +1,199 @@
+{
+  "id": "mill",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763",
+    "w": "#8a6142",
+    "s": "#5d6170",
+    "p": "#d1586a",
+    "n": "#7d8fc4",
+    "e": "#46e6e0"
+  },
+  "parts": {
+    "base": [
+      "..tttttttttt..",
+      ".twwwwwwwwwww.",
+      "twwwwwwwwwwwwb",
+      "wwwwwwwwwwwwwb",
+      "abbbbbbbbbbbba",
+      "wbbbbbbbbbbbbb",
+      ".bb........bb."
+    ],
+    "stone": [
+      "...nnnn...",
+      ".nhhnnnnn.",
+      "nhnnnnnnns",
+      "nnnnnnnnns",
+      "snnnnnnnss",
+      "sssnnnnsss",
+      ".ssssssss.",
+      "...isis..."
+    ],
+    "hub": [
+      "ii",
+      "ii"
+    ],
+    "groove_a": [
+      "...s..",
+      ".....s",
+      "......",
+      "......",
+      "s.....",
+      "..s..."
+    ],
+    "groove_b": [
+      ".s....",
+      "....s.",
+      ".....s",
+      "s.....",
+      ".s....",
+      "....s."
+    ],
+    "groove_c": [
+      "....s.",
+      "s.....",
+      "......",
+      "......",
+      ".....s",
+      ".s...."
+    ],
+    "groove_d": [
+      "..s...",
+      "......",
+      "s....s",
+      "......",
+      "......",
+      "...s.."
+    ],
+    "crank_r": [
+      "...o",
+      "...a",
+      "wwwb"
+    ],
+    "crank_f": [
+      "ww",
+      "ww",
+      "oa",
+      "ab"
+    ],
+    "crank_l": [
+      "o...",
+      "a...",
+      "bwww"
+    ],
+    "crank_b": [
+      "oa",
+      "ab",
+      "ww",
+      "ww"
+    ],
+    "flour": [
+      "..hh..",
+      ".hhhc.",
+      "hhhccc"
+    ],
+    "flour_big": [
+      "...hh...",
+      ".hhhhc..",
+      "hhhhcccc"
+    ],
+    "puff_a": [
+      "h.",
+      "hc"
+    ],
+    "puff_b": [
+      ".h.",
+      "hhc",
+      ".c."
+    ],
+    "puff_c": [
+      "h..",
+      "..c",
+      ".h."
+    ],
+    "dot": [
+      "h"
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 400,
+        "layers": [
+          { "part": "base", "x": 1, "y": 8 },
+          { "part": "stone", "x": 3, "y": 3 },
+          { "part": "groove_a", "x": 5, "y": 4 },
+          { "part": "hub", "x": 7, "y": 5 },
+          { "part": "crank_r", "x": 7, "y": 4 },
+          { "part": "flour", "x": 5, "y": 11 }
+        ]
+      }
+    ],
+    "work": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "base", "x": 1, "y": 8 },
+          { "part": "stone", "x": 3, "y": 3 },
+          { "part": "groove_a", "x": 5, "y": 4 },
+          { "part": "hub", "x": 7, "y": 5 },
+          { "part": "crank_r", "x": 7, "y": 4 },
+          { "part": "flour_big", "x": 4, "y": 11 },
+          { "part": "puff_a", "x": 2, "y": 10 },
+          { "part": "dot", "x": 13, "y": 9 }
+        ]
+      },
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "base", "x": 1, "y": 8 },
+          { "part": "stone", "x": 3, "y": 3 },
+          { "part": "groove_b", "x": 5, "y": 4 },
+          { "part": "hub", "x": 7, "y": 5 },
+          { "part": "crank_f", "x": 7, "y": 5 },
+          { "part": "flour_big", "x": 4, "y": 11 },
+          { "part": "puff_b", "x": 1, "y": 8 },
+          { "part": "puff_a", "x": 12, "y": 10 }
+        ]
+      },
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "base", "x": 1, "y": 8 },
+          { "part": "stone", "x": 3, "y": 3 },
+          { "part": "groove_c", "x": 5, "y": 4 },
+          { "part": "hub", "x": 7, "y": 5 },
+          { "part": "crank_l", "x": 5, "y": 4 },
+          { "part": "flour_big", "x": 4, "y": 11 },
+          { "part": "puff_c", "x": 1, "y": 7 },
+          { "part": "puff_b", "x": 12, "y": 8 }
+        ]
+      },
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "base", "x": 1, "y": 8 },
+          { "part": "stone", "x": 3, "y": 3 },
+          { "part": "groove_d", "x": 5, "y": 4 },
+          { "part": "crank_b", "x": 7, "y": 2 },
+          { "part": "hub", "x": 7, "y": 5 },
+          { "part": "flour_big", "x": 4, "y": 11 },
+          { "part": "dot", "x": 2, "y": 7 },
+          { "part": "puff_c", "x": 12, "y": 7 }
+        ]
+      }
+    ]
+  }
+}

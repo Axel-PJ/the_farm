@@ -1,0 +1,108 @@
+{
+  "id": "tile_water",
+  "width": 16,
+  "height": 16,
+  "outline": false,
+  "palette": {
+    "i": "#211c2b",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#a9c9d8",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763",
+    "w": "#8a6142",
+    "s": "#3a6f8f",
+    "p": "#d1586a",
+    "n": "#6a9bb5",
+    "e": "#46e6e0"
+  },
+  "parts": {
+    "base": [
+      "nnnnnnnnnnnnnnnn",
+      "nnnnnnnnnnnnnnnn",
+      "nnnnnnnnnnnnnnnn",
+      "nnnnnnnnnnnnnnnn",
+      "nnnnnnnnnnnnnnnn",
+      "nnnnnnnnnnnnnnnn",
+      "nnnnnnnnnnnnnnnn",
+      "nnnnnnnnnnnnnnnn",
+      "nnnnnnnnnnnnnnnn",
+      "nnnnnnnnnnnnnnnn",
+      "nnnnnnnnnnnnnnnn",
+      "nnnnnnnnnnnnnnnn",
+      "nnnnnnnnnnnnnnnn",
+      "nnnnnnnnnnnnnnnn",
+      "nnnnnnnnnnnnnnnn",
+      "nnnnnnnnnnnnnnnn"
+    ],
+    "wave_long": [
+      "s....s",
+      ".ssss."
+    ],
+    "wave_short": [
+      "s..s",
+      ".ss."
+    ],
+    "edge": [
+      "ss"
+    ],
+    "glint": [
+      "hh"
+    ],
+    "spark": [
+      "h"
+    ]
+  },
+  "animations": {
+    "flow": [
+      {
+        "ms": 320,
+        "layers": [
+          { "part": "base", "x": 0, "y": 0 },
+          { "part": "edge", "x": 0, "y": 7 },
+          { "part": "edge", "x": 14, "y": 7 },
+          { "part": "wave_long", "x": 1, "y": 2 },
+          { "part": "wave_long", "x": 8, "y": 9 },
+          { "part": "wave_short", "x": 10, "y": 4 },
+          { "part": "wave_short", "x": 2, "y": 12 },
+          { "part": "glint", "x": 3, "y": 2 },
+          { "part": "spark", "x": 11, "y": 9 }
+        ]
+      },
+      {
+        "ms": 320,
+        "layers": [
+          { "part": "base", "x": 0, "y": 0 },
+          { "part": "edge", "x": 0, "y": 7 },
+          { "part": "edge", "x": 14, "y": 7 },
+          { "part": "wave_long", "x": 2, "y": 2 },
+          { "part": "wave_long", "x": 8, "y": 9 },
+          { "part": "wave_short", "x": 10, "y": 4 },
+          { "part": "wave_short", "x": 3, "y": 12 },
+          { "part": "spark", "x": 5, "y": 2 },
+          { "part": "glint", "x": 10, "y": 9 }
+        ]
+      },
+      {
+        "ms": 320,
+        "layers": [
+          { "part": "base", "x": 0, "y": 0 },
+          { "part": "edge", "x": 0, "y": 7 },
+          { "part": "edge", "x": 14, "y": 7 },
+          { "part": "wave_long", "x": 2, "y": 2 },
+          { "part": "wave_long", "x": 9, "y": 9 },
+          { "part": "wave_short", "x": 11, "y": 4 },
+          { "part": "wave_short", "x": 2, "y": 12 },
+          { "part": "spark", "x": 4, "y": 2 },
+          { "part": "glint", "x": 11, "y": 9 },
+          { "part": "spark", "x": 12, "y": 4 }
+        ]
+      }
+    ]
+  }
+}

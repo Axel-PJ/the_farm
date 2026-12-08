@@ -1,0 +1,145 @@
+{
+  "id": "npc_spinning_seal",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763",
+    "w": "#8a6142",
+    "s": "#5d6170",
+    "p": "#d1586a",
+    "n": "#7d8fc4",
+    "e": "#46e6e0"
+  },
+  "parts": {
+    "rocher": [
+      "..tttttttttt..",
+      ".ttsssssssssw.",
+      "tsssssssssswww",
+      ".wwsswwwswwww."
+    ],
+    "face": [
+      "...nnnn...",
+      "..hhnnnn..",
+      ".nhnnnnnn.",
+      ".nninnins.",
+      ".nhhiihhs.",
+      ".nphhhhps.",
+      "..nnhhns..",
+      ".nnhhhhns.",
+      "nnnhhhhnss",
+      "ss.nhhn.ss",
+      "...ssss..."
+    ],
+    "cligne": [
+      "...nnnn...",
+      "..hhnnnn..",
+      ".nhnnnnnn.",
+      ".nnnnnnns.",
+      ".nihiihis.",
+      ".pphhhhpp.",
+      "..nnhhns..",
+      ".nnhhhhns.",
+      "nnnhhhhnss",
+      "ss.nhhn.ss",
+      "...ssss..."
+    ],
+    "droite": [
+      "...nnnn...",
+      "..hhnnnn..",
+      "..hnnnnnn.",
+      "..nnnnnin.",
+      "..nnnnhhhi",
+      "..snnphhh.",
+      "..snnnnh..",
+      ".snnnnhh..",
+      ".snnnnhhn.",
+      "sssnnsnnnn",
+      "ss.ssss..."
+    ],
+    "dos": [
+      "...nnnn...",
+      "..hhnnnn..",
+      ".nhnnnnnn.",
+      ".nhnnnnns.",
+      ".nnnnnnns.",
+      ".nnnnnnss.",
+      "..nnnnss..",
+      ".nnnsnnss.",
+      "nnnnsnnnss",
+      "ss.nnnn.ss",
+      "..ss..ss.."
+    ],
+    "gauche": [
+      "...nnnn...",
+      "..hhnnnn..",
+      ".hhnnnnn..",
+      ".ninnnns..",
+      "ihhhnnns..",
+      ".hhhpnss..",
+      "..hnnnss..",
+      "..hhnnnns.",
+      ".nhhnnnns.",
+      "nnnnsnnsss",
+      "...ssss.ss"
+    ]
+  },
+  "animations": {
+    "spin": [
+      {
+        "ms": 140,
+        "layers": [
+          { "part": "rocher", "x": 1, "y": 11 },
+          { "part": "face", "x": 3, "y": 2 }
+        ]
+      },
+      {
+        "ms": 120,
+        "layers": [
+          { "part": "rocher", "x": 1, "y": 11 },
+          { "part": "droite", "x": 3, "y": 1 }
+        ]
+      },
+      {
+        "ms": 140,
+        "layers": [
+          { "part": "rocher", "x": 1, "y": 11 },
+          { "part": "dos", "x": 3, "y": 2 }
+        ]
+      },
+      {
+        "ms": 120,
+        "layers": [
+          { "part": "rocher", "x": 1, "y": 11 },
+          { "part": "gauche", "x": 3, "y": 1 }
+        ]
+      }
+    ],
+    "idle": [
+      {
+        "ms": 900,
+        "layers": [
+          { "part": "rocher", "x": 1, "y": 11 },
+          { "part": "face", "x": 3, "y": 2 }
+        ]
+      },
+      {
+        "ms": 220,
+        "layers": [
+          { "part": "rocher", "x": 1, "y": 11 },
+          { "part": "cligne", "x": 3, "y": 2 }
+        ]
+      }
+    ]
+  }
+}

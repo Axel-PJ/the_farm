@@ -1,0 +1,196 @@
+{
+  "id": "cobble_golem",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763",
+    "w": "#8a6142",
+    "s": "#5d6170",
+    "p": "#d1586a",
+    "n": "#7d8fc4",
+    "e": "#46e6e0"
+  },
+  "parts": {
+    "body": [
+      "...nnss...",
+      ".nnnsssss.",
+      ".nsississ.",
+      "nnssssssss",
+      "nsssssssss",
+      "nssssssssi",
+      "nssssssssi",
+      "sssssssssi",
+      ".sssssssi.",
+      "..siiiii.."
+    ],
+    "arm_l": [
+      "ns",
+      "ns",
+      "ss",
+      "ss",
+      "si"
+    ],
+    "arm_r": [
+      "ss",
+      "ss",
+      "si",
+      "si",
+      "ii"
+    ],
+    "foot": [
+      "nss",
+      "ssi"
+    ],
+    "moss_l": [
+      ".vv.",
+      "vllg",
+      "lg.g"
+    ],
+    "moss_r": [
+      ".ll.",
+      "vllg",
+      "g.g."
+    ],
+    "tuft": [
+      ".v.",
+      "llg"
+    ],
+    "rune_soft": [
+      ".ii.",
+      "ieei",
+      ".ii."
+    ],
+    "rune_on": [
+      ".ee.",
+      "eeee",
+      ".ee."
+    ],
+    "rune_glow": [
+      ".ee.",
+      "ehhe",
+      ".ee."
+    ],
+    "rune_off": [
+      ".ii.",
+      "iiii",
+      ".ii."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 500,
+        "layers": [
+          { "part": "arm_l", "x": 1, "y": 7 },
+          { "part": "arm_r", "x": 13, "y": 7 },
+          { "part": "body", "x": 3, "y": 3 },
+          { "part": "foot", "x": 4, "y": 12 },
+          { "part": "foot", "x": 9, "y": 12 },
+          { "part": "rune_soft", "x": 6, "y": 8 },
+          { "part": "moss_l", "x": 2, "y": 5 },
+          { "part": "moss_r", "x": 10, "y": 5 },
+          { "part": "tuft", "x": 6, "y": 2 }
+        ]
+      },
+      {
+        "ms": 500,
+        "layers": [
+          { "part": "arm_l", "x": 1, "y": 7 },
+          { "part": "arm_r", "x": 13, "y": 7 },
+          { "part": "body", "x": 3, "y": 3 },
+          { "part": "foot", "x": 4, "y": 12 },
+          { "part": "foot", "x": 9, "y": 12 },
+          { "part": "rune_glow", "x": 6, "y": 8 },
+          { "part": "moss_l", "x": 2, "y": 5 },
+          { "part": "moss_r", "x": 10, "y": 5 },
+          { "part": "tuft", "x": 6, "y": 2 }
+        ]
+      }
+    ],
+    "walk": [
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "arm_l", "x": 1, "y": 8 },
+          { "part": "arm_r", "x": 13, "y": 6 },
+          { "part": "body", "x": 3, "y": 3 },
+          { "part": "foot", "x": 4, "y": 11 },
+          { "part": "foot", "x": 9, "y": 13 },
+          { "part": "rune_on", "x": 6, "y": 8 },
+          { "part": "moss_l", "x": 2, "y": 5 },
+          { "part": "moss_r", "x": 10, "y": 5 },
+          { "part": "tuft", "x": 6, "y": 2 }
+        ]
+      },
+      {
+        "ms": 180,
+        "layers": [
+          { "part": "arm_l", "x": 1, "y": 8 },
+          { "part": "arm_r", "x": 13, "y": 8 },
+          { "part": "body", "x": 3, "y": 4 },
+          { "part": "foot", "x": 4, "y": 13 },
+          { "part": "foot", "x": 9, "y": 13 },
+          { "part": "rune_on", "x": 6, "y": 9 },
+          { "part": "moss_l", "x": 2, "y": 6 },
+          { "part": "moss_r", "x": 10, "y": 6 },
+          { "part": "tuft", "x": 6, "y": 3 }
+        ]
+      },
+      {
+        "ms": 200,
+        "layers": [
+          { "part": "arm_l", "x": 1, "y": 6 },
+          { "part": "arm_r", "x": 13, "y": 8 },
+          { "part": "body", "x": 3, "y": 3 },
+          { "part": "foot", "x": 4, "y": 13 },
+          { "part": "foot", "x": 9, "y": 11 },
+          { "part": "rune_on", "x": 6, "y": 8 },
+          { "part": "moss_l", "x": 2, "y": 5 },
+          { "part": "moss_r", "x": 10, "y": 5 },
+          { "part": "tuft", "x": 6, "y": 2 }
+        ]
+      },
+      {
+        "ms": 180,
+        "layers": [
+          { "part": "arm_l", "x": 1, "y": 8 },
+          { "part": "arm_r", "x": 13, "y": 8 },
+          { "part": "body", "x": 3, "y": 4 },
+          { "part": "foot", "x": 4, "y": 13 },
+          { "part": "foot", "x": 9, "y": 13 },
+          { "part": "rune_on", "x": 6, "y": 9 },
+          { "part": "moss_l", "x": 2, "y": 6 },
+          { "part": "moss_r", "x": 10, "y": 6 },
+          { "part": "tuft", "x": 6, "y": 3 }
+        ]
+      }
+    ],
+    "unpowered": [
+      {
+        "ms": 1000,
+        "layers": [
+          { "part": "arm_l", "x": 1, "y": 10 },
+          { "part": "arm_r", "x": 13, "y": 10 },
+          { "part": "body", "x": 3, "y": 5 },
+          { "part": "foot", "x": 3, "y": 13 },
+          { "part": "foot", "x": 10, "y": 13 },
+          { "part": "rune_off", "x": 6, "y": 10 },
+          { "part": "moss_l", "x": 2, "y": 7 },
+          { "part": "moss_r", "x": 10, "y": 7 },
+          { "part": "tuft", "x": 6, "y": 4 }
+        ]
+      }
+    ]
+  }
+}

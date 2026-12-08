@@ -1,0 +1,129 @@
+{
+  "id": "hearth",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763",
+    "w": "#8a6142",
+    "s": "#5d6170",
+    "p": "#d1586a",
+    "n": "#7d8fc4",
+    "e": "#46e6e0"
+  },
+  "parts": {
+    "foyer": [
+      "..nnnnnnnnnn..",
+      ".nnnnnnnnnnnn.",
+      "nnnnnnnnnnnnns",
+      "nssssiiiisssss",
+      "nssiiiiiiiisis",
+      "isiiiiiiiiiiss",
+      "nsiiiiiiiiiisi",
+      "sssiiiiiiiissi"
+    ],
+    "marmite": [
+      ".ssssssss.",
+      "siwaawwwis",
+      "iinsssiiii",
+      ".isiiiiii.",
+      ".isiiiiii.",
+      "..iiiiii.."
+    ],
+    "buches": [
+      "bwwbbwwb"
+    ],
+    "braises": [
+      ".b.ab.b.",
+      "baoaaoab"
+    ],
+    "flamme1": [
+      "...a....",
+      ".a.oa.a.",
+      ".oayoaoa",
+      "aoyhyyoa"
+    ],
+    "flamme2": [
+      "....a...",
+      "..aoa.a.",
+      "a.oyoao.",
+      "aoyyhyoa"
+    ],
+    "flamme3": [
+      "..a.....",
+      "..oa.a..",
+      ".aoyaoa.",
+      "aoyhyyoa"
+    ],
+    "vapeur1": [
+      "..h...",
+      "...h..",
+      "..c..."
+    ],
+    "vapeur2": [
+      "...h..",
+      "..h..c",
+      "...c.."
+    ],
+    "vapeur3": [
+      ".h..c.",
+      "..c...",
+      "...h.."
+    ]
+  },
+  "animations": {
+    "idle": [
+      {
+        "ms": 400,
+        "layers": [
+          { "part": "foyer", "x": 1, "y": 7 },
+          { "part": "buches", "x": 4, "y": 14 },
+          { "part": "braises", "x": 4, "y": 12 },
+          { "part": "marmite", "x": 3, "y": 4 }
+        ]
+      }
+    ],
+    "work": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "foyer", "x": 1, "y": 7 },
+          { "part": "buches", "x": 4, "y": 14 },
+          { "part": "flamme1", "x": 4, "y": 10 },
+          { "part": "marmite", "x": 3, "y": 4 },
+          { "part": "vapeur1", "x": 5, "y": 1 }
+        ]
+      },
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "foyer", "x": 1, "y": 7 },
+          { "part": "buches", "x": 4, "y": 14 },
+          { "part": "flamme2", "x": 4, "y": 10 },
+          { "part": "marmite", "x": 3, "y": 4 },
+          { "part": "vapeur2", "x": 5, "y": 1 }
+        ]
+      },
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "foyer", "x": 1, "y": 7 },
+          { "part": "buches", "x": 4, "y": 14 },
+          { "part": "flamme3", "x": 4, "y": 10 },
+          { "part": "marmite", "x": 3, "y": 4 },
+          { "part": "vapeur3", "x": 5, "y": 1 }
+        ]
+      }
+    ]
+  }
+}

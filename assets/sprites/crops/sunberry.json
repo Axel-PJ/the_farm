@@ -1,0 +1,150 @@
+{
+  "id": "sunberry",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763",
+    "w": "#8a6142",
+    "s": "#5d6170",
+    "p": "#d1586a",
+    "n": "#7d8fc4",
+    "e": "#46e6e0"
+  },
+  "parts": {
+    "soil": [
+      "..wwwwww..",
+      "wwwbwwwbww",
+      ".bbbbbbbb."
+    ],
+    "sprout": [
+      "vv..vl",
+      "vll.lg",
+      ".llgg.",
+      "..lg.."
+    ],
+    "leaves": [
+      "....vv....",
+      ".vv.vl.ll.",
+      "vvllvllllg",
+      ".vllllllg.",
+      "..gllllg..",
+      "...gllg...",
+      "....gg...."
+    ],
+    "bush": [
+      "....vvll....",
+      "..vvvllll...",
+      ".vvllllvlll.",
+      ".vllllvvllg.",
+      "vvlllglllllg",
+      "vllvvllllggg",
+      "lllvllgvllgg",
+      "llllllllllgg",
+      ".glllglllgg.",
+      ".gggllggggg.",
+      "...gggggg..."
+    ],
+    "bud": [
+      "yo",
+      "ag"
+    ],
+    "berry": [
+      "yoo",
+      "oop",
+      ".pp"
+    ],
+    "berry_glow": [
+      "hyo",
+      "yyp",
+      ".op"
+    ],
+    "spark": [
+      ".y.",
+      "yhy",
+      ".y."
+    ],
+    "glint": [
+      "h"
+    ]
+  },
+  "animations": {
+    "stage0": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "soil", "x": 3, "y": 11 },
+          { "part": "sprout", "x": 5, "y": 8 }
+        ]
+      }
+    ],
+    "stage1": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "soil", "x": 3, "y": 11 },
+          { "part": "leaves", "x": 3, "y": 6 }
+        ]
+      }
+    ],
+    "stage2": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "bush", "x": 2, "y": 3 }
+        ]
+      }
+    ],
+    "stage3": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "bush", "x": 2, "y": 3 },
+          { "part": "bud", "x": 4, "y": 6 },
+          { "part": "bud", "x": 9, "y": 5 },
+          { "part": "bud", "x": 7, "y": 9 },
+          { "part": "bud", "x": 11, "y": 9 },
+          { "part": "bud", "x": 3, "y": 10 }
+        ]
+      }
+    ],
+    "ready": [
+      {
+        "ms": 320,
+        "layers": [
+          { "part": "bush", "x": 2, "y": 3 },
+          { "part": "berry", "x": 4, "y": 5 },
+          { "part": "berry", "x": 9, "y": 5 },
+          { "part": "berry", "x": 6, "y": 9 },
+          { "part": "berry", "x": 10, "y": 9 },
+          { "part": "berry", "x": 2, "y": 8 },
+          { "part": "spark", "x": 11, "y": 2 },
+          { "part": "glint", "x": 4, "y": 5 }
+        ]
+      },
+      {
+        "ms": 320,
+        "layers": [
+          { "part": "bush", "x": 2, "y": 3 },
+          { "part": "berry_glow", "x": 4, "y": 5 },
+          { "part": "berry_glow", "x": 9, "y": 5 },
+          { "part": "berry_glow", "x": 6, "y": 9 },
+          { "part": "berry_glow", "x": 10, "y": 9 },
+          { "part": "berry_glow", "x": 2, "y": 8 },
+          { "part": "spark", "x": 2, "y": 2 },
+          { "part": "glint", "x": 12, "y": 3 }
+        ]
+      }
+    ]
+  }
+}

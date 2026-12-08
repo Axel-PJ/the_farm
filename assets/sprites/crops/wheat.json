@@ -1,0 +1,139 @@
+{
+  "id": "wheat",
+  "width": 16,
+  "height": 16,
+  "outline": true,
+  "palette": {
+    "i": "#211c2b",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763",
+    "w": "#8a6142",
+    "s": "#5d6170",
+    "p": "#d1586a",
+    "n": "#7d8fc4",
+    "e": "#46e6e0"
+  },
+  "parts": {
+    "sprout": [
+      "v...l",
+      "ll.ll",
+      ".lgl.",
+      "..g.."
+    ],
+    "stem": [
+      "..v..",
+      "..l.v",
+      "v.gll",
+      "llgl.",
+      ".lg..",
+      "..g..",
+      "..g.."
+    ],
+    "ear_green": [
+      "..v..",
+      ".vlg.",
+      ".lgl.",
+      ".vlg.",
+      ".llg.",
+      "..g..",
+      "l.g..",
+      ".lg.l",
+      "..gl.",
+      "..g..",
+      "..g.."
+    ],
+    "ear_gold": [
+      "..h..",
+      ".hct.",
+      ".ctc.",
+      ".hct.",
+      ".cct.",
+      "..t..",
+      "t.t..",
+      ".tt.t",
+      "..tt.",
+      "..l..",
+      "..g.."
+    ],
+    "spark": [
+      ".h.",
+      "hhh",
+      ".h."
+    ],
+    "glint": [
+      "h"
+    ]
+  },
+  "animations": {
+    "stage0": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "sprout", "x": 5, "y": 6 },
+          { "part": "sprout", "x": 2, "y": 10 },
+          { "part": "sprout", "x": 9, "y": 9 }
+        ]
+      }
+    ],
+    "stage1": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "stem", "x": 5, "y": 4 },
+          { "part": "stem", "x": 1, "y": 7 },
+          { "part": "stem", "x": 10, "y": 6 }
+        ]
+      }
+    ],
+    "stage2": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "ear_green", "x": 5, "y": 1 },
+          { "part": "ear_green", "x": 1, "y": 4 },
+          { "part": "ear_green", "x": 10, "y": 3 }
+        ]
+      }
+    ],
+    "stage3": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "ear_gold", "x": 5, "y": 1 },
+          { "part": "ear_gold", "x": 1, "y": 4 },
+          { "part": "ear_gold", "x": 10, "y": 3 }
+        ]
+      }
+    ],
+    "ready": [
+      {
+        "ms": 320,
+        "layers": [
+          { "part": "ear_gold", "x": 5, "y": 1 },
+          { "part": "ear_gold", "x": 1, "y": 4 },
+          { "part": "ear_gold", "x": 10, "y": 3 },
+          { "part": "spark", "x": 11, "y": 1 },
+          { "part": "glint", "x": 2, "y": 6 }
+        ]
+      },
+      {
+        "ms": 320,
+        "layers": [
+          { "part": "ear_gold", "x": 5, "y": 1 },
+          { "part": "ear_gold", "x": 1, "y": 4 },
+          { "part": "ear_gold", "x": 10, "y": 3 },
+          { "part": "spark", "x": 1, "y": 2 },
+          { "part": "glint", "x": 12, "y": 5 }
+        ]
+      }
+    ]
+  }
+}

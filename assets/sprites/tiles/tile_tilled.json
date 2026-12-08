@@ -1,0 +1,80 @@
+{
+  "id": "tile_tilled",
+  "width": 16,
+  "height": 16,
+  "outline": false,
+  "palette": {
+    "i": "#211c2b",
+    "b": "#7a3f22",
+    "a": "#c66f2c",
+    "o": "#f2a83b",
+    "y": "#ffe08a",
+    "t": "#c9a865",
+    "c": "#e8d39a",
+    "h": "#fff4d6",
+    "g": "#3f6b3a",
+    "l": "#6a9a45",
+    "v": "#a7c763",
+    "w": "#8a6142",
+    "s": "#5d6170",
+    "p": "#d1586a",
+    "n": "#7d8fc4",
+    "e": "#46e6e0"
+  },
+  "parts": {
+    "dry": [
+      "ttwttttwwtttttwt",
+      "wwwwwtwwwwwwwwww",
+      "wbwwwwwwbbwwwwbw",
+      "bbbbwbbbbbbbbbbb",
+      "tttttwtttttwwttt",
+      "wwtwwwwwwwwwwwtw",
+      "wwwwbbwwwwbwwwww",
+      "bbbbbbbbwbbbbbbw",
+      "wtttttttwwtttttt",
+      "wwwwwwwtwwwwtwww",
+      "bwwwwwwwwwbbwwww",
+      "bbbwbbbbbbbbbbbb",
+      "ttttwwtttttttwtt",
+      "wtwwwwwwwtwwwwww",
+      "wwwbwwwwwwwwbbww",
+      "bbbbbbbwbbbbbbbb"
+    ],
+    "wet": [
+      "wwbwwwwbbwwwnwwb",
+      "bbbbbwbbbbbbbbbb",
+      "bibbbbbbiibbbbib",
+      "iiiibiiiiiiiiiii",
+      "wwnwwbwwwwwbbwww",
+      "bbwbbbbbbbbbbbwb",
+      "bbbbiibbbbibbbbb",
+      "iiiiiiiibiiiiiib",
+      "bwwwwwwwbbwwwnww",
+      "bbbbbbbwbbbbwbbb",
+      "ibbbbbbbbbiibbbb",
+      "iiibiiiiiiiiiiii",
+      "wwwwbbwnwwwwwbww",
+      "bwbbbbbbbwbbbbbb",
+      "bbbibbbbbbbbiibb",
+      "iiiiiiibiiiiiiii"
+    ]
+  },
+  "animations": {
+    "dry": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "dry", "x": 0, "y": 0 }
+        ]
+      }
+    ],
+    "wet": [
+      {
+        "ms": 160,
+        "layers": [
+          { "part": "wet", "x": 0, "y": 0 }
+        ]
+      }
+    ]
+  }
+}
