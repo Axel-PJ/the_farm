@@ -27,6 +27,7 @@ public sealed class FarmingSystem(ContentDatabase content) : ISimSystem
         if (!World.InBounds(x, y)) return new(FarmError.OutOfBounds);
         var tile = world.GetTile(x, y);
         if (tile.Indoor) return new(FarmError.Indoor);
+        if (tile.Cave || !content.IsBuildable(tile.Kind)) return new(FarmError.BadTerrain);
         if (tile.Tilled) return new(FarmError.AlreadyTilled);
         world.SetTile(x, y, tile.WithTilled(true));
         return new(FarmError.None);

@@ -104,6 +104,7 @@ public static class Construction
         if (world.Entities.Any(e => (IsSite(e) || IsBuilding(e)) && e.Def == buildingId)) return new(ConstructionStatus.AlreadyExists);
         var (w, h) = Size(def);
         if (!World.InBounds(x, y) || !World.InBounds(x + w - 1, y + h - 1)) return new(ConstructionStatus.Blocked);
+        if (!db.CanBuildOn(world, x, y, w, h)) return new(ConstructionStatus.Blocked);
         foreach (var o in world.Entities)
         {
             var (ow, oh) = FootprintOf(db, o);

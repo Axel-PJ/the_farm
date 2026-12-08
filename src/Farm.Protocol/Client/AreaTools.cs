@@ -112,7 +112,7 @@ public static class AreaTools
         {
             case AreaAction.Water: return planted;
             // A click on a tree or rock chops it, so a charged hoe leaves the ground under it alone too.
-            case AreaAction.Till: return !tile.Tilled && !tile.Indoor && !c.ResourceNodes.Any(n => n.X == x && n.Y == y);
+            case AreaAction.Till: return !tile.Tilled && !tile.Indoor && !tile.Cave && db.IsBuildable(tile.Kind) && !c.ResourceNodes.Any(n => n.X == x && n.Y == y);
             default:
                 if (cropId is null || !db.Crops.TryGetValue(cropId, out var crop) || !tile.Tilled || planted) return false;
                 if (crop.Environments.Count > 0 && !crop.Environments.Contains(tile.Indoor ? "indoor" : "outdoor")) return false;
