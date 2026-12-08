@@ -4,6 +4,7 @@ using Farm.Protocol.Client;
 using Farm.Sim;
 using Farm.Sim.Construction;
 using Farm.Sim.Logistics;
+using Farm.Sim.Masteries;
 using Farm.Sim.Stations;
 using Farm.Sim.Tools;
 using Godot;
@@ -25,7 +26,7 @@ public sealed class Smoke(GameSession s, Main main, WorldView view, RoofLayer ro
     private const int MinFrames = 150;
     private const double TimeoutSeconds = 60;
 
-    private enum Phase { WaitReady, Moving, Tilling, Settle, Buying, Unlocking, Entering, Panels, Sleeping, Delivering, Respawning, Leaving, Arriving, Shopping, Upgrading, Favor, GivingFavor, Equipping, Tapping, ChargeTilling, ChargePlanting, ChargeWatering, ToShrine, ShrineSeeding, ShrinePanel, Evolving, Fitting, ShrineSettle }
+    private enum Phase { WaitReady, Moving, Tilling, Settle, Buying, Unlocking, Entering, Panels, Sleeping, Delivering, Respawning, Leaving, Arriving, Shopping, Upgrading, Favor, GivingFavor, Equipping, Tapping, ChargeTilling, ChargePlanting, ChargeWatering, ToShrine, ShrineSeeding, ShrinePanel, Evolving, Fitting, ShrineSettle, PlacingFarmObject, FarmObjectSettle }
     private Phase _phase;
     private int _frames;
     private double _elapsed;
@@ -42,6 +43,7 @@ public sealed class Smoke(GameSession s, Main main, WorldView view, RoofLayer ro
     private uint? _areaSeq;
     private bool _holding;
     private (ulong Treant, ulong Golem) _ritual;
+    private (int X, int Y) _farmObjectTile;
 
     /// <summary>Stands in for the mouse once the area-tool phases have picked a tile.</summary>
     public (int X, int Y)? Aim { get; private set; }
@@ -170,7 +172,7 @@ public sealed class Smoke(GameSession s, Main main, WorldView view, RoofLayer ro
                 break;
             case Phase.Upgrading:
                 if (!c.Acks.TryGetValue(_upgradeSeq, out var up)) break;
-                // The smoke player has no copper bars: the shop button must reach the server and be refused for that reason.
+                // The smoke player does not have enough copper bars (5 required): the shop button must reach the server and be refused for that reason.
                 if (up.Status != CommandStatus.Rejected || up.Error != nameof(Farm.Sim.Tools.ToolError.MissingItems)) return Fail($"smithy upgrade: {up.Status} {up.Error}");
                 hud.Tab = Hud.NpcTab.Favor;
                 _phase = Phase.Favor;
@@ -262,13 +264,62 @@ public sealed class Smoke(GameSession s, Main main, WorldView view, RoofLayer ro
             case Phase.ShrineSettle:
                 if (_frames < _wait) break;
                 if (hud.OpenKind != PanelKind.Shrine) return Fail("shrine panel closed after the rituals");
-                GD.Print($"SMOKE OK (season {view.CurrentSeason}, frames={_frames}, tilled {_tillTile}, bought seeds, unlocked town_ledger, farmhouse roof lifted and closed, bed respawn, blacksmith arrived, shop and favor card answered, area tools tapped/tilled/planted/watered at {Aim}, merchant HUD, shrine evolve and fit, {c.Sites.Count} sites, {c.ResourceNodes.Count} nodes)");
+                hud.Close();
+                if (s.SoloWorld is not { } world || !world.TryGetEntity(new EntityId(c.PlayerEntityId), out var player))
+                    return Fail("smoke needs a solo player entity");
+                PlayerMasteries.AddXp(s.Db, player, MasteryIds.Farming, 450);
+                if (PickFarmObjectTile() is not { } foTile) return Fail("no free tile for sprinkler_basic");
+                _farmObjectTile = foTile;
+                _seq = s.Send(new PlaceFarmObjectIntent { Def = "sprinkler_basic", X = foTile.X, Y = foTile.Y }, "Place farm object");
+                _phase = Phase.PlacingFarmObject;
+                break;
+            case Phase.PlacingFarmObject:
+                if (!c.Acks.TryGetValue(_seq, out var placed)) break;
+                if (placed.Status != CommandStatus.Ok) return Fail($"place sprinkler_basic rejected: {placed.Status} {placed.Error}");
+                if (!c.FarmObjects.Any(fo => fo.Def == "sprinkler_basic" && fo.X == _farmObjectTile.X && fo.Y == _farmObjectTile.Y)) break;
+                hud.Open(PanelKind.FarmObjects, 0);
+                _wait = _frames + 2;
+                _phase = Phase.FarmObjectSettle;
+                break;
+            case Phase.FarmObjectSettle:
+                if (_frames < _wait) break;
+                if (hud.OpenKind != PanelKind.FarmObjects) return Fail("farm objects panel closed itself");
+                if (!hud.PanelButtons.Any(b => b.Text.StartsWith("Sprinkler") && !b.Disabled))
+                    return Fail("sprinkler_basic button missing or disabled at Farming Lv4");
+                if (!hud.PanelButtons.Any(b => b.Text.StartsWith("Rune Sprinkler") && b.Disabled))
+                    return Fail("sprinkler_advanced button should be disabled at Farming Lv4");
+                hud.Close();
+                GD.Print($"SMOKE OK (season {view.CurrentSeason}, frames={_frames}, tilled {_tillTile}, bought seeds, unlocked town_ledger, farmhouse roof lifted and closed, bed respawn, blacksmith arrived, shop and favor card answered, area tools tapped/tilled/planted/watered at {Aim}, merchant HUD, shrine evolve and fit, placed sprinkler_basic at {_farmObjectTile}, {c.Sites.Count} sites, {c.ResourceNodes.Count} nodes)");
                 return 0;
         }
         return null;
     }
 
     private WorkerSnapshot? Worker(ulong id) => s.Client.Workers.FirstOrDefault(w => w.Id == id);
+
+    private (int X, int Y)? PickFarmObjectTile()
+    {
+        var c = s.Client;
+        for (var dy = -2; dy <= 2; dy++)
+            for (var dx = -2; dx <= 2; dx++)
+            {
+                if (dx == 0 && dy == 0) continue;
+                var x = c.TileX + dx;
+                var y = c.TileY + dy;
+                if (!World.InBounds(x, y)) continue;
+                if (!c.Chunks.TryGetValue(ChunkCoord.FromTile(x, y), out var chunk)) continue;
+                var idx = y % WorldConstants.ChunkSize * WorldConstants.ChunkSize + x % WorldConstants.ChunkSize;
+                var tile = chunk.Cells[idx];
+                if (tile.Cave || tile.Indoor || !s.Db.IsBuildable(tile.Kind)) continue;
+                if (chunk.Crops.ContainsKey(idx)) continue;
+                if (c.ResourceNodes.Any(n => n.X == x && n.Y == y)) continue;
+                if (c.Buildings.Any(b => ConstructionView.Area(b, s.Db) is { } a && a.Contains(x, y))) continue;
+                if (Interaction.At(c, s.Db, x, y) is not null) continue;
+                if ((x, y) == (Landmarks.GroveShrineX, Landmarks.GroveShrineY)) continue;
+                return (x, y);
+            }
+        return null;
+    }
 
     /// <summary>Hands the smoke player upgraded tools on the integrated server (the bars would take days), then buys a seed so they replicate.</summary>
     private string? EquipAreaTools()

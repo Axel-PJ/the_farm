@@ -9,7 +9,7 @@ using Godot;
 
 namespace Farm.Client;
 
-public enum Tool { Till, Plant, Water, Harvest, PlaceStation, PlaceStockpile, Build, Lantern }
+public enum Tool { Till, Plant, Water, Harvest, PlaceStation, PlaceStockpile, Build, Lantern, FarmObject }
 
 /// <summary>
 /// Client entry point (M1 Step 6). Solo: starts an integrated Farm.Server over the in-memory transport (same code path
@@ -33,13 +33,14 @@ public partial class Main : Node
     private Hud _hud = null!;
     private Tool _tool = Tool.Till;
     private RoofLayer _roofs = null!;
-    private int _cropPick, _stationPick, _buildingPick;
+    private int _cropPick, _stationPick, _buildingPick, _farmObjectPick;
     private string[] _buildings = [];
     private InteractTarget? _lastTarget;
     /// <summary>Plant-tool entry that plants a tree sapling instead of a crop.</summary>
     private const string Sapling = "sapling";
     private string[] _crops = [];
     private string[] _stations = [];
+    private string[] _farmObjects = [];
     private const int StockpileEdge = 3;
     private Smoke? _smoke;
     private readonly AreaCharge _charge = new();
@@ -60,7 +61,11 @@ public partial class Main : Node
         var db = ContentLoader.LoadDirectory(Opt("--content") ?? FindContentDir());
         _crops = db.Crops.Values.Where(c => c.Seed is not null).Select(c => c.Id).OrderBy(x => x, StringComparer.Ordinal).Append(Sapling).ToArray();
         _buildings = db.Buildings.Values.Where(b => !b.IsLandmark).Select(b => b.Id).OrderBy(x => x, StringComparer.Ordinal).ToArray();
-        _stations = db.Workstations.Keys.OrderBy(x => x, StringComparer.Ordinal).ToArray();
+        _stations = db.Workstations.Keys
+            .Where(k => !(db.FarmObjects.TryGetValue(k, out var fo) && fo.Kind == "hive"))
+            .OrderBy(x => x, StringComparer.Ordinal)
+            .ToArray();
+        _farmObjects = db.FarmObjects.Keys.OrderBy(x => x, StringComparer.Ordinal).ToArray();
 
         var userDir = OS.GetUserDataDir();
         var secret = ClientIdentity.LoadOrCreate(userDir); // per-install secret; never logged or displayed
@@ -118,6 +123,7 @@ public partial class Main : Node
         AddChild(_hud);
         AddChild(new DebugOverlay());
         _hud.BlueprintPicked += id => { _charge.Cancel(); _buildingPick = Math.Max(0, Array.IndexOf(_buildings, id)); _tool = Tool.Build; UpdateToolText(); };
+        _hud.FarmObjectPicked += id => { _charge.Cancel(); _farmObjectPick = Math.Max(0, Array.IndexOf(_farmObjects, id)); _tool = Tool.FarmObject; UpdateToolText(); };
         UpdateToolText();
         if (args.Contains("--smoke")) _smoke = new Smoke(_s, this, _world, _roofs, _hud);
     }
@@ -221,8 +227,9 @@ public partial class Main : Node
         _entities.Area = _charge.Charged ? AreaTools.Preview(_s.Client, _s.Db, _charge.Action, _charge.CropId, h, PredictedTile()) : null;
         _entities.Ghost = _tool switch
         {
-            Tool.PlaceStation => GhostFor(_stations[_stationPick], h),
+            Tool.PlaceStation when _stations.Length > 0 => GhostFor(_stations[_stationPick], h),
             Tool.PlaceStockpile => (StockpileEdge, StockpileEdge, true),
+            Tool.FarmObject => (1, 1, true),
             _ => (1, 1, true),
         };
         _roofs.Blueprint = _tool == Tool.Build && _buildings.Length > 0 ? BlueprintAt(h) : null;
@@ -260,7 +267,7 @@ public partial class Main : Node
         if (e is InputEventKey { Pressed: true, Echo: false } k)
         {
             // Changing tool or opening something drops a held charge; movement keys keep it.
-            if (k.Keycode is >= Key.Key1 and <= Key.Key8 or Key.Q or Key.E or Key.F or Key.G or Key.H or Key.K or Key.M or Key.L or Key.Escape) _charge.Cancel();
+            if (k.Keycode is >= Key.Key1 and <= Key.Key9 or Key.Q or Key.E or Key.F or Key.G or Key.H or Key.K or Key.M or Key.L or Key.O or Key.Escape) _charge.Cancel();
             switch (k.Keycode)
             {
                 case Key.Key1: _tool = Tool.Till; break;
@@ -273,12 +280,14 @@ public partial class Main : Node
                 case Key.E: Cycle(+1); break;
                 case Key.Key7: _tool = Tool.Build; break;
                 case Key.Key8: _tool = Tool.Lantern; break;
+                case Key.Key9: _tool = Tool.FarmObject; break;
                 case Key.F: OpenNearest(); break;
                 case Key.G: ToggleShrine(); break;
                 case Key.K: _hud.Open(_hud.OpenKind == PanelKind.Masteries ? PanelKind.None : PanelKind.Masteries, 0); break;
                 case Key.H: _s.Send(new RespawnIntent(), "Return to bed"); break;
                 case Key.M: _hud.Open(_hud.OpenKind == PanelKind.Merchant ? PanelKind.None : PanelKind.Merchant, 0); break;
                 case Key.L: ToggleLedger(); break;
+                case Key.O: _hud.Open(_hud.OpenKind == PanelKind.FarmObjects ? PanelKind.None : PanelKind.FarmObjects, 0); break;
                 case Key.Escape: _hud.Close(); break;
             }
             UpdateToolText();
@@ -369,6 +378,7 @@ public partial class Main : Node
         if (_tool == Tool.Plant && _crops.Length > 0) _cropPick = (_cropPick + dir + _crops.Length) % _crops.Length;
         else if (_tool == Tool.PlaceStation && _stations.Length > 0) _stationPick = (_stationPick + dir + _stations.Length) % _stations.Length;
         else if (_tool == Tool.Build && _buildings.Length > 0) _buildingPick = (_buildingPick + dir + _buildings.Length) % _buildings.Length;
+        else if (_tool == Tool.FarmObject && _farmObjects.Length > 0) _farmObjectPick = (_farmObjectPick + dir + _farmObjects.Length) % _farmObjects.Length;
     }
 
     private void UpdateToolText()
@@ -380,9 +390,10 @@ public partial class Main : Node
             Tool.Plant => $"Plant {(_crops.Length > 0 ? _crops[_cropPick] : "-")} (Q/E)",
             Tool.Water => "Water",
             Tool.Harvest => "Harvest",
-            Tool.PlaceStation => $"Place {_stations[_stationPick]} (Q/E)",
+            Tool.PlaceStation => $"Place {(_stations.Length > 0 ? _stations[_stationPick] : "-")} (Q/E)",
             Tool.Build => $"Build {(_buildings.Length > 0 ? _s!.Db.Buildings[_buildings[_buildingPick]].Name : "-")} (Q/E)",
             Tool.Lantern => "Lantern (place / tend)",
+            Tool.FarmObject => $"Place {(_farmObjects.Length > 0 ? _s!.Db.FarmObjects[_farmObjects[_farmObjectPick]].Name : "-")} (Q/E)",
             _ => $"Place stockpile {StockpileEdge}x{StockpileEdge}",
         };
     }
@@ -397,7 +408,8 @@ public partial class Main : Node
             Tool.Plant => s.Send(new PlantSaplingIntent { X = h.X, Y = h.Y }, "Plant sapling"),
             Tool.Build => _buildings.Length > 0 ? s.Send(new PlaceSiteIntent { Def = _buildings[_buildingPick], X = h.X, Y = h.Y }, "Place blueprint") : null,
             Tool.Harvest => s.Send(new HarvestIntent { X = h.X, Y = h.Y }, "Harvest"),
-            Tool.PlaceStation => s.Send(new PlaceStationIntent { Def = _stations[_stationPick], X = h.X, Y = h.Y }, "Place station"),
+            Tool.PlaceStation => _stations.Length > 0 ? s.Send(new PlaceStationIntent { Def = _stations[_stationPick], X = h.X, Y = h.Y }, "Place station") : null,
+            Tool.FarmObject => _farmObjects.Length > 0 ? s.Send(new PlaceFarmObjectIntent { Def = _farmObjects[_farmObjectPick], X = h.X, Y = h.Y }, "Place farm object") : null,
             Tool.PlaceStockpile => s.Send(new PlaceStockpileIntent { X = h.X, Y = h.Y, W = StockpileEdge, H = StockpileEdge }, "Place stockpile"),
             Tool.Lantern => s.Client.Lights.FirstOrDefault(l => l.X == h.X && l.Y == h.Y) is { } light
                 ? s.Send(new TendLightIntent { LightId = light.Id }, "Tend lantern")
@@ -429,6 +441,7 @@ public partial class Main : Node
             TargetKind.Stockpile => PanelKind.Stockpile,
             TargetKind.Bed => PanelKind.Bed,
             TargetKind.Npc => PanelKind.Npc,
+            TargetKind.FarmObject => PanelKind.FarmObject,
             _ => PanelKind.Site,
         }, t.Id);
     }

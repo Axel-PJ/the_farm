@@ -396,3 +396,15 @@ public sealed class MasteryDef : ContentObject
     /// <summary>Milestones at even levels (2, 4, 6, 8, 10).</summary>
     public List<MasteryMilestoneDef> Milestones { get; set; } = [];
 }
+
+/// <summary>Placeable farm object (<c>farm_objects.json</c>): sprinklers, decor, and beehives.</summary>
+public sealed class FarmObjectDef : ContentObject
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string Kind { get; set; } = "";        // "sprinkler" | "decor" | "hive"
+    public string Pattern { get; set; } = "";     // "cross4" | "ring8" for sprinkler, "" otherwise
+    public List<ItemStackDef> Materials { get; set; } = [];
+    public List<ItemStackDef> Outputs { get; set; } = [];
+    public List<string> Seasons { get; set; } = [];
+}

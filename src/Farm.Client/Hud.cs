@@ -5,7 +5,7 @@ using Godot;
 
 namespace Farm.Client;
 
-public enum PanelKind { None, Station, Stockpile, Merchant, Ledger, Site, Bed, Npc, Shrine, Masteries }
+public enum PanelKind { None, Station, Stockpile, Merchant, Ledger, Site, Bed, Npc, Shrine, Masteries, FarmObjects, FarmObject }
 
 /// <summary>
 /// HUD on parchment panels (<see cref="HudTheme"/>): coins, merchant and last message top left with the inventory under them;
@@ -22,6 +22,7 @@ public partial class Hud : CanvasLayer
     private int _selectedTool;
     private readonly PanelContainer _panel = new();
     private readonly VBoxContainer _buttons = new();
+    private readonly Button _farmObjectsBtn = new() { Text = "Objects (O)" };
     private PanelKind _kind;
     private ulong _targetId;
     private string _buttonSig = "";
@@ -40,12 +41,12 @@ public partial class Hud : CanvasLayer
     }
 
     private const string Keys = """
-        WASD move · 1-8 tools · Q/E cycle
+        WASD move · 1-9 tools · Q/E cycle
         Click: use tool, chop, mine
         Hold click: charge copper/iron tool
         Right-click: cancel charge
         F / right-click: open · click an NPC
-        M merchant · G shrine · K masteries · H to bed
+        M merchant · G shrine · K masteries · O objects · H to bed
         L ledger (unlock at merchant)
         Esc close · F1 keys · F3 frame time
         """;
@@ -86,20 +87,31 @@ public partial class Hud : CanvasLayer
     private void BuildToolBar()
     {
         _toolBox.AddChild(_tool);
+        ClickThrough(_toolBox);
         foreach (var (label, _) in HudText.Hotbar(-1))
         {
             var slot = new PanelContainer();
             slot.AddChild(new Label { Text = label, HorizontalAlignment = HorizontalAlignment.Center });
             _hotbar.AddChild(slot);
         }
+        ClickThrough(_hotbar);
+        _farmObjectsBtn.Pressed += () => Open(_kind == PanelKind.FarmObjects ? PanelKind.None : PanelKind.FarmObjects, 0);
+        var topRow = new HBoxContainer
+        {
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter,
+        };
+        topRow.AddChild(_toolBox);
+        topRow.AddChild(_farmObjectsBtn);
         var column = new VBoxContainer
         {
             AnchorLeft = 0.5f, AnchorRight = 0.5f, AnchorTop = 1, AnchorBottom = 1, OffsetTop = -8, OffsetBottom = -8,
             GrowHorizontal = Control.GrowDirection.Both, GrowVertical = Control.GrowDirection.Begin,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
         };
-        _toolBox.SizeFlagsHorizontal = _hotbar.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
-        column.AddChild(_toolBox); column.AddChild(_hotbar);
-        AddPassive(column);
+        _hotbar.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
+        column.AddChild(topRow); column.AddChild(_hotbar);
+        _root.AddChild(column);
         StyleHotbar();
     }
 
@@ -184,7 +196,7 @@ public partial class Hud : CanvasLayer
     {
         var c = _s.Client;
         var ready = _s.Ready;
-        _coins.Visible = _merchant.Visible = _invBox.Visible = _clockBox.Visible = _toolBox.Visible = _hotbar.Visible = ready;
+        _coins.Visible = _merchant.Visible = _invBox.Visible = _clockBox.Visible = _toolBox.Visible = _farmObjectsBtn.Visible = _hotbar.Visible = ready;
         var message = ready ? _s.LastMessage
             : c.State == ClientState.Rejected ? $"Rejected: {c.Rejection?.Message}" : $"Connecting... ({c.State})";
         _message.Text = message;
@@ -244,6 +256,8 @@ public partial class Hud : CanvasLayer
             wanted.Add(("Collect output", () => new StationCollectIntent { StationId = id }, "Collect"));
             if (def.Power is not null) wanted.Add(($"Refuel ({def.Power.Item})", () => new StationRefuelIntent { StationId = id }, "Refuel"));
             if (def.WorkType == "tend") wanted.Add(("Fetch water", () => new FetchWaterIntent { StationId = id }, "Fetch water"));
+            if (_s.Db.FarmObjects.TryGetValue(st.Def, out var fo) && fo.Kind == "hive")
+                wanted.Add(("Remove beehive", () => new RemoveFarmObjectIntent { Id = id }, "Remove beehive"));
             sig = $"S{st.Def}";
         }
         else if (_kind == PanelKind.Merchant) sig = BuildMerchant(sb, wanted);
@@ -273,6 +287,12 @@ public partial class Hud : CanvasLayer
             if ((_kind == PanelKind.Site ? BuildSitePanel(sb, wanted) : BuildBedPanel(sb, wanted)) is not { } built) { Close(); return; }
             sig = built;
         }
+        else if (_kind == PanelKind.FarmObjects) sig = BuildFarmObjectsPanel(sb);
+        else if (_kind == PanelKind.FarmObject)
+        {
+            if (BuildFarmObjectPanel(sb, wanted) is not { } built) { Close(); return; }
+            sig = built;
+        }
         else
         {
             var z = c.Stockpiles.FirstOrDefault(x => x.Id == _targetId);
@@ -298,6 +318,7 @@ public partial class Hud : CanvasLayer
         }
         if (_kind == PanelKind.Npc) AddNpcButtons();
         if (_kind == PanelKind.Ledger) AddRouteDraftButtons();
+        if (_kind == PanelKind.FarmObjects) AddFarmObjectsButtons();
         var close = new Button { Text = "Close (Esc)" };
         close.Pressed += Close;
         _buttons.AddChild(close);

@@ -52,6 +52,8 @@ public static class SpriteCatalog
         Add("player/farmer");
         Add("landmark/grove_shrine");
         Add("object/bed");
+        foreach (var fo in db.FarmObjects.Values)
+            if (fo.Kind != "hive") Add($"object/{fo.Id}");
 
         return map.Values.OrderBy(r => r.Key, StringComparer.Ordinal).ToList();
     }

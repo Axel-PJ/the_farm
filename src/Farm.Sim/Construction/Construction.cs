@@ -105,6 +105,7 @@ public static class Construction
         var (w, h) = Size(def);
         if (!World.InBounds(x, y) || !World.InBounds(x + w - 1, y + h - 1)) return new(ConstructionStatus.Blocked);
         if (!db.CanBuildOn(world, x, y, w, h)) return new(ConstructionStatus.Blocked);
+        if (Farming.FarmObjects.Blocks(world, x, y, w, h)) return new(ConstructionStatus.Blocked);
         foreach (var o in world.Entities)
         {
             var (ow, oh) = FootprintOf(db, o);

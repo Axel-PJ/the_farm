@@ -23,5 +23,13 @@
   { "id": "frost_mint", "seed": "frost_mint_seed", "growth_days": 3, "stages": 4, "water_need": "low",
     "seasons": ["winter"], "grow_band": "night", "harvest_band": "any",
     "environments": ["indoor"],
-    "yield": { "item": "frost_mint", "min": 2, "max": 3 } }
+    "yield": { "item": "frost_mint", "min": 2, "max": 3 } },
+  { "id": "star_corn", "seed": "star_corn_seed", "growth_days": 5, "stages": 4, "water_need": "normal",
+    "seasons": ["summer"], "grow_band": "day", "harvest_band": "any",
+    "environments": ["outdoor", "indoor"],
+    "yield": { "item": "star_corn", "min": 3, "max": 4 } },
+  { "id": "snow_leek", "seed": "snow_leek_seed", "growth_days": 4, "stages": 4, "water_need": "low",
+    "seasons": ["autumn", "winter"], "grow_band": "any", "harvest_band": "any",
+    "environments": ["outdoor", "indoor"],
+    "yield": { "item": "snow_leek", "min": 2, "max": 3 } }
 ]

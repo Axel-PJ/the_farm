@@ -102,7 +102,7 @@ public static class ResourceNodes
         if (!World.InBounds(x, y)) return new(NodeError.CannotPlant);
         if (inventory.Count(def.ReplantItem) < 1) return new(NodeError.NoSapling);
         var tile = world.GetTile(x, y);
-        if (tile.Indoor || tile.Cave || !db.IsBuildable(tile.Kind) || tile.Tilled || world.TryGetCrop(x, y, out _) || At(world, x, y) is not null) return new(NodeError.CannotPlant);
+        if (tile.Indoor || tile.Cave || !db.IsBuildable(tile.Kind) || tile.Tilled || world.TryGetCrop(x, y, out _) || At(world, x, y) is not null || Farming.FarmObjects.Blocks(world, x, y, 1, 1)) return new(NodeError.CannotPlant);
         inventory.Remove(def.ReplantItem, 1);
         var e = Spawn(world, db, defId, x, y)!;
         if (def.GrowDays > 0) e.Data!["regen_at_tick"] = world.Clock.TickCount + (long)def.GrowDays * WorldClock.TicksPerDay;

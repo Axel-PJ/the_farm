@@ -53,7 +53,7 @@ public sealed class FarmingTests : IDisposable
     [Fact]
     public void M1Crops_AreDefinedOnlyInContentJson()
     {
-        Assert.Equal(["amber_pumpkin", "clover_herb", "frost_mint", "golden_melon", "mana_bloom", "sunberry", "wheat"], Content.Crops.Keys.Order());
+        Assert.Equal(["amber_pumpkin", "clover_herb", "frost_mint", "golden_melon", "mana_bloom", "snow_leek", "star_corn", "sunberry", "wheat"], Content.Crops.Keys.Order());
         Assert.Equal(("any", "any", "low", 2), (Content.Crops["wheat"].GrowBand, Content.Crops["wheat"].HarvestBand, Content.Crops["wheat"].WaterNeed, Content.Crops["wheat"].GrowthDays));
         Assert.Equal(("day", "any", "high", 3), (Content.Crops["sunberry"].GrowBand, Content.Crops["sunberry"].HarvestBand, Content.Crops["sunberry"].WaterNeed, Content.Crops["sunberry"].GrowthDays));
         Assert.Equal(("night", "night", "low", 3), (Content.Crops["mana_bloom"].GrowBand, Content.Crops["mana_bloom"].HarvestBand, Content.Crops["mana_bloom"].WaterNeed, Content.Crops["mana_bloom"].GrowthDays));

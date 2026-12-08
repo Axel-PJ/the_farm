@@ -1,0 +1,43 @@
+namespace Farm.Sim.Content;
+
+internal static partial class ContentValidator
+{
+    private static readonly HashSet<string> FarmObjectKinds = ["sprinkler", "decor", "hive"];
+    private static readonly HashSet<string> SprinklerPatterns = ["cross4", "ring8"];
+
+    private static void ValidateFarmObjects(ContentDatabase db, List<ContentIssue> e)
+    {
+        var f = ContentLoader.FarmObjectsFile;
+        foreach (var def in db.FarmObjects.Values)
+        {
+            var p = def.Id;
+            CheckId(f, def.Id, e);
+            Enum(f, $"{p}.kind", def.Kind, FarmObjectKinds, e);
+
+            if (def.Kind == "sprinkler")
+                Enum(f, $"{p}.pattern", def.Pattern, SprinklerPatterns, e);
+            else if (!string.IsNullOrEmpty(def.Pattern))
+                e.Add(new(f, $"{p}.pattern", "pattern is only allowed for sprinkler objects."));
+
+            if (def.Materials.Count == 0)
+                e.Add(new(f, $"{p}.materials", "needs at least one material."));
+            Stacks(db, f, $"{p}.materials", def.Materials, e);
+
+            if (def.Kind == "hive")
+            {
+                if (def.Outputs.Count == 0)
+                    e.Add(new(f, $"{p}.outputs", "hive requires at least one output."));
+                Stacks(db, f, $"{p}.outputs", def.Outputs, e);
+                Ref(f, p, "workstation", def.Id, db.Workstations, e);
+            }
+            else if (def.Outputs.Count > 0)
+            {
+                e.Add(new(f, $"{p}.outputs", "outputs are only allowed for hive objects."));
+            }
+
+            foreach (var s in def.Seasons) Enum(f, $"{p}.seasons", s, Seasons, e);
+            if (def.Seasons.Distinct().Count() != def.Seasons.Count)
+                e.Add(new(f, $"{p}.seasons", "duplicate season."));
+        }
+    }
+}
