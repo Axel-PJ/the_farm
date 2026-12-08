@@ -260,7 +260,7 @@ public partial class Main : Node
         if (e is InputEventKey { Pressed: true, Echo: false } k)
         {
             // Changing tool or opening something drops a held charge; movement keys keep it.
-            if (k.Keycode is >= Key.Key1 and <= Key.Key8 or Key.Q or Key.E or Key.F or Key.G or Key.H or Key.M or Key.L or Key.Escape) _charge.Cancel();
+            if (k.Keycode is >= Key.Key1 and <= Key.Key8 or Key.Q or Key.E or Key.F or Key.G or Key.H or Key.K or Key.M or Key.L or Key.Escape) _charge.Cancel();
             switch (k.Keycode)
             {
                 case Key.Key1: _tool = Tool.Till; break;
@@ -275,6 +275,7 @@ public partial class Main : Node
                 case Key.Key8: _tool = Tool.Lantern; break;
                 case Key.F: OpenNearest(); break;
                 case Key.G: ToggleShrine(); break;
+                case Key.K: _hud.Open(_hud.OpenKind == PanelKind.Masteries ? PanelKind.None : PanelKind.Masteries, 0); break;
                 case Key.H: _s.Send(new RespawnIntent(), "Return to bed"); break;
                 case Key.M: _hud.Open(_hud.OpenKind == PanelKind.Merchant ? PanelKind.None : PanelKind.Merchant, 0); break;
                 case Key.L: ToggleLedger(); break;

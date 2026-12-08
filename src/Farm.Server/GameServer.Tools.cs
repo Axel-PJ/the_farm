@@ -1,5 +1,6 @@
 using Farm.Protocol;
 using Farm.Sim;
+using Farm.Sim.Masteries;
 using Farm.Sim.Tools;
 
 namespace Farm.Server;
@@ -17,12 +18,14 @@ public sealed partial class GameServer
     }
 
     /// <summary>Validates the wire tile list (untrusted) then runs the all-or-nothing area command.</summary>
-    private void AreaCommand(Session s, CommandMsg msg, List<int>? xs, List<int>? ys, Func<List<(int X, int Y)>, AreaResult> run, bool spendsInventory)
+    private void AreaCommand(Session s, CommandMsg msg, List<int>? xs, List<int>? ys, Func<List<(int X, int Y)>, AreaResult> run, bool spendsInventory, string? masteryAction = null)
     {
         if (xs is null || ys is null || xs.Count != ys.Count || xs.Count > AreaShapes.AbsoluteMaxTiles) { Ack(s, msg.ClientSeq, CommandStatus.Invalid, "Bad tile list."); return; }
         var r = run(xs.Select((x, i) => (x, ys[i])).ToList());
         if (!r.Ok) { Ack(s, msg.ClientSeq, r.Error is AreaError.UnknownTool or AreaError.NoTiles or AreaError.DuplicateTile ? CommandStatus.Invalid : CommandStatus.Rejected, r.ToString()); return; }
+        var granted = masteryAction is not null && r.Applied > 0 && GrantMasteryAction(s, MasteryIds.Farming, masteryAction, r.Applied);
         if (spendsInventory) { PersistInventory(s); SendInventory(s); }
+        else if (granted) SendInventory(s);
         Ack(s, msg.ClientSeq, CommandStatus.Ok);
     }
 
@@ -30,9 +33,22 @@ public sealed partial class GameServer
     {
         if (!World.TryGetEntity(new EntityId(t.NodeId), out var node) || !ResourceNodes.IsNode(node)) { Ack(s, msg.ClientSeq, CommandStatus.Invalid, "Unknown node."); return; }
         if (DistanceTo(s, node.X, node.Y, 1, 1) > _opt.InteractRange) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Too far away."); return; }
+        var nodeTool = node.Def is not null && _db.ResourceNodes.TryGetValue(node.Def, out var nd) ? nd.Tool : null;
         var r = ResourceNodes.Hit(World, _db, s.Player!, s.Inventory, node);
         if (!r.Ok) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, r.Error.ToString()); return; }
+        var granted = false;
+        if (nodeTool == "axe")
+        {
+            granted |= GrantMasteryAction(s, MasteryIds.Logging, "chop_hit");
+            if (r.Broke) granted |= GrantMasteryAction(s, MasteryIds.Logging, "chop_break");
+        }
+        else if (nodeTool == "pickaxe")
+        {
+            granted |= GrantMasteryAction(s, MasteryIds.Mining, "mine_hit");
+            if (r.Broke) granted |= GrantMasteryAction(s, MasteryIds.Mining, "mine_break");
+        }
         if (r.Broke) { PersistInventory(s); SendInventory(s); }
+        else if (granted) SendInventory(s);
         Ack(s, msg.ClientSeq, CommandStatus.Ok);
     }
 
@@ -42,6 +58,7 @@ public sealed partial class GameServer
         if (Math.Max(Math.Abs(t.X - s.Player!.X), Math.Abs(t.Y - s.Player.Y)) > _opt.InteractRange) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Too far away."); return; }
         var r = ResourceNodes.Plant(World, _db, s.Inventory, "tree", t.X, t.Y);
         if (!r.Ok) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, r.Error.ToString()); return; }
+        GrantMasteryAction(s, MasteryIds.Logging, "plant_sapling");
         PersistInventory(s); SendInventory(s);
         Ack(s, msg.ClientSeq, CommandStatus.Ok);
     }

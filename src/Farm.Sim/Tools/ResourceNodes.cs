@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Farm.Sim.Content;
+using Farm.Sim.Masteries;
 using Farm.Sim.Stations;
 
 namespace Farm.Sim.Tools;
@@ -50,7 +51,8 @@ public static class ResourceNodes
         if (!db.Tools.TryGetValue(def.Tool, out var tool)) return new(NodeError.WrongTool);
         var have = PlayerTools.TierIndex(db, player, def.Tool);
         if (have < tool.Tiers.FindIndex(t => t.Id == def.MinTier)) return new(NodeError.TierTooLow);
-        var power = tool.Tiers[have].Power;
+        var bonuses = PlayerMasteries.ComputeBonuses(db, player);
+        var power = tool.Tiers[have].Power + (def.Tool == "axe" ? bonuses.ChopPowerBonus : 0);
 
         // Normalise a node whose regen timer has elapsed (back to full hp, timer cleared).
         var hp = RegenAt(node) is not null ? def.Hp : Hp(node);
@@ -60,9 +62,25 @@ public static class ResourceNodes
             return new(NodeError.None);
         }
 
-        // Breaking hit: every yield must fit before anything is granted or the node changes.
+        // Breaking hit: every base yield must fit before anything is granted or the node changes.
         var yield = Roll(def, world.Clock.TickCount, node.X, node.Y);
         foreach (var y in yield) if (inventory.Room(db, y.Item) < y.N) return new(NodeError.InventoryFull);
+
+        // Deterministic mastery bonus roll (zero malus: only doubles when the extra items also fit).
+        var bonusChance = def.Tool switch
+        {
+            "axe" => bonuses.DoubleWoodChance,
+            "pickaxe" => bonuses.DoubleOreChance,
+            _ => 0,
+        };
+        var salt = def.Tool == "axe" ? MasteryRollSalts.DoubleWood : MasteryRollSalts.DoubleOre;
+        if (bonusChance > 0 && PlayerMasteries.RollChance(world, player, bonusChance, salt))
+        {
+            var doubled = yield.Select(y => y with { N = y.N * 2 }).ToList();
+            if (doubled.All(y => inventory.Room(db, y.Item) >= y.N))
+                yield = doubled;
+        }
+
         foreach (var y in yield) inventory.Add(db, y.Item, y.N);
         if (def.RegenDaysMax <= 0) world.RemoveEntity(node.Id); // trees: gone until replanted
         else

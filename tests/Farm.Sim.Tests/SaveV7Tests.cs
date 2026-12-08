@@ -1,5 +1,8 @@
 using System.IO.Compression;
 using System.Text.Json.Nodes;
+using Farm.Sim.Content;
+using Farm.Sim.Logistics;
+using Farm.Sim.Masteries;
 using Farm.Sim.Save;
 
 namespace Farm.Sim.Tests;
@@ -23,6 +26,53 @@ public sealed class SaveV7Tests : IDisposable
 
         Assert.Equal(18446744073709551615UL, ReadWorldJson(SaveDir)["world_seed"]!.GetValue<ulong>());
         Assert.Equal(18446744073709551615UL, store.Load().World.Seed);
+    }
+
+    [Fact]
+    public void PlayerMasteriesXpAndRollCounter_RoundTripInV7_WithoutDerivedFields()
+    {
+        var db = ContentLoader.LoadDirectory(TestPaths.ContentDir, strict: true);
+        var world = new World { Seed = 987654321UL };
+        var player = world.Spawn("player", null, 12, 14);
+        var worker = Workers.Spawn(world, db, "treant", 13, 14);
+
+        PlayerMasteries.AddXp(db, player, MasteryIds.Farming, 450);
+        PlayerMasteries.AddXp(db, player, MasteryIds.Mining, 700);
+        PlayerMasteries.AddXp(db, worker, MasteryIds.Farming, 500); // ignored for workers
+        PlayerMasteries.RollChance(world, player, 0.5, MasteryRollSalts.DoubleOre);
+        PlayerMasteries.RollChance(world, player, 0.5, MasteryRollSalts.DoubleOre);
+        Assert.Equal(2UL, PlayerMasteries.GetRollCounter(player));
+
+        var store = new SaveStore(SaveDir);
+        store.Save(world, db.Hash);
+
+        // Inspect raw saved JSON: only raw XP and roll counter, zero derived fields, zero worker mastery data.
+        var entities = ReadEntitiesJson(SaveDir);
+        var savedPlayer = entities.Single(e => e!["kind"]!.GetValue<string>() == "player")!.AsObject();
+        var playerData = savedPlayer["data"]!.AsObject();
+        var masteriesObj = playerData[PlayerMasteries.DataKey]!.AsObject();
+        Assert.Equal(450, masteriesObj[MasteryIds.Farming]!.GetValue<int>());
+        Assert.Equal(700, masteriesObj[MasteryIds.Mining]!.GetValue<int>());
+        Assert.Equal(2UL, playerData[PlayerMasteries.RollCounterKey]!.GetValue<ulong>());
+        Assert.Null(playerData["levels"]);
+        Assert.Null(playerData["bonuses"]);
+        Assert.Null(playerData["unlocks"]);
+
+        var savedWorker = entities.Single(e => e!["kind"]!.GetValue<string>() == Workers.EntityKind)!.AsObject();
+        Assert.Null(savedWorker["data"]?[PlayerMasteries.DataKey]);
+        Assert.Null(savedWorker["data"]?[PlayerMasteries.RollCounterKey]);
+
+        // Reload and verify deterministic roll sequence continues seamlessly from counter == 2.
+        var reloaded = store.Load().World;
+        var loadedPlayer = reloaded.Entities.Single(e => e.Kind == "player");
+        Assert.Equal(450, PlayerMasteries.GetXp(loadedPlayer, MasteryIds.Farming));
+        Assert.Equal(700, PlayerMasteries.GetXp(loadedPlayer, MasteryIds.Mining));
+        Assert.Equal(2UL, PlayerMasteries.GetRollCounter(loadedPlayer));
+
+        var expectedNext = PlayerMasteries.RollChance(world, player, 0.5, MasteryRollSalts.DoubleOre);
+        var loadedNext = PlayerMasteries.RollChance(reloaded, loadedPlayer, 0.5, MasteryRollSalts.DoubleOre);
+        Assert.Equal(expectedNext, loadedNext);
+        Assert.Equal(3UL, PlayerMasteries.GetRollCounter(loadedPlayer));
     }
 
     [Fact]
@@ -89,5 +139,11 @@ public sealed class SaveV7Tests : IDisposable
     {
         using var gz = new GZipStream(File.OpenRead(Path.Combine(path, SaveFormat.WorldFile)), CompressionMode.Decompress);
         return JsonNode.Parse(gz)!.AsObject();
+    }
+
+    private static JsonArray ReadEntitiesJson(string path)
+    {
+        using var gz = new GZipStream(File.OpenRead(Path.Combine(path, SaveFormat.EntitiesFile)), CompressionMode.Decompress);
+        return JsonNode.Parse(gz)!.AsObject()["entities"]!.AsArray();
     }
 }

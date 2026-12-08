@@ -373,3 +373,26 @@ public sealed class ErrandLootDef : ContentObject
     /// <summary>Lowercase season names; empty = every season.</summary>
     public List<string> Seasons { get; set; } = [];
 }
+
+/// <summary>One even-level milestone (2, 4, 6, 8, 10) inside a player mastery (<c>masteries.json</c>, M3a).</summary>
+public sealed class MasteryMilestoneDef : ContentObject
+{
+    public int Level { get; set; }
+    /// <summary>Additive passive bonuses unlocked at this milestone (non-negative; zero malus).</summary>
+    public Dictionary<string, double> Bonuses { get; set; } = [];
+    /// <summary>Declarative blueprint / recipe / shortcut IDs unlocked at this milestone.</summary>
+    public List<string> Unlocks { get; set; } = [];
+}
+
+/// <summary>A player-only mastery track (<c>masteries.json</c>, M3a): levels 1..10, XP thresholds, action XP and milestones.</summary>
+public sealed class MasteryDef : ContentObject
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    /// <summary>Cumulative XP required for levels 1..10 (<c>XpThresholds[0] == 0</c>, strictly increasing).</summary>
+    public List<int> XpThresholds { get; set; } = [];
+    /// <summary>XP granted per successful server action key.</summary>
+    public Dictionary<string, int> XpActions { get; set; } = [];
+    /// <summary>Milestones at even levels (2, 4, 6, 8, 10).</summary>
+    public List<MasteryMilestoneDef> Milestones { get; set; } = [];
+}

@@ -60,7 +60,7 @@ public sealed class StationInteraction(ContentDatabase db)
     }
 
     /// <summary>Starts a run: consumes the recipe inputs and reserves output space. One run at a time.</summary>
-    public StationResult StartRecipe(Entity station, string recipeId)
+    public StationResult StartRecipe(Entity station, string recipeId, EntityId starter = default)
     {
         if (!TryStation(station, out var def)) return new(StationStatus.NotAStation);
         if (!db.Recipes.TryGetValue(recipeId, out var recipe)) return new(StationStatus.UnknownRecipe);
@@ -71,17 +71,17 @@ public sealed class StationInteraction(ContentDatabase db)
         if (!st.Input.Has(recipe.Inputs)) return new(StationStatus.MissingInputs);
         if (st.Output.Total + recipe.Outputs.Sum(o => o.N) > def.OutputBuffer) return new(StationStatus.OutputFull);
         foreach (var i in recipe.Inputs) st.Input.Remove(i.Item, i.N);
-        st.Run = new ActiveRun { Recipe = recipeId };
+        st.Run = new ActiveRun { Recipe = recipeId, Starter = starter };
         Workstations.SetState(station, st);
         return new(StationStatus.Ok);
     }
 
     /// <summary>
     /// Applies <paramref name="workUnits"/> (already scaled by the worker's speed) to the active run.
-    /// On completion outputs move to the output buffer; <see cref="StationResult.Amount"/> is 1 if the run finished.
-    /// Powered stations burn fuel per work unit and stall at empty.
+    /// On completion outputs move to the output buffer (optionally tagged with <paramref name="outputQuality"/>);
+    /// <see cref="StationResult.Amount"/> is 1 if the run finished. Powered stations burn fuel per work unit and stall at empty.
     /// </summary>
-    public StationResult Work(Entity station, double workUnits)
+    public StationResult Work(Entity station, double workUnits, string? outputQuality = null)
     {
         if (!TryStation(station, out var def)) return new(StationStatus.NotAStation);
         if (!(workUnits > 0)) return new(StationStatus.InvalidAmount);
@@ -100,7 +100,7 @@ public sealed class StationInteraction(ContentDatabase db)
         if (done)
         {
             // Space was reserved at StartRecipe; buffers only shrink between start and finish.
-            foreach (var o in recipe.Outputs) st.Output.Add(db, o.Item, o.N);
+            foreach (var o in recipe.Outputs) st.Output.Add(db, o.Item, o.N, outputQuality);
             st.Run = null;
         }
         Workstations.SetState(station, st);
@@ -116,8 +116,8 @@ public sealed class StationInteraction(ContentDatabase db)
         var moved = 0;
         foreach (var s in st.Output.Stacks.ToList())
         {
-            var put = dest.Add(db, s.Item, s.N);
-            st.Output.Remove(s.Item, put);
+            var put = dest.Add(db, s.Item, s.N, s.Quality);
+            st.Output.RemoveQuality(s.Item, put, s.Quality);
             moved += put;
         }
         Workstations.SetState(station, st);

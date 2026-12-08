@@ -4,8 +4,8 @@ namespace Farm.Protocol;
 
 public static class ProtocolInfo
 {
-    /// <summary>Bumped on any incompatible wire change. v2: Step 5 message set (union envelope, replication). v3: Step 6 client (entity/structure replication, station/transfer/placement intents, world clock). v4: Step 8 sleep intent, time status, Morning Town Ledger. v5: Step 9 economy (buy/contract/ledger intents, EconomySync). v6: finished buildings in StructureSync, NPC favors in EconomySync, DeliverFavorIntent. v7: cave lights (PlaceLightIntent, TendLightIntent, LightSnapshot in StructureSync). v8: transport routes (RouteSnapshot, route intents, WorkerSnapshot.PinnedRoute). v9: overnight errands (SendErrandIntent, WorkerSnapshot.CanErrand).</summary>
-    public const int Version = 9;
+    /// <summary>Bumped on any incompatible wire change. v2: Step 5 message set (union envelope, replication). v3: Step 6 client (entity/structure replication, station/transfer/placement intents, world clock). v4: Step 8 sleep intent, time status, Morning Town Ledger. v5: Step 9 economy (buy/contract/ledger intents, EconomySync). v6: finished buildings in StructureSync, NPC favors in EconomySync, DeliverFavorIntent. v7: cave lights (PlaceLightIntent, TendLightIntent, LightSnapshot in StructureSync). v8: transport routes (RouteSnapshot, route intents, WorkerSnapshot.PinnedRoute). v9: overnight errands (SendErrandIntent, WorkerSnapshot.CanErrand). v10: player masteries XP and culinary quality stacks in InventorySync.</summary>
+    public const int Version = 10;
 
     /// <summary>Channel semantics (ADR-002): reliable ordered for handshake/commands/deltas, unreliable for entity snapshots.</summary>
     public const bool ReliableDefault = true;
@@ -534,6 +534,13 @@ public sealed class InventorySync : NetMessage
     /// <summary>The receiving player's tool tiers (parallel lists: tool id, current tier id).</summary>
     [Key(3)] public List<string> ToolIds { get; set; } = [];
     [Key(4)] public List<string> ToolTiers { get; set; } = [];
+    /// <summary>The receiving player's raw mastery XP (parallel lists: mastery id, xp). Levels/bonuses are derived client-side from masteries.json.</summary>
+    [Key(5)] public List<string> MasteryIds { get; set; } = [];
+    [Key(6)] public List<int> MasteryXp { get; set; } = [];
+    /// <summary>Non-normal quality stacks in the receiving player's inventory (parallel lists: item id, quality tag, count).</summary>
+    [Key(7)] public List<string> QualityItemIds { get; set; } = [];
+    [Key(8)] public List<string> QualityTags { get; set; } = [];
+    [Key(9)] public List<int> QualityCounts { get; set; } = [];
 }
 
 // ---------------------------------------------------------------- time (S→C)

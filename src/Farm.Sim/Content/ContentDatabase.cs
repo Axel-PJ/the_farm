@@ -40,6 +40,8 @@ public sealed class ContentDatabase
     public IReadOnlyDictionary<string, LightDef> Lights { get; init; } = new Dictionary<string, LightDef>();
     /// <summary>Overnight errand loot entries (<c>errand_loot.json</c>, M3a). Empty when the file is absent.</summary>
     public IReadOnlyList<ErrandLootDef> ErrandLoot { get; init; } = [];
+    /// <summary>Player-only mastery definitions (<c>masteries.json</c>, M3a), keyed by id. Empty when the file is absent.</summary>
+    public IReadOnlyDictionary<string, MasteryDef> Masteries { get; init; } = new Dictionary<string, MasteryDef>();
     public required MerchantDef Merchant { get; init; }
     public required ConfigDef Config { get; init; }
     /// <summary>Lowercase hex SHA-256 over canonicalised content files.</summary>

@@ -29,10 +29,11 @@ public static class ContentLoader
     public const string TerrainFile = "terrain.json";
     public const string LightsFile = "lights.json";
     public const string ErrandLootFile = "errand_loot.json";
+    public const string MasteriesFile = "masteries.json";
 
     /// <summary>All known files in canonical (hash) order.</summary>
     public static readonly IReadOnlyList<string> KnownFiles =
-        [ItemsFile, CropsFile, WorkstationsFile, RecipesFile, SpeciesFile, HabitatsFile, LureRulesFile, ContractsFile, MerchantFile, ConfigFile, ToolsFile, ResourceNodesFile, BuildingsFile, PartsFile, NpcsFile, TerrainFile, LightsFile, ErrandLootFile];
+        [ItemsFile, CropsFile, WorkstationsFile, RecipesFile, SpeciesFile, HabitatsFile, LureRulesFile, ContractsFile, MerchantFile, ConfigFile, ToolsFile, ResourceNodesFile, BuildingsFile, PartsFile, NpcsFile, TerrainFile, LightsFile, ErrandLootFile, MasteriesFile];
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -78,6 +79,7 @@ public static class ContentLoader
         var terrain = ReadList<TerrainDef>(sources, TerrainFile, errors, warnings, strict);
         var lights = ReadList<LightDef>(sources, LightsFile, errors, warnings, strict);
         var errandLoot = ReadList<ErrandLootDef>(sources, ErrandLootFile, errors, warnings, strict);
+        var masteries = ReadList<MasteryDef>(sources, MasteriesFile, errors, warnings, strict);
         var merchant = ReadObject<MerchantDef>(sources, MerchantFile, errors, warnings, strict) ?? new MerchantDef();
 
         var config = ReadObject<ConfigDef>(sources, ConfigFile, errors, warnings, strict) ?? new ConfigDef();
@@ -100,6 +102,7 @@ public static class ContentLoader
             Terrain = Index(terrain, t => t.Id, TerrainFile, errors),
             Lights = Index(lights, l => l.Id, LightsFile, errors),
             ErrandLoot = errandLoot,
+            Masteries = Index(masteries, m => m.Id, MasteriesFile, errors),
             Merchant = merchant,
             Config = config,
             Hash = ComputeHash(sources),

@@ -7,6 +7,7 @@ using Farm.Sim;
 using Farm.Sim.Content;
 using Farm.Sim.Farming;
 using Farm.Sim.Logistics;
+using Farm.Sim.Masteries;
 using Farm.Sim.Time;
 using Farm.Sim.Stations;
 using Farm.Sim.Tools;
@@ -41,6 +42,8 @@ public sealed partial class GameServer : IDisposable
         /// <summary>Authoritative position, fixed-point sub-tile units (<see cref="WorldConstants.SubTile"/>/tile). Persisted in the entity's data.</summary>
         public int PosX, PosY;
         public double FracX, FracY;
+        /// <summary>Runtime accumulator (sub-tiles) for exploration mastery XP (not persisted).</summary>
+        public int ExplorationSubTiles;
         public uint LastInputSeq, LastMoveSeq;
         public Queue<MoveInput> MoveQueue { get; } = new();
         public long LastResyncAllTick = long.MinValue / 2;
@@ -423,22 +426,26 @@ public sealed partial class GameServer : IDisposable
         s.MoveQueue.Enqueue(m);
     }
 
-    /// <summary>Integrates one queued input per player at the server's max speed; diagonals are normalised; terrain and world edges block.</summary>
+    /// <summary>Integrates one queued input per player at the server's max speed (plus exploration mastery bonus); diagonals are normalised; terrain and world edges block.</summary>
     private void IntegrateMovement()
     {
-        var unitsPerTick = _opt.MaxSpeedTilesPerSecond * WorldConstants.SubTile / _loop.TickRateHz;
+        var baseUnitsPerTick = _opt.MaxSpeedTilesPerSecond * WorldConstants.SubTile / _loop.TickRateHz;
         foreach (var s in _sessions.Values)
         {
             if (!s.Authed || s.Player is null || !s.MoveQueue.TryDequeue(out var m)) continue;
             s.LastMoveSeq = m.Seq;
             if (m.DirX == 0 && m.DirY == 0) continue;
+            var speedMult = PlayerMasteries.ComputeBonuses(_db, s.Player).WalkSpeedMultiplier;
+            var unitsPerTick = baseUnitsPerTick * speedMult;
             var len = Math.Sqrt(m.DirX * m.DirX + m.DirY * m.DirY);
             s.FracX += m.DirX / len * unitsPerTick;
             s.FracY += m.DirY / len * unitsPerTick;
             var dx = (int)Math.Truncate(s.FracX); var dy = (int)Math.Truncate(s.FracY);
             s.FracX -= dx; s.FracY -= dy;
+            var oldX = s.PosX; var oldY = s.PosY;
             (s.PosX, s.PosY) = PlayerMovement.Step(s.PosX, s.PosY, dx, dy, (tx, ty) => _db.IsWalkable(World.GetTile(tx, ty).Kind));
             SyncPosition(s);
+            RecordExplorationStep(s, oldX, oldY, s.PosX, s.PosY);
         }
     }
 
@@ -461,33 +468,43 @@ public sealed partial class GameServer : IDisposable
                 s.Sleeping = sl.Sleeping;
                 Ack(s, msg.ClientSeq, CommandStatus.Ok);
                 return;
-            case TillIntent t: Farm(s, msg, t.X, t.Y, w => _farming.Till(w, t.X, t.Y)); return;
-            case WaterIntent t: Farm(s, msg, t.X, t.Y, w => _farming.Water(w, t.X, t.Y)); return;
+            case TillIntent t: Farm(s, msg, t.X, t.Y, w => _farming.Till(w, t.X, t.Y), masteryAction: "till"); return;
+            case WaterIntent t: Farm(s, msg, t.X, t.Y, w => _farming.Water(w, t.X, t.Y), masteryAction: "water"); return;
             case PlantIntent t:
                 if (!_db.Crops.TryGetValue(t.CropId ?? "", out var crop)) { Fail("Unknown crop.", CommandStatus.Invalid); return; }
                 if (crop.Seed is null || s.Inventory.Count(crop.Seed) < 1) { Fail("No seed in inventory."); return; }
-                Farm(s, msg, t.X, t.Y, w => _farming.Plant(w, t.X, t.Y, t.CropId!), r => { s.Inventory.Remove(r.SeedItem ?? crop.Seed!, 1); });
+                Farm(s, msg, t.X, t.Y, w => _farming.Plant(w, t.X, t.Y, t.CropId!), r => { s.Inventory.Remove(r.SeedItem ?? crop.Seed!, 1); }, masteryAction: "plant");
                 return;
             case ApplyCompostIntent t:
-                Farm(s, msg, t.X, t.Y, w => _farming.ApplyCompost(w, s.Inventory, t.X, t.Y), _ => { });
+                Farm(s, msg, t.X, t.Y, w => _farming.ApplyCompost(w, s.Inventory, t.X, t.Y), _ => { }, masteryAction: "compost");
                 return;
             case HarvestIntent t:
-                // Pre-check inventory room for the worst-case yield so a harvest can never destroy produce.
+                // Pre-check inventory room for the worst-case base yield so a harvest can never destroy produce.
                 if (World.InBounds(t.X, t.Y) && world.TryGetCrop(t.X, t.Y, out var cs) && _db.Crops.TryGetValue(cs.CropId, out var cd)
                     && s.Inventory.Room(_db, cd.Yield.Item) < cd.Yield.Max) { Fail("Inventory full."); return; }
                 Farm(s, msg, t.X, t.Y, w => _farming.Harvest(w, t.X, t.Y), r =>
                 {
-                    if (r.Yield is { } y) s.Inventory.Add(_db, y.ItemId, y.Count);
-                });
+                    if (r.Yield is { } y)
+                    {
+                        var total = y.Count;
+                        var doubleChance = PlayerMasteries.ComputeBonuses(_db, p).DoubleHarvestChance;
+                        if (doubleChance > 0 && PlayerMasteries.RollChance(world, p, doubleChance, MasteryRollSalts.DoubleHarvest)
+                            && s.Inventory.Room(_db, y.ItemId) >= y.Count * 2)
+                        {
+                            total = y.Count * 2;
+                        }
+                        s.Inventory.Add(_db, y.ItemId, total);
+                    }
+                }, masteryAction: "harvest");
                 return;
             case UpgradeToolIntent t: UpgradeTool(s, msg, t); return;
-            case AreaTillIntent t: AreaCommand(s, msg, t.Xs, t.Ys, tiles => AreaFarming.Till(world, _farming, _db, p, tiles, _opt.InteractRange), false); return;
-            case AreaPlantIntent t: AreaCommand(s, msg, t.Xs, t.Ys, tiles => AreaFarming.Plant(world, _farming, _db, p, s.Inventory, t.CropId ?? "", tiles, _opt.InteractRange), true); return;
-            case AreaWaterIntent t: AreaCommand(s, msg, t.Xs, t.Ys, tiles => AreaFarming.Water(world, _farming, _db, p, tiles, _opt.InteractRange), false); return;
+            case AreaTillIntent t: AreaCommand(s, msg, t.Xs, t.Ys, tiles => AreaFarming.Till(world, _farming, _db, p, tiles, _opt.InteractRange), false, "till"); return;
+            case AreaPlantIntent t: AreaCommand(s, msg, t.Xs, t.Ys, tiles => AreaFarming.Plant(world, _farming, _db, p, s.Inventory, t.CropId ?? "", tiles, _opt.InteractRange), true, "plant"); return;
+            case AreaWaterIntent t: AreaCommand(s, msg, t.Xs, t.Ys, tiles => AreaFarming.Water(world, _farming, _db, p, tiles, _opt.InteractRange), false, "water"); return;
             case GatherNodeIntent t: Gather(s, msg, t); return;
             case PlantSaplingIntent t: PlantSapling(s, msg, t); return;
             case StationLoadIntent t: Station(s, msg, t.StationId, (st, inv) => _stations.LoadInput(st, inv, t.Item ?? "", t.N)); return;
-            case StationStartIntent t: Station(s, msg, t.StationId, (st, _) => _stations.StartRecipe(st, t.Recipe ?? ""), persist: false); return;
+            case StationStartIntent t: Station(s, msg, t.StationId, (st, _) => _stations.StartRecipe(st, t.Recipe ?? "", p.Id), persist: false); return;
             case StationCollectIntent t: Station(s, msg, t.StationId, (st, inv) => _stations.CollectOutput(st, inv)); return;
             case StationRefuelIntent t: Station(s, msg, t.StationId, (st, inv) => _stations.Refuel(st, inv)); return;
             case FetchWaterIntent t: Station(s, msg, t.StationId, (st, inv) => _stations.FetchWater(st, inv)); return;
@@ -618,11 +635,11 @@ public sealed partial class GameServer : IDisposable
             if (st.Run is null || st.Run.Bill.IsValid || st.Workers.Count > 0) continue;
             var def = _db.Workstations[e.Def!];
             if (!_sessions.Values.Any(o => o.Authed && o.Player is not null && DistanceTo(o, e.X, e.Y, def.Size[0], def.Size[1]) <= _opt.InteractRange)) continue;
-            _stations.Work(e, LogisticsEngine.WorkUnitsPerTick);
+            AdvanceHandsOnRun(e, st);
         }
     }
 
-    private void Farm(Session s, CommandMsg msg, int x, int y, Func<World, FarmResult> op, Action<FarmResult>? onOk = null)
+    private void Farm(Session s, CommandMsg msg, int x, int y, Func<World, FarmResult> op, Action<FarmResult>? onOk = null, string? masteryAction = null)
     {
         var p = s.Player!;
         if (!World.InBounds(x, y)) { Ack(s, msg.ClientSeq, CommandStatus.Invalid, "Out of bounds."); return; }
@@ -630,7 +647,9 @@ public sealed partial class GameServer : IDisposable
         if (Math.Max(Math.Abs(x - p.X), Math.Abs(y - p.Y)) > _opt.InteractRange) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Too far away."); return; }
         var r = op(World);
         if (!r.Ok) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, r.Error.ToString()); return; }
+        var granted = masteryAction is not null && GrantMasteryAction(s, MasteryIds.Farming, masteryAction);
         if (onOk is not null) { onOk(r); PersistInventory(s); SendInventory(s); }
+        else if (granted) SendInventory(s);
         Ack(s, msg.ClientSeq, CommandStatus.Ok);
     }
 
@@ -645,6 +664,8 @@ public sealed partial class GameServer : IDisposable
         m.Treasury = World.Treasury;
         foreach (var g in s.Inventory.Stacks.GroupBy(x => x.Item)) { m.Items.Add(g.Key); m.Counts.Add(g.Sum(x => x.N)); }
         FillToolTiers(s, m);
+        FillMasteries(s, m);
+        FillQualityStacks(s, m);
         _transport.Send(s.Peer, m.Serialize(), reliable: true);
     }
 
