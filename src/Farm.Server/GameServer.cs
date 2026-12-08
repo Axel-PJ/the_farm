@@ -511,6 +511,8 @@ public sealed partial class GameServer : IDisposable
             case RespawnIntent: Respawn(s, msg); return;
             case EvolveIntent t: Evolve(s, msg, t); return;
             case FitPartIntent t: FitPart(s, msg, t); return;
+            case PlaceLightIntent t: PlaceLight(s, msg, t); return;
+            case TendLightIntent t: TendLight(s, msg, t); return;
             default: Fail("Unknown command.", CommandStatus.Invalid); return;
         }
     }
@@ -769,6 +771,7 @@ public sealed partial class GameServer : IDisposable
             Stockpiles = stockpiles.Where(x => interest.Contains(x.C)).Select(x => x.S).ToList(),
             Nodes = NodeSnapshots(interest),
             Buildings = BuildingSnapshots(interest),
+            Lights = LightSnapshots(interest),
         };
         var bytes = msg.Serialize(); // Tick is 0 here: it must not make every comparison differ
         if (s.LastStructures is not null && bytes.AsSpan().SequenceEqual(s.LastStructures)) return;

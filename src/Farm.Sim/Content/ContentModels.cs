@@ -351,3 +351,14 @@ public sealed class TerrainDef : ContentObject
     public bool Fishable { get; set; }
     public bool Buildable { get; set; }
 }
+
+/// <summary>A cave light source (<c>lights.json</c>, M3a): radius, burn duration, tend threshold and tend work units.</summary>
+public sealed class LightDef : ContentObject
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public int Radius { get; set; }
+    public int BurnTicks { get; set; }
+    public double TendThreshold { get; set; }
+    public double WorkUnits { get; set; }
+}

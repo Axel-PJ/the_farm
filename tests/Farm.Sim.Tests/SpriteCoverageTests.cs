@@ -111,6 +111,8 @@ public sealed class SpriteCoverageTests
         Assert.Equal(["stage0", "stage1", "stage2", "stage3"], wheat.Animations);
         Assert.Contains("species/treant_bonsai", required.Keys);
         Assert.Contains("player/farmer", required.Keys);
+        Assert.True(required.TryGetValue("light/cave_lantern", out var lantern));
+        Assert.Equal(["lit", "dim", "out"], lantern.Animations);
     }
 
     [Fact]

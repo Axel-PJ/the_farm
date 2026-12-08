@@ -1,0 +1,3 @@
+[
+  { "id": "cave_lantern", "name": "Cave Lantern", "radius": 6, "burn_ticks": 12000, "tend_threshold": 0.25, "work_units": 20 }
+]

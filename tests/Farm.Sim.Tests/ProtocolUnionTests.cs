@@ -27,5 +27,7 @@ public sealed class ProtocolUnionTests
         Assert.Equal(27, keys["PlantSaplingIntent"]);
         foreach (var n in new[] { "PlaceSiteIntent", "StartSiteIntent", "SiteDeliverIntent", "SiteBuildIntent", "CancelSiteIntent", "RespawnIntent" })
             Assert.True(keys[n] >= 40, n);
+        Assert.Equal(70, keys["PlaceLightIntent"]);
+        Assert.Equal(71, keys["TendLightIntent"]);
     }
 }

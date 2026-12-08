@@ -40,7 +40,7 @@ public partial class Hud : CanvasLayer
     }
 
     private const string Keys = """
-        WASD move · 1-7 tools · Q/E cycle
+        WASD move · 1-8 tools · Q/E cycle
         Click: use tool, chop, mine
         Hold click: charge copper/iron tool
         Right-click: cancel charge

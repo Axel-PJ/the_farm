@@ -50,6 +50,7 @@ item/wheat
 item/wheat_seed
 item/wood
 landmark/grove_shrine
+light/cave_lantern
 node/copper_ore
 node/iron_ore
 node/stone

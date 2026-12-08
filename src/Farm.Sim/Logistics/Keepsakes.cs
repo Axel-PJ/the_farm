@@ -107,7 +107,8 @@ public static class Keepsakes
             : snap.Db.Items.Where(kv => kv.Value.Tags.Contains(k.Tag ?? "")).Select(kv => kv.Key).Order(StringComparer.Ordinal).ToList();
 
         var zones = snap.Zones
-            .Where(z => w.Species.Environments.Contains(JobBoard.EnvAt(snap.World, z.Entity.X, z.Entity.Y)))
+            .Where(z => w.Species.Environments.Contains(JobBoard.EnvAt(snap.World, z.Entity.X, z.Entity.Y))
+                && JobBoard.LightOk(snap, w, z.Entity.X, z.Entity.Y))
             .OrderBy(z => Snapshot.Manhattan(z.Entity.X, z.Entity.Y, w.Entity.X, w.Entity.Y))
             .ThenBy(z => z.Entity.Id.Value);
 
