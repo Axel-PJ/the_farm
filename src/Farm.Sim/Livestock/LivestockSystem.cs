@@ -134,6 +134,10 @@ public static class LivestockSystem
         if (!IsLivestock(animal)) return new(false, "Target is not livestock.");
         var s = GetState(animal);
         if (!s.Wild) return new(false, "Animal is already domesticated.");
+        if (s.LeashedToPlayerId == player.Id.Value)
+            return new(false, "Animal is already leashed to you.");
+        if (s.LeashedToPlayerId != 0)
+            return new(false, "Animal is already leashed to another player.");
         if (!db.Livestock.TryGetValue(s.Species, out var def)) return new(false, $"Unknown species '{s.Species}'.");
         if (Math.Abs(playerTileX - animal.X) > InteractReachTiles || Math.Abs(playerTileY - animal.Y) > InteractReachTiles)
             return new(false, "Too far from the animal.");
@@ -304,14 +308,14 @@ public static class LivestockSystem
         return new(true, "", animal.Id.Value, def.ProduceItem, amount);
     }
 
-    /// <summary>Collects stored produce for a worker <c>collect</c> job or auto-collector. Returns (item, count).</summary>
-    public static (string Item, int Count) TakeStoredProduce(ContentDatabase db, Entity animal)
+    /// <summary>Collects up to <paramref name="maxCount"/> stored produce for a worker <c>collect</c> job or auto-collector. Returns (item, count).</summary>
+    public static (string Item, int Count) TakeStoredProduce(ContentDatabase db, Entity animal, int maxCount = int.MaxValue)
     {
         var s = GetState(animal);
-        if (s.Wild || s.StoredProduce <= 0 || !db.Livestock.TryGetValue(s.Species, out var def))
+        if (s.Wild || s.StoredProduce <= 0 || maxCount <= 0 || !db.Livestock.TryGetValue(s.Species, out var def))
             return ("", 0);
-        var n = s.StoredProduce;
-        s.StoredProduce = 0;
+        var n = Math.Min(s.StoredProduce, maxCount);
+        s.StoredProduce -= n;
         SetState(animal, s);
         return (def.ProduceItem, n);
     }
@@ -393,13 +397,13 @@ public static class LivestockSystem
         foreach (var animal in animals)
         {
             var s = GetState(animal);
-            if (s.Wild || s.StoredProduce <= 0) continue;
+            if (s.Wild || s.StoredProduce <= 0 || !db.Livestock.TryGetValue(s.Species, out var def)) continue;
             var hasCollector = collectors.Any(c => Math.Abs(c.X - animal.X) <= 6 && Math.Abs(c.Y - animal.Y) <= 6);
             if (!hasCollector) continue;
 
-            var (item, count) = TakeStoredProduce(db, animal);
-            if (count > 0)
-                Stockpiles.StoreNearest(world, db, animal.X, animal.Y, item, count);
+            var stored = Stockpiles.StoreNearest(world, db, animal.X, animal.Y, def.ProduceItem, s.StoredProduce);
+            if (stored > 0)
+                TakeStoredProduce(db, animal, stored);
         }
     }
 
@@ -441,18 +445,21 @@ public static class LivestockSystem
                 parent.State.BreedCooldownTicks = def.BreedCooldownTicks;
                 SetState(parent.Entity, parent.State);
             }
+
+            foreach (var player in world.Entities.Where(PlayerMasteries.IsPlayer))
+                PlayerMasteries.GrantAction(db, player, MasteryIds.Husbandry, "breed");
         }
     }
 }
 
-/// <summary>TickLoop system adapter for livestock simulation (strictly disables breeding during coarse/offline steps).</summary>
+/// <summary>TickLoop system adapter for livestock simulation (strictly disables breeding during offline/fast-forward steps).</summary>
 public sealed class LivestockTickSystem(ContentDatabase db) : ISimSystem
 {
     public SimPhase Phase => SimPhase.Stations;
 
     public void Update(World world, in TickContext ctx)
     {
-        var allowBreeding = ctx.Steps == 1;
+        var allowBreeding = ctx.IsLive && ctx.Steps == 1;
         LivestockSystem.Tick(world, db, ctx.Steps, allowBreeding);
     }
 }

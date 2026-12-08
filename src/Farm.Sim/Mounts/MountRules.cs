@@ -79,13 +79,14 @@ public static class MountRules
     }
 
     /// <summary>Cave light radius emitted by the player's active mount (0 when unmounted or non-luminous mount).</summary>
-    public static int ActiveCaveLightRadius(ContentDatabase db, Entity player)
-    {
-        var id = GetMounted(player);
-        return !string.IsNullOrEmpty(id) && db.Mounts.TryGetValue(id, out var mount)
+    public static int ActiveCaveLightRadius(ContentDatabase db, Entity player) =>
+        ActiveCaveLightRadius(db, GetMounted(player), inCave: true);
+
+    /// <summary>Cave light radius emitted by <paramref name="mountId"/> when <paramref name="inCave"/> is true (0 otherwise).</summary>
+    public static int ActiveCaveLightRadius(ContentDatabase db, string? mountId, bool inCave) =>
+        inCave && !string.IsNullOrEmpty(mountId) && db.Mounts.TryGetValue(mountId, out var mount)
             ? Math.Max(0, mount.CaveLightRadius)
             : 0;
-    }
 
     public static (bool Ok, string Error) TryBuyMount(World world, ContentDatabase db, Entity player, string mountId)
     {

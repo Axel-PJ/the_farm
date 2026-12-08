@@ -38,7 +38,7 @@ public sealed class FastForward(TickLoop loop, int coarseStepTicks = 20)
             var tc = loop.World.Clock.TickCount;
             var toGrid = coarseStepTicks - (int)(tc % coarseStepTicks);
             var n = (int)Math.Min(Math.Min(Math.Min(coarseStepTicks, toGrid), Remaining), maxTicks - done);
-            loop.Step(n, Flags);
+            loop.Step(n, Flags, isLive: false);
             Remaining -= n;
             done += n;
             if (_keepGoing is not null && Remaining > 0 && loop.World.Clock.TickCount % CheckEveryTicks == 0 && !_keepGoing())

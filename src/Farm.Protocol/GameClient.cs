@@ -58,6 +58,8 @@ public sealed class GameClient : IDisposable
     public HashSet<string> MuseumClaimed { get; } = new(StringComparer.Ordinal);
     public HashSet<string> UnlockedLivestock { get; } = new(StringComparer.Ordinal);
     public HashSet<string> UnlockedMounts { get; } = new(StringComparer.Ordinal);
+    /// <summary>Deterministic island seed received from the server (shared Port NPC coordinates).</summary>
+    public ulong WorldSeed { get; private set; }
     public IReadOnlyList<StationSnapshot> Stations { get; private set; } = [];
     public IReadOnlyList<StockpileSnapshot> Stockpiles { get; private set; } = [];
     /// <summary>Resource nodes (trees, rocks, ore) in interest.</summary>
@@ -203,6 +205,7 @@ public sealed class GameClient : IDisposable
                 if (m3b.UnlockedLivestock is not null) foreach (var l in m3b.UnlockedLivestock) UnlockedLivestock.Add(l);
                 UnlockedMounts.Clear();
                 if (m3b.UnlockedMounts is not null) foreach (var mt in m3b.UnlockedMounts) UnlockedMounts.Add(mt);
+                WorldSeed = m3b.WorldSeed;
                 break;
             case StructureSync ss when State == ClientState.Connected && ss.Stations is not null && ss.Stockpiles is not null && ss.Tick >= _lastStructureTick:
                 _lastStructureTick = ss.Tick;

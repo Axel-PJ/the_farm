@@ -662,13 +662,18 @@ public sealed class SoakTests(ITestOutputHelper output) : IDisposable
             PlayerMasteries.AddXp(Db, players[2], MasteryIds.Taming, 1200);
             var wildChicken = LivestockSystem.SpawnWild(w, Db, "chicken", players[1].X + 1, players[1].Y);
 
-            // Kick off M3b interactions: Seal, Museum, Mount, Taming.
+            // Kick off M3b interactions: Seal, Museum, Mount, Taming (position bots in interact range).
+            var sealSpot = IslandGenerator.SpinningSealSpot(w.Seed);
+            players[0].X = sealSpot.X; players[0].Y = sealSpot.Y;
             clients[0].Send(new FeedSealIntent { Count = 10 });
-            clients[0].Send(new DonateMuseumIntent { ItemId = "ammonite_fossil" });
             clients[1].Send(new TameLivestockIntent { AnimalId = wildChicken.Id.Value });
             clients[2].Send(new BuyMountIntent { MountId = "mountain_goat" });
 
             for (var i = 0; i < 20; i++) { server.Tick1(); foreach (var c in clients) c.Poll(); }
+            var museumEntity = w.Entities.FirstOrDefault(e => e.Kind == "building" && e.Def == "museum");
+            if (museumEntity is not null) { players[0].X = museumEntity.X; players[0].Y = museumEntity.Y; }
+            clients[0].Send(new DonateMuseumIntent { ItemId = "ammonite_fossil" });
+            players[1].X = coop.X; players[1].Y = coop.Y;
             clients[1].Send(new ReleaseCagedLivestockIntent { CagedItem = "caged_chicken", PenId = coop.Id.Value });
             clients[2].Send(new MountIntent { MountId = "mountain_goat" });
             for (var i = 0; i < 20; i++) { server.Tick1(); foreach (var c in clients) c.Poll(); }

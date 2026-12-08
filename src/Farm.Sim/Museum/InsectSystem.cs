@@ -54,13 +54,25 @@ public static class InsectSystem
             if (pick < acc) { chosen = c; break; }
         }
 
-        // Pick a deterministic walkable outdoor tile near the village/forest/port bounds (80..176).
-        for (var attempt = 0; attempt < 8; attempt++)
+        // Pick a deterministic walkable outdoor tile within one of the insect's declared regions.
+        var targetRegion = chosen.Regions.Count > 0
+            ? chosen.Regions[(int)((h >> 16) % (ulong)chosen.Regions.Count)]
+            : "";
+        var (minX, maxX, minY, maxY) = RegionBounds(targetRegion);
+        var spanX = Math.Max(1, maxX - minX);
+        var spanY = Math.Max(1, maxY - minY);
+
+        for (var attempt = 0; attempt < 16; attempt++)
         {
             var posHash = SeedHash.Hash(world.Seed, 0x1A5EC7_905UL ^ (ulong)attempt, (ulong)now);
-            var x = 80 + (int)(posHash % 96);
-            var y = 80 + (int)((posHash >> 16) % 96);
+            var x = minX + (int)(posHash % (ulong)spanX);
+            var y = minY + (int)((posHash >> 16) % (ulong)spanY);
             if (!World.InBounds(x, y)) continue;
+            if (chosen.Regions.Count > 0)
+            {
+                var actualRegion = IslandGenerator.RegionAt(x, y).ToString().ToLowerInvariant();
+                if (!chosen.Regions.Contains(actualRegion)) continue;
+            }
             var tile = world.GetTile(x, y);
             if (!db.IsWalkable(tile.Kind) || tile.Cave || tile.Indoor) continue;
 
@@ -69,6 +81,15 @@ public static class InsectSystem
             return;
         }
     }
+
+    private static (int MinX, int MaxX, int MinY, int MaxY) RegionBounds(string region) => region switch
+    {
+        "port" => (20, 236, 190, 236),
+        "forest" => (16, 80, 16, 190),
+        "mountains" => (80, 240, 16, 80),
+        "village" => (80, 240, 80, 190),
+        _ => (16, 240, 16, 236),
+    };
 
     /// <summary>Captures a transient insect using the player's <c>bug_net</c>.</summary>
     public static CatchInsectResult Catch(

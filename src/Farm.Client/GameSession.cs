@@ -153,9 +153,19 @@ public sealed class GameSession : IDisposable
         if (Client.State == ClientState.Connected && Predictor is null)
         {
             // A chunk not received yet counts as walkable; the server corrects.
-            Predictor = new MovementPredictor(Client.TickRateHz, passable: (tx, ty) =>
-                !Client.Chunks.TryGetValue(ChunkCoord.FromTile(tx, ty), out var chunk)
-                || _db.IsWalkable(chunk.Cells[ty % WorldConstants.ChunkSize * WorldConstants.ChunkSize + tx % WorldConstants.ChunkSize].Kind));
+            Predictor = new MovementPredictor(
+                Client.TickRateHz,
+                passable: (tx, ty) =>
+                    !Client.Chunks.TryGetValue(ChunkCoord.FromTile(tx, ty), out var chunk)
+                    || _db.IsWalkable(chunk.Cells[ty % WorldConstants.ChunkSize * WorldConstants.ChunkSize + tx % WorldConstants.ChunkSize].Kind),
+                speedMultiplierAtTile: (tx, ty) =>
+                {
+                    ushort tileKind = TerrainKinds.Grass;
+                    if (Client.Chunks.TryGetValue(ChunkCoord.FromTile(tx, ty), out var curChunk))
+                        tileKind = curChunk.Cells[ty % WorldConstants.ChunkSize * WorldConstants.ChunkSize + tx % WorldConstants.ChunkSize].Kind;
+                    var walkBonus = PlayerMasteries.ComputeBonuses(_db, Client.MasteryXp).WalkSpeedBonus;
+                    return Farm.Sim.Mounts.MountRules.EffectiveSpeedMultiplier(_db, walkBonus, Client.MountedId, tileKind);
+                });
             Predictor.Reset(Client.X, Client.Y);
             (_prevX, _prevY) = (Predictor.X, Predictor.Y);
             Clock = new ServerClock(Client.TickRateHz);
@@ -163,13 +173,6 @@ public sealed class GameSession : IDisposable
         if (Predictor is not null)
         {
             SyncPredictorSuspension(Client.IsRidingCart, Client.X, Client.Y);
-            var ptx = Predictor.X / WorldConstants.SubTile;
-            var pty = Predictor.Y / WorldConstants.SubTile;
-            ushort tileKind = TerrainKinds.Grass;
-            if (Client.Chunks.TryGetValue(ChunkCoord.FromTile(ptx, pty), out var curChunk))
-                tileKind = curChunk.Cells[pty % WorldConstants.ChunkSize * WorldConstants.ChunkSize + ptx % WorldConstants.ChunkSize].Kind;
-            var walkBonus = PlayerMasteries.ComputeBonuses(_db, Client.MasteryXp).WalkSpeedBonus;
-            Predictor.SetSpeedMultiplier(Farm.Sim.Mounts.MountRules.EffectiveSpeedMultiplier(_db, walkBonus, Client.MountedId, tileKind));
             var step = 1.0 / Client.TickRateHz;
             _moveAccum = Math.Min(_moveAccum + dt, step * 5);
             while (_moveAccum >= step)

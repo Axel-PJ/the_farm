@@ -125,7 +125,7 @@
       "breed": 25
     },
     "milestones": [
-      { "level": 2, "bonuses": { "livestock_yield_bonus": 0.05 }, "unlocks": ["coop"] },
+      { "level": 2, "bonuses": { "livestock_yield_bonus": 0.05 }, "unlocks": [] },
       { "level": 4, "bonuses": { "livestock_yield_bonus": 0.05 }, "unlocks": ["silo", "barn"] },
       { "level": 6, "bonuses": { "livestock_yield_bonus": 0.05, "pen_capacity_bonus": 1 }, "unlocks": ["cheese_press", "spinning_wheel"] },
       { "level": 8, "bonuses": { "livestock_yield_bonus": 0.05 }, "unlocks": ["auto_collector"] },

@@ -5,7 +5,7 @@ using Godot;
 
 namespace Farm.Client;
 
-public enum PanelKind { None, Station, Stockpile, Merchant, Ledger, Site, Bed, Npc, Shrine, Masteries, FarmObjects, FarmObject }
+public enum PanelKind { None, Station, Stockpile, Merchant, Ledger, Site, Bed, Npc, Shrine, Masteries, FarmObjects, FarmObject, Fishing, Seal, Fisher, Museum, Pen, Livestock, Mounts }
 
 /// <summary>
 /// HUD on parchment panels (<see cref="HudTheme"/>): coins, merchant and last message top left with the inventory under them;
@@ -46,7 +46,7 @@ public partial class Hud : CanvasLayer
         Hold click: charge copper/iron tool
         Right-click: cancel charge
         F / right-click: open · click an NPC
-        M merchant · G shrine · K masteries · O objects · H to bed
+        M merchant · G shrine · K masteries · O objects · V mounts · R dismount · H to bed
         L ledger (unlock at merchant)
         Esc close · F1 keys · F3 frame time
         """;
@@ -226,6 +226,7 @@ public partial class Hud : CanvasLayer
         }
         _inv.Text = sb.ToString();
         UpdateCards();
+        UpdateFishing(delta);
         UpdatePanel();
     }
 
@@ -256,7 +257,7 @@ public partial class Hud : CanvasLayer
             wanted.Add(("Collect output", () => new StationCollectIntent { StationId = id }, "Collect"));
             if (def.Power is not null) wanted.Add(($"Refuel ({def.Power.Item})", () => new StationRefuelIntent { StationId = id }, "Refuel"));
             if (def.WorkType == "tend") wanted.Add(("Fetch water", () => new FetchWaterIntent { StationId = id }, "Fetch water"));
-            if (_s.Db.FarmObjects.TryGetValue(st.Def, out var fo) && fo.Kind is "hive" or "tapper" or "drill")
+            if (_s.Db.FarmObjects.TryGetValue(st.Def, out var fo) && fo.Kind is "hive" or "tapper" or "drill" or "fish_pond")
                 wanted.Add(($"Remove {fo.Name.ToLowerInvariant()}", () => new RemoveFarmObjectIntent { Id = id }, $"Remove {fo.Name.ToLowerInvariant()}"));
             sig = $"S{st.Def}";
         }
@@ -293,6 +294,21 @@ public partial class Hud : CanvasLayer
             if (BuildFarmObjectPanel(sb, wanted) is not { } built) { Close(); return; }
             sig = built;
         }
+        else if (_kind == PanelKind.Fishing) sig = BuildFishingPanel(sb, wanted);
+        else if (_kind == PanelKind.Seal) sig = BuildSealPanel(sb, wanted);
+        else if (_kind == PanelKind.Fisher) sig = BuildFisherPanel(sb, wanted);
+        else if (_kind == PanelKind.Museum) sig = BuildMuseumPanel(sb, wanted);
+        else if (_kind == PanelKind.Pen)
+        {
+            if (BuildPenPanel(sb, wanted) is not { } built) { Close(); return; }
+            sig = built;
+        }
+        else if (_kind == PanelKind.Livestock)
+        {
+            if (BuildLivestockPanel(sb, wanted) is not { } built) { Close(); return; }
+            sig = built;
+        }
+        else if (_kind == PanelKind.Mounts) sig = BuildMountsPanel(sb, wanted);
         else
         {
             var z = c.Stockpiles.FirstOrDefault(x => x.Id == _targetId);

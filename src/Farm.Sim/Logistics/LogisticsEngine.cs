@@ -723,7 +723,7 @@ public sealed class LogisticsEngine
             {
                 if (s.Carry is not null) return Outcome.Fail;
                 if (!world.TryGetEntity(stop.Entity, out var animal) || !Farm.Sim.Livestock.LivestockSystem.IsLivestock(animal)) return Outcome.Fail;
-                var (item, count) = Farm.Sim.Livestock.LivestockSystem.TakeStoredProduce(_db, animal);
+                var (item, count) = Farm.Sim.Livestock.LivestockSystem.TakeStoredProduce(_db, animal, stop.N);
                 if (count <= 0) return Outcome.Fail;
                 s.Carry = new ItemStack(item, count);
                 return Outcome.Advance;

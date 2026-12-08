@@ -110,7 +110,7 @@ public class ContentLoaderTests
         Assert.Equal(["cobble_golem", "lantern_moth", "treant"], db.Species.Keys.Order().ToArray());
         Assert.Equal(["amber_pumpkin", "clover_herb", "frost_mint", "golden_melon", "mana_bloom", "snow_leek", "star_corn", "sunberry", "wheat"], db.Crops.Keys.Order().ToArray());
         Assert.Equal(18, db.Workstations.Count); // M1 (5) + M2 (3) + M3a (6) + M3b (4: smoker, fish_pond, cheese_press, spinning_wheel)
-        Assert.Equal(32, db.Recipes.Count);      // M1 (4) + M2 (12) + M3a (9) + M3b (7: 5 smoke_* + press_cheese + spin_yarn)
+        Assert.Equal(36, db.Recipes.Count);      // M1 (4) + M2 (12) + M3a (9) + M3b (11: 5 smoke_* + press_cheese + spin_yarn + 4 M3b tools)
         Assert.Equal(2, db.Habitats.Count);
         Assert.Equal(2, db.LureRules.Count);
         Assert.Equal(21, db.Contracts.Count);   // 3 original + 9 seasonal pool contracts + 9 roster favors
@@ -176,7 +176,7 @@ public class ContentLoaderTests
         // Verify M2 workstations loaded with correct work types and environments
         var smelter = db.Workstations["smelter"];
         Assert.Equal("smelt", smelter.WorkType);
-        Assert.Equal(5, smelter.Recipes.Count);  // 2 bars + 3 Golem parts
+        Assert.Equal(9, smelter.Recipes.Count);  // 2 bars + 3 Golem parts + 4 M3b rods/taming tools
         Assert.Equal("outdoor", smelter.Environment);  // schema: single environment per station
 
         var brewer = db.Workstations["brewer"];
@@ -203,9 +203,9 @@ public class ContentLoaderTests
             Assert.Contains(rid, db.Recipes.Keys);
         }
 
-        // Verify hands_on_only flags: 4 treats + 3 Golem parts + craft_mining_bomb = 8 recipes with hands_on_only=true
+        // Verify hands_on_only flags: 4 treats + 3 Golem parts + craft_mining_bomb + 4 M3b tool recipes = 12 recipes with hands_on_only=true
         var handsOnOnlyCount = db.Recipes.Values.Count(r => r.HandsOnOnly);
-        Assert.Equal(8, handsOnOnlyCount);
+        Assert.Equal(12, handsOnOnlyCount);
 
         // Specifically verify the 4 treat recipes and 3 Golem part recipes have hands_on_only=true
         Assert.True(db.Recipes["treat_rich_mulch"].HandsOnOnly);

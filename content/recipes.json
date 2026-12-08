@@ -62,5 +62,13 @@
   { "id": "press_cheese", "station": "cheese_press", "work_type": "cook",
     "inputs": [{ "item": "milk", "n": 2 }], "outputs": [{ "item": "cheese", "n": 1 }], "work_units": 70 },
   { "id": "spin_yarn", "station": "spinning_wheel", "work_type": "weave",
-    "inputs": [{ "item": "wool", "n": 2 }], "outputs": [{ "item": "yarn", "n": 1 }], "work_units": 60 }
+    "inputs": [{ "item": "wool", "n": 2 }], "outputs": [{ "item": "yarn", "n": 1 }], "work_units": 60 },
+  { "id": "craft_fishing_rod_copper", "station": "smelter", "work_type": "smelt",
+    "inputs": [{ "item": "fishing_rod_wood", "n": 1 }, { "item": "copper_bar", "n": 1 }], "outputs": [{ "item": "fishing_rod_copper", "n": 1 }], "work_units": 60, "hands_on_only": true },
+  { "id": "craft_fishing_rod_iron", "station": "smelter", "work_type": "smelt",
+    "inputs": [{ "item": "fishing_rod_copper", "n": 1 }, { "item": "iron_bar", "n": 1 }], "outputs": [{ "item": "fishing_rod_iron", "n": 1 }], "work_units": 80, "hands_on_only": true },
+  { "id": "craft_leash_reinforced", "station": "smelter", "work_type": "smelt",
+    "inputs": [{ "item": "leash", "n": 1 }, { "item": "copper_bar", "n": 1 }], "outputs": [{ "item": "leash_reinforced", "n": 1 }], "work_units": 60, "hands_on_only": true },
+  { "id": "craft_transport_cage_large", "station": "smelter", "work_type": "smelt",
+    "inputs": [{ "item": "transport_cage", "n": 1 }, { "item": "iron_bar", "n": 1 }], "outputs": [{ "item": "transport_cage_large", "n": 1 }], "work_units": 75, "hands_on_only": true }
 ]

@@ -146,6 +146,11 @@ public sealed class M3bNetTests
                 new("ammonite_fossil", 1),
             ]);
 
+        // Move P1 and P2 to the Spinning Seal at the Port dock.
+        var sealSpot = Farm.Sim.WorldGen.IslandGenerator.SpinningSealSpot(rig.World.Seed);
+        rig.Player(rig.C1).X = sealSpot.X; rig.Player(rig.C1).Y = sealSpot.Y;
+        rig.Player(rig.C2).X = sealSpot.X; rig.Player(rig.C2).Y = sealSpot.Y;
+
         // P1 feeds 3, P2 feeds 2 -> shared 5 -> milestone 5 claimed & synced to both
         Assert.Equal(CommandStatus.Ok, rig.Do(rig.C1, new FeedSealIntent { Count = 3 }).Status);
         Assert.Equal(CommandStatus.Ok, rig.Do(rig.C2, new FeedSealIntent { Count = 2 }).Status);
@@ -220,9 +225,10 @@ public sealed class M3bNetTests
         // Buying chicken before repatriation is rejected
         Assert.Equal(CommandStatus.Rejected, rig.Do(rig.C1, new BuyLivestockIntent { Species = "chicken", PenId = coop.Id.Value }).Status);
 
-        // Tame & release caged chicken
+        // Tame & release caged chicken (move next to coop)
         Assert.Equal(CommandStatus.Ok, rig.Do(rig.C1, new TameLivestockIntent { AnimalId = wildChicken.Id.Value }).Status);
         Assert.Equal(1, rig.C1.Inventory.GetValueOrDefault("caged_chicken"));
+        rig.Player(rig.C1).X = coop.X; rig.Player(rig.C1).Y = coop.Y;
         Assert.Equal(CommandStatus.Ok, rig.Do(rig.C1, new ReleaseCagedLivestockIntent { CagedItem = "caged_chicken", PenId = coop.Id.Value }).Status);
         rig.Step(4);
         Assert.Contains("chicken", rig.C1.UnlockedLivestock);
@@ -231,18 +237,22 @@ public sealed class M3bNetTests
         Assert.Equal(CommandStatus.Ok, rig.Do(rig.C1, new BuyLivestockIntent { Species = "chicken", PenId = coop.Id.Value }).Status);
         rig.Step(4);
 
-        // Tame & complete leash repatriation for goat
+        // Tame & complete leash repatriation for goat (walk to wild goat, then bring to barn)
+        rig.Player(rig.C1).X = wildGoat.X; rig.Player(rig.C1).Y = wildGoat.Y;
         Assert.Equal(CommandStatus.Ok, rig.Do(rig.C1, new TameLivestockIntent { AnimalId = wildGoat.Id.Value }).Status);
+        rig.Player(rig.C1).X = barn.X; rig.Player(rig.C1).Y = barn.Y;
+        wildGoat.X = barn.X; wildGoat.Y = barn.Y;
         Assert.Equal(CommandStatus.Ok, rig.Do(rig.C1, new CompleteLeashIntent { AnimalId = wildGoat.Id.Value, PenId = barn.Id.Value }).Status);
         rig.Step(4);
         Assert.Contains("goat", rig.C1.UnlockedLivestock);
 
-        // Pet, hand-feed, and hand-collect domesticated chicken
+        // Pet, hand-feed, and hand-collect domesticated chicken (move next to chicken)
         var tameChickenId = rig.C1.Livestock.First(l => l.Species == "chicken" && !l.Wild).Id;
         var chickenEntity = rig.World.Entities.Single(e => e.Id.Value == tameChickenId);
         var cs = LivestockSystem.GetState(chickenEntity);
         cs.StoredProduce = 2;
         LivestockSystem.SetState(chickenEntity, cs);
+        rig.Player(rig.C1).X = chickenEntity.X; rig.Player(rig.C1).Y = chickenEntity.Y;
 
         Assert.Equal(CommandStatus.Ok, rig.Do(rig.C1, new PetLivestockIntent { AnimalId = tameChickenId }).Status);
         Assert.Equal(CommandStatus.Ok, rig.Do(rig.C1, new FeedLivestockIntent { AnimalId = tameChickenId }).Status);

@@ -23,6 +23,9 @@ public readonly record struct NodeResult(NodeError Error, bool Broke = false, IR
 public static class ResourceNodes
 {
     public const string EntityKind = "resource_node";
+    public static readonly string[] QuarryFinds = ["ammonite_fossil", "trilobite_fossil", "fern_fossil", "amber_fossil", "ancient_compass"];
+    public static readonly string[] ForestBotanicalFinds = ["sun_orchid", "moon_petal"];
+    public static readonly string[] RareMuseumFinds = [.. QuarryFinds, .. ForestBotanicalFinds];
 
     public static bool IsNode(Entity e) => e.Kind == EntityKind && e.Def is not null;
     public static IEnumerable<Entity> All(World world) => world.Entities.Where(IsNode);
@@ -82,8 +85,44 @@ public static class ResourceNodes
         }
 
         foreach (var y in yield) inventory.Add(db, y.Item, y.N);
+        if (TryRollMuseumFind(world, db, node, out var bonusFind) && inventory.FitsAll(db, [new ItemStack(bonusFind, 1)]))
+        {
+            inventory.Add(db, bonusFind, 1);
+            yield = [.. yield, new ItemStack(bonusFind, 1)];
+        }
         Deplete(world, db, node);
         return new(NodeError.None, true, yield);
+    }
+
+    /// <summary>Deterministic rare museum find roll when breaking quarry/mine rock or forest trees.</summary>
+    public static bool TryRollMuseumFind(World world, ContentDatabase db, Entity node, out string itemId)
+    {
+        itemId = "";
+        if (!IsNode(node) || !db.ResourceNodes.TryGetValue(node.Def!, out var def))
+            return false;
+
+        string candidate;
+        if (def.Tool == "pickaxe")
+        {
+            if (Hash(world.Clock.TickCount, node.X, node.Y, 31) % 100 >= 15)
+                return false;
+            candidate = QuarryFinds[(int)(Hash(world.Clock.TickCount, node.X, node.Y, 37) % (ulong)QuarryFinds.Length)];
+        }
+        else if (def.Tool == "axe")
+        {
+            if (Hash(world.Clock.TickCount, node.X, node.Y, 41) % 100 >= 10)
+                return false;
+            candidate = world.Clock.Season is Season.Spring or Season.Summer ? "sun_orchid" : "moon_petal";
+        }
+        else
+        {
+            return false;
+        }
+
+        if (!db.Items.ContainsKey(candidate))
+            return false;
+        itemId = candidate;
+        return true;
     }
 
     /// <summary>Deterministic base yield roll for breaking <paramref name="node"/> at the current tick, without modifying world state.</summary>

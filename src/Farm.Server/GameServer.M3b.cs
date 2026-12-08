@@ -4,6 +4,7 @@ using Farm.Sim.Fishing;
 using Farm.Sim.Livestock;
 using Farm.Sim.Mounts;
 using Farm.Sim.Museum;
+using Farm.Sim.WorldGen;
 
 namespace Farm.Server;
 
@@ -47,6 +48,7 @@ public sealed partial class GameServer
             MuseumClaimed = World.Museum.ClaimedRewards.ToList(),
             UnlockedLivestock = World.UnlockedLivestock.ToList(),
             UnlockedMounts = MountRules.GetUnlockedMounts(s.Player).ToList(),
+            WorldSeed = World.Seed,
         };
         var bytes = msg.Serialize();
         if (_lastM3bBytes.TryGetValue(s.Peer, out var prev) && prev.AsSpan().SequenceEqual(bytes))
@@ -103,6 +105,8 @@ public sealed partial class GameServer
             }
             case FeedSealIntent t:
             {
+                var sealSpot = IslandGenerator.SpinningSealSpot(world.Seed);
+                if (DistanceTo(s, sealSpot.X, sealSpot.Y, 1, 1) > _opt.InteractRange) { Fail("Too far from the Spinning Seal."); return true; }
                 var r = SpinningSeal.Feed(world, _db, s.Inventory, t.Count);
                 if (!r.Ok) { Fail(r.Error); return true; }
                 PersistInventory(s);
@@ -113,6 +117,13 @@ public sealed partial class GameServer
             }
             case DonateMuseumIntent t:
             {
+                var museum = world.Entities.FirstOrDefault(e => e.Kind == "building" && e.Def == "museum");
+                if (museum is not null)
+                {
+                    var (mw, mh) = _db.Buildings.TryGetValue("museum", out var mdef) && mdef.Footprint.Length >= 2
+                        ? (mdef.Footprint[0], mdef.Footprint[1]) : (1, 1);
+                    if (DistanceTo(s, museum.X, museum.Y, mw, mh) > _opt.InteractRange) { Fail("Too far from the Museum."); return true; }
+                }
                 var r = MuseumSystem.Donate(world, _db, s.Inventory, t.ItemId ?? "", requireBuilt: true);
                 if (!r.Ok) { Fail(r.Error); return true; }
                 PersistInventory(s);
@@ -143,6 +154,9 @@ public sealed partial class GameServer
             case ReleaseCagedLivestockIntent t:
             {
                 if (!world.TryGetEntity(new EntityId(t.PenId), out var pen)) { Fail("Unknown pen.", CommandStatus.Invalid); return true; }
+                var (pw, ph) = _db.Buildings.TryGetValue(pen.Def ?? "", out var pdef) && pdef.Footprint.Length >= 2
+                    ? (pdef.Footprint[0], pdef.Footprint[1]) : (1, 1);
+                if (DistanceTo(s, pen.X, pen.Y, pw, ph) > _opt.InteractRange) { Fail("Too far from the pen."); return true; }
                 var r = LivestockSystem.ReleaseCaged(world, _db, p, s.Inventory, t.CagedItem ?? "", pen);
                 if (!r.Ok) { Fail(r.Error); return true; }
                 PersistInventory(s);
@@ -155,6 +169,10 @@ public sealed partial class GameServer
             {
                 if (!world.TryGetEntity(new EntityId(t.AnimalId), out var animal) || !world.TryGetEntity(new EntityId(t.PenId), out var pen))
                 { Fail("Unknown animal or pen.", CommandStatus.Invalid); return true; }
+                var (pw, ph) = _db.Buildings.TryGetValue(pen.Def ?? "", out var pdef) && pdef.Footprint.Length >= 2
+                    ? (pdef.Footprint[0], pdef.Footprint[1]) : (1, 1);
+                if (DistanceTo(s, pen.X, pen.Y, pw, ph) > _opt.InteractRange) { Fail("Too far from the pen."); return true; }
+                if (DistanceTo(s, animal.X, animal.Y, 1, 1) > _opt.InteractRange) { Fail("Animal is too far from the pen."); return true; }
                 var r = LivestockSystem.CompleteLeashRepatriation(world, _db, p, animal, pen);
                 if (!r.Ok) { Fail(r.Error); return true; }
                 PersistInventory(s);
@@ -175,6 +193,7 @@ public sealed partial class GameServer
             case PetLivestockIntent t:
             {
                 if (!world.TryGetEntity(new EntityId(t.AnimalId), out var animal)) { Fail("Unknown animal.", CommandStatus.Invalid); return true; }
+                if (DistanceTo(s, animal.X, animal.Y, 1, 1) > _opt.InteractRange) { Fail("Too far from the animal."); return true; }
                 var r = LivestockSystem.Pet(world, _db, p, animal);
                 if (!r.Ok) { Fail(r.Error); return true; }
                 SendInventory(s);
@@ -184,6 +203,7 @@ public sealed partial class GameServer
             case FeedLivestockIntent t:
             {
                 if (!world.TryGetEntity(new EntityId(t.AnimalId), out var animal)) { Fail("Unknown animal.", CommandStatus.Invalid); return true; }
+                if (DistanceTo(s, animal.X, animal.Y, 1, 1) > _opt.InteractRange) { Fail("Too far from the animal."); return true; }
                 var r = LivestockSystem.FeedByHand(world, _db, p, s.Inventory, animal);
                 if (!r.Ok) { Fail(r.Error); return true; }
                 PersistInventory(s);
@@ -194,6 +214,7 @@ public sealed partial class GameServer
             case CollectLivestockIntent t:
             {
                 if (!world.TryGetEntity(new EntityId(t.AnimalId), out var animal)) { Fail("Unknown animal.", CommandStatus.Invalid); return true; }
+                if (DistanceTo(s, animal.X, animal.Y, 1, 1) > _opt.InteractRange) { Fail("Too far from the animal."); return true; }
                 var r = LivestockSystem.CollectByHand(world, _db, p, s.Inventory, animal);
                 if (!r.Ok) { Fail(r.Error); return true; }
                 PersistInventory(s);

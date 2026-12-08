@@ -63,7 +63,7 @@ public partial class Main : Node
         _crops = db.Crops.Values.Where(c => c.Seed is not null).Select(c => c.Id).OrderBy(x => x, StringComparer.Ordinal).Append(Sapling).ToArray();
         _buildings = db.Buildings.Values.Where(b => !b.IsLandmark).Select(b => b.Id).OrderBy(x => x, StringComparer.Ordinal).ToArray();
         _stations = db.Workstations.Keys
-            .Where(k => !(db.FarmObjects.TryGetValue(k, out var fo) && fo.Kind is "hive" or "tapper" or "drill"))
+            .Where(k => !(db.FarmObjects.TryGetValue(k, out var fo) && fo.Kind is "hive" or "tapper" or "drill" or "fish_pond"))
             .OrderBy(x => x, StringComparer.Ordinal)
             .ToArray();
         _farmObjects = db.FarmObjects.Keys.OrderBy(x => x, StringComparer.Ordinal).ToArray();
@@ -214,10 +214,25 @@ public partial class Main : Node
         _camera.Position = new Vector2((float)cameraAt.X, (float)cameraAt.Y);
         _lantern.Position = pos;
 
-        // Day/night from the replicated world clock.
+        // Day/night from the replicated world clock, plus Lantern Beetle cave halo when mounted in a cave.
         var amb = DayNight.Ambient(_s.Client.ClockTickOfDay);
-        _modulate.Color = new Color(amb.R, amb.G, amb.B);
-        _lantern.Energy = 1f - DayNight.Daylight(_s.Client.ClockTickOfDay);
+        var (ptx, pty) = PredictedTile();
+        var inCave = _s.Client.Chunks.TryGetValue(ChunkCoord.FromTile(ptx, pty), out var pChunk)
+            && pChunk.Cells[Math.Clamp(pty % WorldConstants.ChunkSize, 0, WorldConstants.ChunkSize - 1) * WorldConstants.ChunkSize
+                            + Math.Clamp(ptx % WorldConstants.ChunkSize, 0, WorldConstants.ChunkSize - 1)].Cave;
+        var mountLightRadius = Farm.Sim.Mounts.MountRules.ActiveCaveLightRadius(_s.Db, _s.Client.MountedId, inCave);
+        _modulate.Color = inCave ? new Color(amb.R * 0.45f, amb.G * 0.45f, amb.B * 0.52f) : new Color(amb.R, amb.G, amb.B);
+        var baseEnergy = 1f - DayNight.Daylight(_s.Client.ClockTickOfDay);
+        if (mountLightRadius > 0)
+        {
+            _lantern.Energy = MathF.Max(baseEnergy, 0.95f);
+            _lantern.TextureScale = MathF.Max(1.6f, mountLightRadius * 0.5f);
+        }
+        else
+        {
+            _lantern.Energy = inCave ? MathF.Max(baseEnergy, 0.35f) : baseEnergy;
+            _lantern.TextureScale = 1.6f;
+        }
 
         // A release swallowed by the HUD or by losing window focus drops the charge rather than leaving it armed.
         if (_charge.Active && _smoke is null && !Input.IsMouseButtonPressed(MouseButton.Left)) _charge.Cancel();
@@ -297,7 +312,12 @@ public partial class Main : Node
                 case Key.M: _hud.Open(_hud.OpenKind == PanelKind.Merchant ? PanelKind.None : PanelKind.Merchant, 0); break;
                 case Key.L: ToggleLedger(); break;
                 case Key.O: _hud.Open(_hud.OpenKind == PanelKind.FarmObjects ? PanelKind.None : PanelKind.FarmObjects, 0); break;
-                case Key.Escape: _hud.Close(); break;
+                case Key.V: _hud.Open(_hud.OpenKind == PanelKind.Mounts ? PanelKind.None : PanelKind.Mounts, 0); break;
+                case Key.R: if (!string.IsNullOrEmpty(_s.Client.MountedId)) _s.Send(new DismountIntent(), "Dismount"); break;
+                case Key.Escape:
+                    if (_s.Client.FishingState is { Active: true }) _s.Send(new CancelFishingIntent(), "Cancel fishing");
+                    _hud.Close();
+                    break;
             }
             UpdateToolText();
         }
@@ -307,7 +327,9 @@ public partial class Main : Node
             if (mb.ButtonIndex == MouseButton.Left)
             {
                 if (!mb.Pressed) ReleaseTool();
+                else if (Townsfolk.PortNpcAt(_s.Client, _s.Db, h.X, h.Y) is { } portNpc) OpenPortNpc(portNpc);
                 else if (Townsfolk.At(_s.Client, _s.Db, h.X, h.Y) is { } npc) Open(npc);
+                else if (TryM3bClick(h)) { }
                 else PressTool(h);
             }
             else if (mb.ButtonIndex == MouseButton.Right && mb.Pressed)
@@ -495,6 +517,26 @@ public partial class Main : Node
     {
         if (_s!.Client.IsRidingCart) { _s.Send(new DismountCartIntent(), "Dismount minecart"); return; }
         if (t == (Landmarks.GroveShrineX, Landmarks.GroveShrineY)) { OpenShrine(); return; }
+        if (Townsfolk.PortNpcAt(_s.Client, _s.Db, t.X, t.Y) is { } portNpc) { OpenPortNpc(portNpc); return; }
+        if (_s.Client.Insects.FirstOrDefault(i => i.X == t.X && i.Y == t.Y) is { } insect)
+        {
+            _s.Send(new CatchInsectIntent { SpawnId = insect.SpawnId }, "Catch insect");
+            return;
+        }
+        if (_s.Client.Livestock.FirstOrDefault(a => a.X == t.X && a.Y == t.Y) is { } animal)
+        {
+            _hud.Open(PanelKind.Livestock, animal.Id);
+            return;
+        }
+        if (_s.Client.Buildings.FirstOrDefault(b =>
+                _s.Db.Buildings.TryGetValue(b.Def, out var bd)
+                && t.X >= b.X && t.X < b.X + bd.Footprint[0]
+                && t.Y >= b.Y && t.Y < b.Y + bd.Footprint[1]
+                && b.Def is "museum" or "coop" or "barn") is { } m3bBuilding)
+        {
+            _hud.Open(m3bBuilding.Def == "museum" ? PanelKind.Museum : PanelKind.Pen, m3bBuilding.Id);
+            return;
+        }
         if (ShortcutAt(_s.Client, t.X, t.Y) is { } sc) { _s.Send(new OpenShortcutIntent { Id = sc.Id }, "Open shortcut"); return; }
         if (_s.Client.Minecarts.FirstOrDefault(mc => mc.X == t.X && mc.Y == t.Y) is { } cart)
         {
@@ -571,6 +613,60 @@ public partial class Main : Node
             TargetKind.FarmObject => PanelKind.FarmObject,
             _ => PanelKind.Site,
         }, t.Id);
+    }
+
+    private void OpenPortNpc(NpcDef npc)
+    {
+        _hud.Open(npc.Id == Farm.Sim.Fishing.SpinningSeal.NpcId ? PanelKind.Seal : PanelKind.Fisher, 0);
+    }
+
+    /// <summary>Handles M3b left-click interactions: catching insects, taming wild livestock, or casting a fishing line into water.</summary>
+    private bool TryM3bClick((int X, int Y) h)
+    {
+        var c = _s!.Client;
+        if (c.FishingState is { Active: true }) return true;
+
+        if (c.Insects.FirstOrDefault(i => i.X == h.X && i.Y == h.Y) is { } insect
+            && c.Inventory.GetValueOrDefault(Farm.Sim.Museum.InsectSystem.BugNetItemId) > 0)
+        {
+            _s.Send(new CatchInsectIntent { SpawnId = insect.SpawnId }, "Catch insect");
+            return true;
+        }
+
+        if (c.Livestock.FirstOrDefault(a => a.X == h.X && a.Y == h.Y) is { } animal)
+        {
+            if (animal.Wild && animal.LeashedToPlayerId == 0)
+                _s.Send(new TameLivestockIntent { AnimalId = animal.Id }, "Tame animal");
+            else
+                _hud.Open(PanelKind.Livestock, animal.Id);
+            return true;
+        }
+
+        // Cast fishing line if clicking water/waterfall while carrying a fishing rod.
+        if (c.Chunks.TryGetValue(ChunkCoord.FromTile(h.X, h.Y), out var ch))
+        {
+            var kind = ch.Cells[Math.Clamp(h.Y % WorldConstants.ChunkSize, 0, WorldConstants.ChunkSize - 1) * WorldConstants.ChunkSize
+                                + Math.Clamp(h.X % WorldConstants.ChunkSize, 0, WorldConstants.ChunkSize - 1)].Kind;
+            if (kind is TerrainKinds.Water or TerrainKinds.Waterfall)
+            {
+                var rod = c.Inventory.GetValueOrDefault("fishing_rod_iron") > 0 ? "fishing_rod_iron"
+                    : c.Inventory.GetValueOrDefault("fishing_rod_copper") > 0 ? "fishing_rod_copper"
+                    : c.Inventory.GetValueOrDefault("fishing_rod_wood") > 0 ? "fishing_rod_wood"
+                    : null;
+                if (rod is not null)
+                {
+                    string? bait = null;
+                    if (rod != "fishing_rod_wood")
+                    {
+                        if (c.Inventory.GetValueOrDefault("bait_rare") > 0) bait = "bait_rare";
+                        else if (c.Inventory.GetValueOrDefault("bait_worm") > 0) bait = "bait_worm";
+                    }
+                    _s.Send(new CastLineIntent { WaterX = h.X, WaterY = h.Y, RodId = rod, BaitId = bait }, "Cast fishing line");
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     public override void _ExitTree() => _s?.Dispose();

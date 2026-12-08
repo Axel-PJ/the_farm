@@ -41,6 +41,20 @@ public static class IslandGenerator
         PondY: R(seed, 31, 0, 100, 141),
         DockX: R(seed, 40, 0, 110, 147));
 
+    /// <summary>Deterministic tile on the Port dock for <c>npc_fisher</c>, shared by server and client.</summary>
+    public static (int X, int Y) FisherSpot(ulong seed) => (Layout(seed).DockX + 1, 240);
+
+    /// <summary>Deterministic tile on the Port dock for <c>npc_spinning_seal</c>, shared by server and client.</summary>
+    public static (int X, int Y) SpinningSealSpot(ulong seed) => (Layout(seed).DockX + 2, 248);
+
+    /// <summary>Deterministic Port spot for region-based NPCs (<c>npc_fisher</c>, <c>npc_spinning_seal</c>).</summary>
+    public static (int X, int Y)? PortNpcSpot(ulong seed, string npcId) => npcId switch
+    {
+        "npc_fisher" => FisherSpot(seed),
+        "npc_spinning_seal" => SpinningSealSpot(seed),
+        _ => null,
+    };
+
     /// <summary>Paints the island into a fresh world (all grass). Grass is left as it is, so nothing is written for it.</summary>
     public static void Generate(World world, ulong seed)
     {

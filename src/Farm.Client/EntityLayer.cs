@@ -221,6 +221,7 @@ public partial class EntityLayer : Node2D
             if (s.Players.Sample(pl.Slot, tick) is not { } p) continue;
             var pos = Pixels(p);
             var fp = new Rect2(pos.X - T / 2f, pos.Y - T / 2f, T, T);
+            DrawMountCaveHalo(s, pl.MountedId, (int)(p.X / WorldConstants.SubTile), (int)(p.Y / WorldConstants.SubTile), pos);
             Sprites?.DrawShadow(this, new Vector2(pos.X, fp.End.Y - 1f));
             if (!string.IsNullOrEmpty(pl.MountedId))
                 Sprites?.TryDraw(this, $"mount/{pl.MountedId}", fp);
@@ -233,6 +234,7 @@ public partial class EntityLayer : Node2D
         }
         var lp = Pixels(s.LocalPosition);
         var lfp = new Rect2(lp.X - T / 2f, lp.Y - T / 2f, T, T);
+        DrawMountCaveHalo(s, s.Client.MountedId, (int)(s.LocalPosition.X / WorldConstants.SubTile), (int)(s.LocalPosition.Y / WorldConstants.SubTile), lp);
         Sprites?.DrawShadow(this, new Vector2(lp.X, lfp.End.Y - 1f));
         if (!string.IsNullOrEmpty(s.Client.MountedId))
             Sprites?.TryDraw(this, $"mount/{s.Client.MountedId}", lfp);
@@ -377,5 +379,19 @@ public partial class EntityLayer : Node2D
         var radius = 6f + 22f * t;
         DrawArc(workerPos, radius, 0, Mathf.Tau, 32, color, 1f);
         for (var i = 0; i < 8; i++) DrawStar(workerPos + Vector2.Up.Rotated(i * Mathf.Tau / 8 + t) * radius, 3f, color);
+    }
+
+    /// <summary>Draws the warm cave light halo around any player riding a light-emitting mount (e.g. Lantern Beetle) inside a cave.</summary>
+    private void DrawMountCaveHalo(GameSession s, string? mountId, int tx, int ty, Vector2 center)
+    {
+        if (string.IsNullOrEmpty(mountId)) return;
+        var inCave = s.Client.Chunks.TryGetValue(ChunkCoord.FromTile(tx, ty), out var ch)
+            && ch.Cells[Math.Clamp(ty % WorldConstants.ChunkSize, 0, WorldConstants.ChunkSize - 1) * WorldConstants.ChunkSize
+                        + Math.Clamp(tx % WorldConstants.ChunkSize, 0, WorldConstants.ChunkSize - 1)].Cave;
+        var radius = Farm.Sim.Mounts.MountRules.ActiveCaveLightRadius(s.Db, mountId, inCave);
+        if (radius <= 0) return;
+        var px = radius * Atlas.TilePx;
+        DrawCircle(center, px, new Color(1f, 0.92f, 0.45f, 0.18f));
+        DrawCircle(center, px * 0.55f, new Color(1f, 0.96f, 0.65f, 0.24f));
     }
 }

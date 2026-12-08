@@ -503,6 +503,7 @@ public sealed class M3bSync : NetMessage
     [Key(3)] public List<string> MuseumClaimed { get; set; } = [];
     [Key(4)] public List<string> UnlockedLivestock { get; set; } = [];
     [Key(5)] public List<string> UnlockedMounts { get; set; } = [];
+    [Key(6)] public ulong WorldSeed { get; set; }
 }
 
 [MessagePackObject]

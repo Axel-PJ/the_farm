@@ -85,7 +85,10 @@ public sealed partial class GameServer
         var r = _stations.Work(station, LogisticsEngine.WorkUnitsPerTick, qualityTag);
         if (r.Ok && r.Amount > 0 && cookPlayer is not null)
         {
-            if (PlayerMasteries.GrantAction(_db, cookPlayer, MasteryIds.Cooking, "cook").Applied)
+            var granted = PlayerMasteries.GrantAction(_db, cookPlayer, MasteryIds.Cooking, "cook").Applied;
+            if (station.Def == "smoker")
+                granted |= PlayerMasteries.GrantAction(_db, cookPlayer, MasteryIds.Fishing, "smoke_fish").Applied;
+            if (granted)
             {
                 var owner = _sessions.Values.FirstOrDefault(o => o.Authed && o.Player?.Id == cookPlayer.Id);
                 if (owner is not null) SendInventory(owner);

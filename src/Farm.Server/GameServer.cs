@@ -635,7 +635,7 @@ public sealed partial class GameServer : IDisposable
     private void PlaceStation(Session s, CommandMsg msg, PlaceStationIntent t)
     {
         if (!_db.Workstations.TryGetValue(t.Def ?? "", out var def) || !World.InBounds(t.X, t.Y)) { Ack(s, msg.ClientSeq, CommandStatus.Invalid, "Unknown station type or bad position."); return; }
-        if (_db.FarmObjects.TryGetValue(t.Def ?? "", out var farmObj) && farmObj.Kind is "hive" or "tapper" or "drill") { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Must be placed as a farm object."); return; }
+        if (_db.FarmObjects.TryGetValue(t.Def ?? "", out var farmObj) && farmObj.Kind is "hive" or "tapper" or "drill" or "fish_pond") { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Must be placed as a farm object."); return; }
         if (DistanceTo(s, t.X, t.Y, def.Size[0], def.Size[1]) > _opt.InteractRange) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Too far away."); return; }
         if (!CheckMasteryUnlock(s.Player!, t.Def!, out var lockError)) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, lockError); return; }
         if (Workstations.All(World).Count(e => !IsStationFarmObject(e)) >= _opt.MaxStations) { Ack(s, msg.ClientSeq, CommandStatus.Rejected, "Station limit reached."); return; }

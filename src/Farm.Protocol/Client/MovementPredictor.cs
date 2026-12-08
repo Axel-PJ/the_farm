@@ -11,27 +11,32 @@ namespace Farm.Protocol.Client;
 public sealed class MovementPredictor
 {
     private readonly double _baseUnitsPerTick;
-    private double _unitsPerTick;
+    private double _staticMultiplier = 1.0;
+    private Func<int, int, double>? _speedMultiplierAtTile;
     private readonly Func<int, int, bool> _passable;
     private readonly List<(uint Seq, int Dx, int Dy, double FracX, double FracY)> _pending = [];
     private double _fracX, _fracY;
     private double _ackFracX, _ackFracY; // remainders right after the last input the server confirmed
 
     /// <param name="passable">Tile walkability by tile coordinates; <c>null</c> means everything is walkable.</param>
+    /// <param name="speedMultiplierAtTile">Optional per-tile speed multiplier provider evaluated at each step (e.g. mastery + mount terrain speed).</param>
     public MovementPredictor(int tickRateHz, double maxSpeedTilesPerSecond = DefaultSpeedTilesPerSecond,
-        Func<int, int, bool>? passable = null)
+        Func<int, int, bool>? passable = null,
+        Func<int, int, double>? speedMultiplierAtTile = null)
     {
         _passable = passable ?? ((_, _) => true);
+        _speedMultiplierAtTile = speedMultiplierAtTile;
         _baseUnitsPerTick = maxSpeedTilesPerSecond * WorldConstants.SubTile / tickRateHz;
-        _unitsPerTick = _baseUnitsPerTick;
     }
 
-    /// <summary>Updates the effective walk speed multiplier (e.g. from Exploration mastery) to match server integration.</summary>
+    /// <summary>Updates the static walk speed multiplier (used when no per-tile provider is configured).</summary>
     public void SetSpeedMultiplier(double multiplier)
     {
-        var clamped = multiplier > 0 ? multiplier : 1.0;
-        _unitsPerTick = _baseUnitsPerTick * clamped;
+        _staticMultiplier = multiplier > 0 ? multiplier : 1.0;
     }
+
+    /// <summary>Sets or clears the per-tile speed multiplier provider evaluated during every step and reconcile replay.</summary>
+    public void SetSpeedMultiplierProvider(Func<int, int, double>? provider) => _speedMultiplierAtTile = provider;
 
     /// <summary>Matches <c>ServerOptions.MaxSpeedTilesPerSecond</c>'s default; the server stays authoritative either way.</summary>
     public const double DefaultSpeedTilesPerSecond = 5.0;
@@ -121,9 +126,14 @@ public sealed class MovementPredictor
     private void Step(int dirX, int dirY)
     {
         if (dirX == 0 && dirY == 0) return;
+        var tileX = Math.Clamp(X / WorldConstants.SubTile, 0, WorldConstants.WorldSizeTiles - 1);
+        var tileY = Math.Clamp(Y / WorldConstants.SubTile, 0, WorldConstants.WorldSizeTiles - 1);
+        var mult = _speedMultiplierAtTile is not null ? _speedMultiplierAtTile(tileX, tileY) : _staticMultiplier;
+        if (mult <= 0) mult = 1.0;
+        var unitsPerTick = _baseUnitsPerTick * mult;
         var len = Math.Sqrt(dirX * dirX + dirY * dirY);
-        _fracX += dirX / len * _unitsPerTick;
-        _fracY += dirY / len * _unitsPerTick;
+        _fracX += dirX / len * unitsPerTick;
+        _fracY += dirY / len * unitsPerTick;
         var dx = (int)Math.Truncate(_fracX); var dy = (int)Math.Truncate(_fracY);
         _fracX -= dx; _fracY -= dy;
         (X, Y) = PlayerMovement.Step(X, Y, dx, dy, _passable);
