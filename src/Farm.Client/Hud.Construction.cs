@@ -13,6 +13,10 @@ public partial class Hud
     public event Action<string>? FarmObjectPicked;
     /// <summary>Raised when the player picks a station from the placement menu; the scene switches to placing it.</summary>
     public event Action<string>? StationPicked;
+    /// <summary>Raised when the player picks the mining bomb action from the placement menu.</summary>
+    public event Action? BombPicked;
+    /// <summary>Raised when the player picks the rail/stop/cart removal tool from the placement menu.</summary>
+    public event Action? RemoveRailPicked;
 
     /// <summary>Returns the button signature, or null when the site is gone (completed, cancelled or out of interest).</summary>
     private string? BuildSitePanel(StringBuilder sb, List<(string Text, Func<Intent> Make, string What)> wanted)
@@ -71,6 +75,10 @@ public partial class Hud
             sb.AppendLine($"  {line}");
             sigParts.Add($"st:{ws.Id}:{(unlocked ? "1" : "0")}:{line}");
         }
+        var (bombUnlocked, bombReq) = FarmObjectUnlockStatus("mining_bomb");
+        var bombLine = bombUnlocked ? "Mining Bomb (3x3 cave)" : $"Mining Bomb (3x3 cave) {bombReq}";
+        sb.AppendLine($"  {bombLine}");
+        sigParts.Add($"bomb:{(bombUnlocked ? "1" : "0")}:{bombLine}");
         return "FOList|" + string.Join("|", sigParts);
     }
 
@@ -97,6 +105,19 @@ public partial class Hud
             button.Pressed += () => { StationPicked?.Invoke(id); Close(); };
             _buttons.AddChild(button);
         }
+        var (bombUnlocked, bombReq) = FarmObjectUnlockStatus("mining_bomb");
+        var bombBtn = new Button
+        {
+            Text = bombUnlocked ? "Mining Bomb (3x3 cave)" : $"Mining Bomb (3x3 cave) {bombReq}",
+            Disabled = !bombUnlocked,
+        };
+        if (!bombUnlocked) bombBtn.Modulate = new Color(0.65f, 0.65f, 0.65f, 0.85f);
+        bombBtn.Pressed += () => { BombPicked?.Invoke(); Close(); };
+        _buttons.AddChild(bombBtn);
+
+        var removeRailBtn = new Button { Text = "Remove Rail / Stop / Cart (X)" };
+        removeRailBtn.Pressed += () => { RemoveRailPicked?.Invoke(); Close(); };
+        _buttons.AddChild(removeRailBtn);
     }
 
     private IEnumerable<Farm.Sim.Content.WorkstationDef> MasteryGatedStations()

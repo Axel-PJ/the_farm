@@ -121,7 +121,7 @@ public static class Routes
         return false;
     }
 
-    private static bool WouldCycle(World world, EntityId source, EntityId target, string? item)
+    internal static bool WouldCycle(World world, EntityId source, EntityId target, string? item)
     {
         var edges = new Dictionary<EntityId, List<(EntityId Target, string? Item)>>();
         foreach (var r in All(world))

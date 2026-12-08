@@ -124,6 +124,8 @@ public sealed class GameSession : IDisposable
     {
         get
         {
+            if (Client.IsRidingCart && Clock is not null && Minecarts.Sample(Client.RidingCartId, Clock.Tick) is { } ridePos)
+                return ridePos;
             if (Predictor is not { } p) return (Client.X, Client.Y);
             var alpha = _moveAccum * Client.TickRateHz; // fraction of the current tick: _moveAccum / step
             return (RenderSmoothing.BetweenTicks(p.RenderX, _prevX, p.X, alpha),
@@ -160,7 +162,7 @@ public sealed class GameSession : IDisposable
         }
         if (Predictor is not null)
         {
-            Predictor.SetSuspended(Client.IsRidingCart, Client.X, Client.Y);
+            SyncPredictorSuspension(Client.IsRidingCart, Client.X, Client.Y);
             Predictor.SetSpeedMultiplier(PlayerMasteries.ComputeBonuses(_db, Client.MasteryXp).WalkSpeedMultiplier);
             var step = 1.0 / Client.TickRateHz;
             _moveAccum = Math.Min(_moveAccum + dt, step * 5);
@@ -191,7 +193,7 @@ public sealed class GameSession : IDisposable
         {
             if (p.Slot == Client.Slot)
             {
-                Predictor?.SetSuspended(p.RidingCartId != 0, p.X, p.Y);
+                SyncPredictorSuspension(p.RidingCartId != 0, p.X, p.Y);
                 Reconcile(p.X, p.Y, p.LastMoveSeq);
                 continue;
             }
@@ -213,6 +215,15 @@ public sealed class GameSession : IDisposable
             Minecarts.Add(mc.Id, s.Tick, mc.X * WorldConstants.SubTile + WorldConstants.SubTile / 2.0, mc.Y * WorldConstants.SubTile + WorldConstants.SubTile / 2.0);
         }
         Minecarts.Retain(aliveC);
+    }
+
+    private void SyncPredictorSuspension(bool riding, int x, int y)
+    {
+        if (Predictor is not { } p) return;
+        var wasSuspended = p.Suspended;
+        p.SetSuspended(riding, x, y);
+        if (riding || wasSuspended)
+            (_prevX, _prevY) = (p.X, p.Y);
     }
 
     private void Reconcile(int x, int y, uint lastMoveSeq)

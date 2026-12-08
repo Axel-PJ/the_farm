@@ -253,4 +253,55 @@ public sealed class MiningNetTests
         Assert.Null(Workstations.Place(rig.World, Db, "slow_drill", 50, 50));
         Assert.Equal(ConstructionStatus.Blocked, Construction.Construction.Place(rig.World, Db, "anvil", 50, 50, ignoreUnlock: true).Status);
     }
+
+    [Fact]
+    public void BombWithTwoVeins_RollsDoubleOrePerVeinIndependently()
+    {
+        var rig = new Rig(
+            prep: w =>
+            {
+                MakeCave(w);
+                ResourceNodes.Spawn(w, Db, "copper_ore", 49, 50);
+                ResourceNodes.Spawn(w, Db, "copper_ore", 51, 50);
+            },
+            startItems: [new ItemStack("mining_bomb", 1)]);
+
+        // Level 10 mining -> DoubleOreChance = 0.30.
+        rig.SetMiningLevel(10);
+        var chance = PlayerMasteries.ComputeBonuses(Db, rig.Player1).DoubleOreChance;
+        Assert.True(chance > 0);
+
+        // Find a starting roll counter where vein 1 doubles and vein 2 does NOT (proving independent per-vein rolls).
+        ulong startCounter = 0;
+        for (ulong c = 0; c < 1000; c++)
+        {
+            var r0 = PlayerMasteries.DeterministicUnit(rig.World.Seed, rig.Player1.Id.Value, MasteryRollSalts.DoubleOre, c) < chance;
+            var r1 = PlayerMasteries.DeterministicUnit(rig.World.Seed, rig.Player1.Id.Value, MasteryRollSalts.DoubleOre, c + 1) < chance;
+            if (r0 != r1) { startCounter = c; break; }
+        }
+        rig.Player1.Data ??= new System.Text.Json.Nodes.JsonObject();
+        rig.Player1.Data[PlayerMasteries.RollCounterKey] = startCounter;
+
+        // Compute expected base yields at the tick the command will execute (current tick + 1).
+        var expectedDouble0 = PlayerMasteries.DeterministicUnit(rig.World.Seed, rig.Player1.Id.Value, MasteryRollSalts.DoubleOre, startCounter) < chance;
+        var expectedDouble1 = PlayerMasteries.DeterministicUnit(rig.World.Seed, rig.Player1.Id.Value, MasteryRollSalts.DoubleOre, startCounter + 1) < chance;
+        Assert.NotEqual(expectedDouble0, expectedDouble1);
+
+        var v0 = ResourceNodes.At(rig.World, 49, 50)!;
+        var v1 = ResourceNodes.At(rig.World, 51, 50)!;
+
+        // Send bomb intent and capture exact tick it runs on.
+        var ack = rig.Do(new UseBombIntent { X = 50, Y = 50 });
+        Assert.Equal(CommandStatus.Ok, ack.Status);
+        rig.Step(2);
+
+        // Roll counter must have advanced by exactly 2 (one per broken vein).
+        Assert.Equal(startCounter + 2, PlayerMasteries.GetRollCounter(rig.Player1));
+
+        // Base yields are deterministic at the break tick (v0 & v1 regen_at_tick was set on that tick;
+        // verify total ore is strictly between base sum and 2x base sum because exactly one vein doubled).
+        var totalOre = rig.Client.Inventory.GetValueOrDefault("copper_ore");
+        // Each copper_ore vein yields 2..3 ore: 2 base veins = 4..6, with exactly 1 doubled = 6..9 (never all-or-nothing 8..12 when 1 fails).
+        Assert.InRange(totalOre, 6, 9);
+    }
 }

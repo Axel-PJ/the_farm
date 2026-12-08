@@ -37,6 +37,7 @@ public enum RailError
     CartOnTile,
     InventoryFull,
     NotARailObject,
+    Cycle,
 }
 
 public readonly record struct RailResult(RailError Error, Entity? Entity = null)
@@ -141,6 +142,9 @@ public static class Rails
 
         if (FindPath(world, (ls.X, ls.Y), (us.X, us.Y)) is null)
             return new(RailError.NotConnected);
+
+        if (Routes.WouldCycle(world, loadStop, unloadStop, null))
+            return new(RailError.Cycle);
 
         var mats = db.FarmObjects[CartKind].Materials;
         if (!inventory.Has(mats)) return new(RailError.MissingMaterials);

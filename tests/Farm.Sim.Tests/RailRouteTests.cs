@@ -149,6 +149,33 @@ public sealed class RailRouteTests : IDisposable
     }
 
     [Fact]
+    public void PlaceCart_ClosingCycleWithExistingRoute_ReturnsCycleWithoutMutation()
+    {
+        var t = new Town_();
+        for (var x = 10; x <= 14; x++)
+            t.World.SetTile(x, 10, new Tile(TerrainKinds.Rock, 0));
+
+        var inv = new Inventory(20);
+        inv.Add(Db, "stone", 5); inv.Add(Db, "wood", 5);
+        inv.Add(Db, "plank", 12); inv.Add(Db, "iron_bar", 2);
+        for (var x = 10; x <= 14; x++)
+            Assert.True(Rails.PlaceRail(t.World, Db, inv, x, 10).Ok);
+        var stopA = Rails.PlaceStop(t.World, Db, inv, 10, 10).Entity!;
+        var stopB = Rails.PlaceStop(t.World, Db, inv, 14, 10).Entity!;
+
+        // Create route B -> A first, then attempt to place cart A -> B.
+        Assert.Equal(RouteError.None, Routes.Create(t.World, Db, stopB.Id, stopA.Id, "coal").Error);
+        var plankBefore = inv.Count("plank");
+        var ironBefore = inv.Count("iron_bar");
+
+        var res = Rails.PlaceCart(t.World, Db, inv, stopA.Id, stopB.Id);
+        Assert.Equal(RailError.Cycle, res.Error);
+        Assert.Equal(plankBefore, inv.Count("plank"));
+        Assert.Equal(ironBefore, inv.Count("iron_bar"));
+        Assert.Empty(Rails.AllCarts(t.World));
+    }
+
+    [Fact]
     public void SaveAndLoad_WithLoadedCartInTransit_PreservesCargoDestinationAndMaintain()
     {
         var (t, s1, _, stopA, stopB, cart) = SetupLine(coalInS1: 50);

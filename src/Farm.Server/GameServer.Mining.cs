@@ -65,12 +65,17 @@ public sealed partial class GameServer
         if (r.NodesBroken > 0)
         {
             var bonuses = PlayerMasteries.ComputeBonuses(_db, s.Player!);
-            if (bonuses.DoubleOreChance > 0 && r.Yield is { Count: > 0 }
-                && PlayerMasteries.RollChance(World, s.Player!, bonuses.DoubleOreChance, MasteryRollSalts.DoubleOre)
-                && s.Inventory.FitsAll(_db, r.Yield))
+            if (bonuses.DoubleOreChance > 0 && r.VeinYields is { Count: > 0 })
             {
-                foreach (var stack in r.Yield)
-                    s.Inventory.Add(_db, stack.Item, stack.N);
+                foreach (var veinYield in r.VeinYields)
+                {
+                    if (PlayerMasteries.RollChance(World, s.Player!, bonuses.DoubleOreChance, MasteryRollSalts.DoubleOre)
+                        && s.Inventory.FitsAll(_db, veinYield))
+                    {
+                        foreach (var stack in veinYield)
+                            s.Inventory.Add(_db, stack.Item, stack.N);
+                    }
+                }
             }
             GrantMasteryAction(s, MasteryIds.Mining, "mine_break", r.NodesBroken);
         }
@@ -175,6 +180,7 @@ public sealed partial class GameServer
         RailError.CartOnTile => "Minecart is on this tile.",
         RailError.InventoryFull => "Inventory full.",
         RailError.NotARailObject => "Not a rail object.",
+        RailError.Cycle => "Minecart would close a route cycle.",
         _ => err.ToString(),
     };
 

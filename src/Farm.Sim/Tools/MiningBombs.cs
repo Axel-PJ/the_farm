@@ -5,7 +5,12 @@ namespace Farm.Sim.Tools;
 
 public enum BombError { None, OutOfBounds, NotInCave, NoBomb, NothingToBreak, InventoryFull }
 
-public readonly record struct BombResult(BombError Error, int NodesBroken = 0, int WallsBroken = 0, IReadOnlyList<ItemStack>? Yield = null)
+public readonly record struct BombResult(
+    BombError Error,
+    int NodesBroken = 0,
+    int WallsBroken = 0,
+    IReadOnlyList<ItemStack>? Yield = null,
+    IReadOnlyList<IReadOnlyList<ItemStack>>? VeinYields = null)
 {
     public bool Ok => Error == BombError.None;
 }
@@ -30,6 +35,7 @@ public static class MiningBombs
         var nodes = new List<Entity>();
         var walls = new List<(int X, int Y)>();
         var rawYields = new List<ItemStack>();
+        var veinYields = new List<IReadOnlyList<ItemStack>>();
 
         for (var dy = -1; dy <= 1; dy++)
         {
@@ -50,7 +56,9 @@ public static class MiningBombs
                     && pickaxeTier >= pickaxeDef.Tiers.FindIndex(t => t.Id == nodeDef.MinTier))
                 {
                     nodes.Add(node);
-                    rawYields.AddRange(ResourceNodes.BreakYield(world, db, node));
+                    var ny = ResourceNodes.BreakYield(world, db, node);
+                    veinYields.Add(ny);
+                    rawYields.AddRange(ny);
                 }
 
                 if (tile.Kind == TerrainKinds.Wall)
@@ -88,6 +96,6 @@ public static class MiningBombs
             .Select(g => new ItemStack(g.Key, g.Sum(s => s.N)))
             .ToList();
 
-        return new(BombError.None, nodes.Count, walls.Count, grouped);
+        return new(BombError.None, nodes.Count, walls.Count, grouped, veinYields);
     }
 }
