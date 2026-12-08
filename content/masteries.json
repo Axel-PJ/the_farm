@@ -1,0 +1,85 @@
+[
+  {
+    "id": "exploration",
+    "name": "Exploration",
+    "xp_thresholds": [0, 100, 250, 450, 700, 1000, 1400, 1900, 2500, 3200],
+    "xp_actions": {
+      "walk_10_tiles": 5,
+      "open_shortcut": 40
+    },
+    "milestones": [
+      { "level": 2, "bonuses": { "walk_speed": 0.04 }, "unlocks": [] },
+      { "level": 4, "bonuses": { "walk_speed": 0.04 }, "unlocks": ["shortcut_fallen_log"] },
+      { "level": 6, "bonuses": { "walk_speed": 0.04 }, "unlocks": ["shortcut_mine_gallery"] },
+      { "level": 8, "bonuses": { "walk_speed": 0.04 }, "unlocks": ["waystone"] },
+      { "level": 10, "bonuses": { "walk_speed": 0.04 }, "unlocks": [] }
+    ]
+  },
+  {
+    "id": "farming",
+    "name": "Farming",
+    "xp_thresholds": [0, 100, 250, 450, 700, 1000, 1400, 1900, 2500, 3200],
+    "xp_actions": {
+      "till": 3,
+      "plant": 4,
+      "water": 2,
+      "compost": 4,
+      "harvest": 10
+    },
+    "milestones": [
+      { "level": 2, "bonuses": { "double_harvest_chance": 0.05 }, "unlocks": ["fence", "scarecrow"] },
+      { "level": 4, "bonuses": { "double_harvest_chance": 0.05 }, "unlocks": ["sprinkler_basic", "star_corn"] },
+      { "level": 6, "bonuses": { "double_harvest_chance": 0.05 }, "unlocks": ["beehive", "snow_leek"] },
+      { "level": 8, "bonuses": { "double_harvest_chance": 0.05 }, "unlocks": ["sprinkler_advanced"] },
+      { "level": 10, "bonuses": { "double_harvest_chance": 0.10 }, "unlocks": [] }
+    ]
+  },
+  {
+    "id": "logging",
+    "name": "Logging",
+    "xp_thresholds": [0, 100, 250, 450, 700, 1000, 1400, 1900, 2500, 3200],
+    "xp_actions": {
+      "chop_hit": 3,
+      "chop_break": 12,
+      "plant_sapling": 5
+    },
+    "milestones": [
+      { "level": 2, "bonuses": { "double_wood_chance": 0.05 }, "unlocks": ["sawmill"] },
+      { "level": 4, "bonuses": { "chop_power_bonus": 1, "double_wood_chance": 0.05 }, "unlocks": ["bridge"] },
+      { "level": 6, "bonuses": { "double_wood_chance": 0.05 }, "unlocks": ["charcoal_kiln"] },
+      { "level": 8, "bonuses": { "chop_power_bonus": 1, "double_wood_chance": 0.05 }, "unlocks": ["sap_tapper"] },
+      { "level": 10, "bonuses": { "double_wood_chance": 0.10 }, "unlocks": ["wood_trim_facade"] }
+    ]
+  },
+  {
+    "id": "mining",
+    "name": "Mining",
+    "xp_thresholds": [0, 100, 250, 450, 700, 1000, 1400, 1900, 2500, 3200],
+    "xp_actions": {
+      "mine_hit": 3,
+      "mine_break": 12
+    },
+    "milestones": [
+      { "level": 2, "bonuses": { "double_ore_chance": 0.05 }, "unlocks": ["mining_bomb"] },
+      { "level": 4, "bonuses": { "double_ore_chance": 0.05 }, "unlocks": ["advanced_furnace"] },
+      { "level": 6, "bonuses": { "double_ore_chance": 0.05 }, "unlocks": ["anvil"] },
+      { "level": 8, "bonuses": { "double_ore_chance": 0.05 }, "unlocks": ["slow_drill", "mine_rail"] },
+      { "level": 10, "bonuses": { "double_ore_chance": 0.10 }, "unlocks": ["mine_cart"] }
+    ]
+  },
+  {
+    "id": "cooking",
+    "name": "Cooking",
+    "xp_thresholds": [0, 100, 250, 450, 700, 1000, 1400, 1900, 2500, 3200],
+    "xp_actions": {
+      "cook": 15
+    },
+    "milestones": [
+      { "level": 2, "bonuses": { "fine_quality_chance": 0.15 }, "unlocks": ["cake_from_flour_honey"] },
+      { "level": 4, "bonuses": { "fine_quality_chance": 0.15, "masterwork_quality_chance": 0.05 }, "unlocks": ["seal_jam_with_wax"] },
+      { "level": 6, "bonuses": { "fine_quality_chance": 0.10, "masterwork_quality_chance": 0.05 }, "unlocks": ["hearth_feast"] },
+      { "level": 8, "bonuses": { "fine_quality_chance": 0.10, "masterwork_quality_chance": 0.10 }, "unlocks": ["chef_spice_rack"] },
+      { "level": 10, "bonuses": { "masterwork_quality_chance": 0.15 }, "unlocks": ["grand_banquet_table"] }
+    ]
+  }
+]

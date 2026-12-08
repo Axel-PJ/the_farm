@@ -5,7 +5,7 @@ using Godot;
 
 namespace Farm.Client;
 
-public enum PanelKind { None, Station, Stockpile, Merchant, Ledger, Site, Bed, Npc, Shrine }
+public enum PanelKind { None, Station, Stockpile, Merchant, Ledger, Site, Bed, Npc, Shrine, Masteries }
 
 /// <summary>
 /// HUD on parchment panels (<see cref="HudTheme"/>): coins, merchant and last message top left with the inventory under them;
@@ -45,7 +45,7 @@ public partial class Hud : CanvasLayer
         Hold click: charge copper/iron tool
         Right-click: cancel charge
         F / right-click: open · click an NPC
-        M merchant · G shrine · H to bed
+        M merchant · G shrine · K masteries · H to bed
         L ledger (unlock at merchant)
         Esc close · F1 keys · F3 frame time
         """;
@@ -198,7 +198,20 @@ public partial class Hud : CanvasLayer
         _sleep.Visible = _sleep.Text.Length > 0;
         _tool.Text = ToolText;
         var sb = new StringBuilder("Inventory");
-        foreach (var (item, n) in c.Inventory.OrderBy(k => k.Key)) if (n > 0) sb.Append($"\n  {ItemName(item)} x{n}");
+        foreach (var (item, n) in c.Inventory.OrderBy(k => k.Key))
+        {
+            if (n <= 0) continue;
+            var fine = c.QualityInventory.GetValueOrDefault((item, "fine"));
+            var mw = c.QualityInventory.GetValueOrDefault((item, "masterwork"));
+            var qText = (fine, mw) switch
+            {
+                (> 0, > 0) => $" [fine {fine}, masterwork {mw}]",
+                (> 0, 0) => $" [fine {fine}]",
+                (0, > 0) => $" [masterwork {mw}]",
+                _ => "",
+            };
+            sb.Append($"\n  {ItemName(item)} x{n}{qText}");
+        }
         _inv.Text = sb.ToString();
         UpdateCards();
         UpdatePanel();
@@ -234,6 +247,11 @@ public partial class Hud : CanvasLayer
             sig = $"S{st.Def}";
         }
         else if (_kind == PanelKind.Merchant) sig = BuildMerchant(sb, wanted);
+        else if (_kind == PanelKind.Masteries)
+        {
+            sb.Append(MasteryView.RenderPanel(_s.Db, c.MasteryXp));
+            sig = "K";
+        }
         else if (_kind == PanelKind.Shrine)
         {
             if (!ShrineMenu.InRange(c.TileX, c.TileY)) { Close(); return; }

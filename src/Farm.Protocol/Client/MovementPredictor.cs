@@ -10,7 +10,8 @@ namespace Farm.Protocol.Client;
 /// </summary>
 public sealed class MovementPredictor
 {
-    private readonly double _unitsPerTick;
+    private readonly double _baseUnitsPerTick;
+    private double _unitsPerTick;
     private readonly Func<int, int, bool> _passable;
     private readonly List<(uint Seq, int Dx, int Dy, double FracX, double FracY)> _pending = [];
     private double _fracX, _fracY;
@@ -21,7 +22,15 @@ public sealed class MovementPredictor
         Func<int, int, bool>? passable = null)
     {
         _passable = passable ?? ((_, _) => true);
-        _unitsPerTick = maxSpeedTilesPerSecond * WorldConstants.SubTile / tickRateHz;
+        _baseUnitsPerTick = maxSpeedTilesPerSecond * WorldConstants.SubTile / tickRateHz;
+        _unitsPerTick = _baseUnitsPerTick;
+    }
+
+    /// <summary>Updates the effective walk speed multiplier (e.g. from Exploration mastery) to match server integration.</summary>
+    public void SetSpeedMultiplier(double multiplier)
+    {
+        var clamped = multiplier > 0 ? multiplier : 1.0;
+        _unitsPerTick = _baseUnitsPerTick * clamped;
     }
 
     /// <summary>Matches <c>ServerOptions.MaxSpeedTilesPerSecond</c>'s default; the server stays authoritative either way.</summary>

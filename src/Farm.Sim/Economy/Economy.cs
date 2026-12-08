@@ -1,5 +1,6 @@
 using Farm.Sim.Content;
 using Farm.Sim.Logistics;
+using Farm.Sim.Masteries;
 using Farm.Sim.Stations;
 
 namespace Farm.Sim.Economy;
@@ -60,6 +61,15 @@ public static class Merchant
 
     /// <summary>What the merchant pays for one <paramref name="item"/> this season (display helper; there is no sell command yet).</summary>
     public static long SellPrice(ContentDatabase db, World world, string item) => SeasonPricing.SellPrice(db, item, world.Clock.Season);
+
+    /// <summary>What the merchant pays for one <paramref name="item"/> of culinary <paramref name="quality"/> this season (M3a Decision A).</summary>
+    public static long SellPrice(ContentDatabase db, World world, string item, string? quality)
+    {
+        var basePrice = SeasonPricing.SellPrice(db, item, world.Clock.Season);
+        var mult = CookingQualities.ValueMultiplier(quality);
+        if (basePrice <= 0 || mult == 1.0) return basePrice;
+        return Math.Max(basePrice, (long)Math.Round(basePrice * mult, MidpointRounding.AwayFromZero));
+    }
 
     /// <summary>Buys a one-off tech unlock (e.g. <see cref="Tech.TownLedger"/>).</summary>
     public static EconomyResult BuyTech(World world, ContentDatabase db, string tech)

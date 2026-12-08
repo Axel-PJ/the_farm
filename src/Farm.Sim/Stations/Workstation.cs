@@ -11,6 +11,8 @@ public sealed class ActiveRun
     public double Progress { get; set; }
     /// <summary>Bill that started this run (0 = hands-on); lets the Living Logistics engine resume and count runs.</summary>
     public EntityId Bill { get; set; }
+    /// <summary>Player entity that started a hands-on run (0 for worker/bill runs); receives cooking XP and quality roll.</summary>
+    public EntityId Starter { get; set; }
 }
 
 /// <summary>Runtime state of a placed workstation (ADR-003 "Workstation (placed)"). Stored in <see cref="Entity.Data"/>.</summary>

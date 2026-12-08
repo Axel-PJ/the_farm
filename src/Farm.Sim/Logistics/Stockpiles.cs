@@ -81,12 +81,12 @@ public static class Stockpiles
         return db.Items.TryGetValue(item, out var def) && def.Tags.Any(f.AllowTags.Contains);
     }
 
-    /// <summary>How many of <paramref name="item"/> still fit (0 when the zone doesn't accept it).</summary>
-    public static int Room(ContentDatabase db, StockpileState s, string item) =>
-        Accepts(db, s, item) ? s.Items.Room(db, item) : 0;
+    /// <summary>How many of <paramref name="item"/> (with optional <paramref name="quality"/>) still fit (0 when the zone doesn't accept it).</summary>
+    public static int Room(ContentDatabase db, StockpileState s, string item, string? quality = null) =>
+        Accepts(db, s, item) ? s.Items.Room(db, item, quality) : 0;
 
     /// <summary>Drops <paramref name="n"/> of <paramref name="item"/> into the nearest stockpiles that accept it, nearest-first (ties by zone id). Returns the amount actually stored.</summary>
-    public static int StoreNearest(World world, ContentDatabase db, int x, int y, string item, int n)
+    public static int StoreNearest(World world, ContentDatabase db, int x, int y, string item, int n, string? quality = null)
     {
         if (!db.Items.ContainsKey(item)) return 0;
         var left = n;
@@ -94,9 +94,9 @@ public static class Stockpiles
         {
             if (left <= 0) break;
             var st = GetState(z);
-            var put = Math.Min(left, Room(db, st, item));
+            var put = Math.Min(left, Room(db, st, item, quality));
             if (put <= 0) continue;
-            left -= st.Items.Add(db, item, put);
+            left -= st.Items.Add(db, item, put, quality);
             SetState(z, st);
         }
         return n - left;

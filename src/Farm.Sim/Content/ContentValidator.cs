@@ -40,6 +40,7 @@ internal static partial class ContentValidator
         ValidateTerrain(db, errors);
         ValidateLights(db, errors);
         ValidateErrandLoot(db, errors);
+        ValidateMasteries(db, errors);
         if (db.Config.DaysPerSeason < 1)
             errors.Add(new(ContentLoader.ConfigFile, "days_per_season", "Must be at least 1."));
         var cfg = db.Config;

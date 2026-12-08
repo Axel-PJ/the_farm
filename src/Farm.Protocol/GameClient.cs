@@ -50,6 +50,10 @@ public sealed class GameClient : IDisposable
     public IReadOnlyList<ResourceNodeSnapshot> ResourceNodes { get; private set; } = [];
     /// <summary>This player's current tier id per tool (<c>hoe</c> -> <c>copper</c>); a tool missing here is still on its starter tier.</summary>
     public Dictionary<string, string> ToolTiers { get; } = [];
+    /// <summary>This player's raw XP per mastery id (levels, bonuses and unlocks are derived from <c>masteries.json</c>).</summary>
+    public Dictionary<string, int> MasteryXp { get; } = [];
+    /// <summary>Non-normal culinary quality counts keyed by (item id, quality tag).</summary>
+    public Dictionary<(string Item, string Quality), int> QualityInventory { get; } = [];
     public IReadOnlyList<SiteSnapshot> Sites { get; private set; } = [];
     public IReadOnlyList<BedSnapshot> Beds { get; private set; } = [];
     /// <summary>Completed buildings in interest.</summary>
@@ -193,6 +197,18 @@ public sealed class GameClient : IDisposable
                 {
                     ToolTiers.Clear();
                     for (var i = 0; i < inv.ToolIds.Count; i++) ToolTiers[inv.ToolIds[i]] = inv.ToolTiers[i];
+                }
+                if (inv.MasteryIds is not null && inv.MasteryXp is not null && inv.MasteryIds.Count == inv.MasteryXp.Count)
+                {
+                    MasteryXp.Clear();
+                    for (var i = 0; i < inv.MasteryIds.Count; i++) MasteryXp[inv.MasteryIds[i]] = inv.MasteryXp[i];
+                }
+                if (inv.QualityItemIds is not null && inv.QualityTags is not null && inv.QualityCounts is not null
+                    && inv.QualityItemIds.Count == inv.QualityTags.Count && inv.QualityItemIds.Count == inv.QualityCounts.Count)
+                {
+                    QualityInventory.Clear();
+                    for (var i = 0; i < inv.QualityItemIds.Count; i++)
+                        QualityInventory[(inv.QualityItemIds[i], inv.QualityTags[i])] = inv.QualityCounts[i];
                 }
                 break;
         }

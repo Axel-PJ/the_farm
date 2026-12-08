@@ -3,6 +3,7 @@ using Farm.Protocol.Client;
 using Farm.Server;
 using Farm.Sim;
 using Farm.Sim.Content;
+using Farm.Sim.Masteries;
 using Farm.Sim.Save;
 using Farm.Sim.Stations;
 using Farm.Sim.WorldGen;
@@ -157,6 +158,7 @@ public sealed class GameSession : IDisposable
         }
         if (Predictor is not null)
         {
+            Predictor.SetSpeedMultiplier(PlayerMasteries.ComputeBonuses(_db, Client.MasteryXp).WalkSpeedMultiplier);
             var step = 1.0 / Client.TickRateHz;
             _moveAccum = Math.Min(_moveAccum + dt, step * 5);
             while (_moveAccum >= step)
