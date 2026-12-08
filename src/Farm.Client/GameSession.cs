@@ -122,7 +122,10 @@ public sealed class GameSession : IDisposable
     {
         if (Client.State == ClientState.Connected && Predictor is null)
         {
-            Predictor = new MovementPredictor(Client.TickRateHz);
+            // A chunk not received yet counts as walkable; the server corrects.
+            Predictor = new MovementPredictor(Client.TickRateHz, passable: (tx, ty) =>
+                !Client.Chunks.TryGetValue(ChunkCoord.FromTile(tx, ty), out var chunk)
+                || _db.IsWalkable(chunk.Cells[ty % WorldConstants.ChunkSize * WorldConstants.ChunkSize + tx % WorldConstants.ChunkSize].Kind));
             Predictor.Reset(Client.X, Client.Y);
             Clock = new ServerClock(Client.TickRateHz);
         }

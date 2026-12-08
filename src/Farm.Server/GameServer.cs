@@ -423,7 +423,7 @@ public sealed partial class GameServer : IDisposable
         s.MoveQueue.Enqueue(m);
     }
 
-    /// <summary>Integrates one queued input per player at the server's max speed; diagonals are normalised; clamped to the world.</summary>
+    /// <summary>Integrates one queued input per player at the server's max speed; diagonals are normalised; terrain and world edges block.</summary>
     private void IntegrateMovement()
     {
         var unitsPerTick = _opt.MaxSpeedTilesPerSecond * WorldConstants.SubTile / _loop.TickRateHz;
@@ -437,8 +437,7 @@ public sealed partial class GameServer : IDisposable
             s.FracY += m.DirY / len * unitsPerTick;
             var dx = (int)Math.Truncate(s.FracX); var dy = (int)Math.Truncate(s.FracY);
             s.FracX -= dx; s.FracY -= dy;
-            s.PosX = Math.Clamp(s.PosX + dx, 0, WorldConstants.WorldSizeSubTiles - 1);
-            s.PosY = Math.Clamp(s.PosY + dy, 0, WorldConstants.WorldSizeSubTiles - 1);
+            (s.PosX, s.PosY) = PlayerMovement.Step(s.PosX, s.PosY, dx, dy, (tx, ty) => _db.IsWalkable(World.GetTile(tx, ty).Kind));
             SyncPosition(s);
         }
     }
