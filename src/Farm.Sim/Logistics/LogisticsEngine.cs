@@ -204,8 +204,53 @@ public sealed class LogisticsEngine
         if (!sp.Stages.Any(st => st.IsEvolution)) // evolving species change stage only through the Grove Shrine
             s.StageId = Workers.StageFor(sp, s.AgeDays, s.Need.Food >= cfg.EatThreshold, s.Need.HabitatOk);
 
-        if (s.Job is null && s.Activity != Activities.Arriving) SelfCare(world, e, sp, s, band);
+        if (s.Errand is { } errand)
+        {
+            if (band == TimeBand.Night) errand.NightSeen = true;
+            else if (band == TimeBand.Day && errand.NightSeen) ReturnFromErrand(world, e, s, errand);
+        }
+        else if (s.Job is null && s.Activity != Activities.Arriving)
+        {
+            SelfCare(world, e, sp, s, band);
+        }
         Workers.SetState(e, s);
+    }
+
+    private void ReturnFromErrand(World world, Entity e, WorkerState s, ErrandState errand)
+    {
+        if (s.Job is not null) EndJob(world, e, s, failed: false);
+        var loot = Errands.Roll(_db, world.Seed, e.Id, errand.DepartDay, world.Clock.DaysPerSeason);
+        s.Errand = null;
+        s.Activity = Activities.Idle;
+        if (loot is null) return;
+
+        s.Carry = loot;
+        var itemName = _db.Items.TryGetValue(loot.Item, out var def) ? def.Name : loot.Item;
+        world.Ledger.Add(new LedgerEntry(Tick, LedgerKinds.Errand, $"{s.Name} came back from the night with {loot.N} x {itemName}.", loot.Item, loot.N));
+
+        foreach (var z in Stockpiles.All(world)
+            .OrderBy(z => Snapshot.Manhattan(z.X, z.Y, e.X, e.Y))
+            .ThenBy(z => z.Id.Value))
+        {
+            var st = Stockpiles.GetState(z);
+            var rawRoom = Stockpiles.Room(_db, st, loot.Item);
+            var freeRoom = rawRoom - Reservations.Get(Keys.Room(z.Id));
+            if (freeRoom <= 0) continue;
+
+            var claimN = Math.Min(loot.N, freeRoom);
+            var job = new JobState
+            {
+                Kind = JobKind.ErrandReturn,
+                WorkType = "haul",
+                Key = $"errand_return:{e.Id}",
+                Stops = [new Stop { Action = StopAction.DropOff, Entity = z.Id, Item = loot.Item, N = loot.N }],
+            };
+            if (Reservations.TryClaim(job, [(Keys.Room(z.Id), claimN, rawRoom), (Keys.In(z.Id, loot.Item), claimN, int.MaxValue)]))
+            {
+                Begin(s, job);
+                return;
+            }
+        }
     }
 
     private static bool HomeValid(World world, EntityId worker, EntityId home) =>
@@ -309,7 +354,7 @@ public sealed class LogisticsEngine
         var snap = new Snapshot(world, _db, Reservations, band, Tick);
         foreach (var w in snap.Crew)
         {
-            if (w.State.Job is not null || w.State.Activity == Activities.Arriving) continue;
+            if (w.State.Errand is not null || w.State.Job is not null || w.State.Activity == Activities.Arriving) continue;
             if (w.State.Carry is { Item: not StationInteraction.WaterItem }) continue;
             var job = JobBoard.Pick(snap, w, Reservations, _failUntil, Tick) ?? PickKeepsake(snap, w);
             if (job is null) continue;
@@ -354,7 +399,8 @@ public sealed class LogisticsEngine
         var job = s.Job!;
 
         // Fuel burns while a construct is on a job; an empty tank interrupts it (claims released, load dropped).
-        if (sp.Upkeep.Power is { } pw && s.Fuel is { } fuel)
+        // Errand travel never burns fuel so a construct is guaranteed to return at dawn.
+        if (job.Kind is not (JobKind.Errand or JobKind.ErrandReturn) && sp.Upkeep.Power is { } pw && s.Fuel is { } fuel)
         {
             var burn = Math.Min(fuel, pw.BurnPerHour / WorldClock.TicksPerHour);
             fuel -= burn;
@@ -382,6 +428,11 @@ public sealed class LogisticsEngine
                     // Can't walk in from the edge: the creature just appears at its habitat.
                     e.X = goal.Value.X; e.Y = goal.Value.Y;
                     break;
+                case MoveResult.NoPath when job.Kind == JobKind.Errand:
+                    // Can't reach the edge: disappear in place and still return at dawn.
+                    EndJob(world, e, s, failed: false);
+                    s.Activity = Activities.ErrandAway;
+                    return;
                 case MoveResult.NoPath:
                     EndJob(world, e, s, failed: true);
                     return;
@@ -422,6 +473,7 @@ public sealed class LogisticsEngine
         var kind = job.Kind;
         EndJob(world, e, s, failed: false);
         if (kind == JobKind.GoHome) s.Activity = Activities.Resting;
+        else if (kind == JobKind.Errand) s.Activity = Activities.ErrandAway;
     }
 
     private void EndJob(World world, Entity e, WorkerState s, bool failed)
@@ -444,7 +496,7 @@ public sealed class LogisticsEngine
     private void DropCarried(World world, Entity e, WorkerState s)
     {
         if (s.Carry is not { } carry) return;
-        var keepRemainder = s.Job is { Route.IsValid: true } or { Kind: JobKind.SelfRefuel or JobKind.Eat or JobKind.GoHome };
+        var keepRemainder = s.Job is { Route.IsValid: true } or { Kind: JobKind.SelfRefuel or JobKind.Eat or JobKind.GoHome or JobKind.ErrandReturn };
         s.Carry = null;
         if (carry.Item == StationInteraction.WaterItem) return;
         var left = carry.N - Stockpiles.StoreNearest(world, _db, e.X, e.Y, carry.Item, carry.N);
@@ -602,6 +654,8 @@ public sealed class LogisticsEngine
                 Lights.Tend(light, Tick);
                 return Outcome.Advance;
             }
+            case StopAction.Depart:
+                return Outcome.Advance;
         }
         return Outcome.Fail;
     }
@@ -772,6 +826,7 @@ public sealed class LogisticsEngine
     {
         var snap = new Snapshot(world, _db, Reservations);
         if (Lures.HasPendingLure(world)) return true;
+        if (snap.Crew.Any(w => w.State.Errand is not null)) return true;
         if (snap.Crew.Any(w => w.State.Job is { Kind: not JobKind.TendLight }) || snap.Stations.Any(st => st.State.Run is not null)) return true;
         var hands = snap.Crew.Any(w => w.State.Activity != Activities.Arriving && w.State.Activity != Activities.IdleUnpowered);
         if (!hands) return false;

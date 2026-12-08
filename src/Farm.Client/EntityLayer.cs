@@ -99,7 +99,7 @@ public partial class EntityLayer : Node2D
         _sampled.Clear();
         _sampled.Add(Pixels(s.LocalPosition));
         foreach (var w in c.Workers)
-            if (s.Workers.Sample(w.Id, tick) is { } p) _sampled.Add(Pixels(p));
+            if (w.Activity != Activities.ErrandAway && s.Workers.Sample(w.Id, tick) is { } p) _sampled.Add(Pixels(p));
         foreach (var pl in c.Players)
             if (pl.Slot != c.Slot && s.Players.Sample(pl.Slot, tick) is { } p) _sampled.Add(Pixels(p));
         changed |= !_sampled.SequenceEqual(_positions);
@@ -156,6 +156,7 @@ public partial class EntityLayer : Node2D
         var tick = s.Clock?.Tick ?? 0;
         foreach (var w in s.Client.Workers)
         {
+            if (w.Activity == Activities.ErrandAway) continue;
             if (s.Workers.Sample(w.Id, tick) is not { } p) continue;
             var pos = Pixels(p);
             var fp = new Rect2(pos.X - T / 2f, pos.Y - T / 2f, T, T);

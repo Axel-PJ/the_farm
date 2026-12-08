@@ -67,10 +67,13 @@ public partial class Hud
         sb.AppendLine("— Worker priorities (click to cycle 0 off..4 top) —");
         foreach (var w in c.Workers)
         {
-            sb.AppendLine($"{w.Name} ({w.Species}) {w.Activity}");
+            var activity = w.Activity == Farm.Sim.Logistics.Activities.ErrandAway ? "away on a night errand" : w.Activity;
+            sb.AppendLine($"{w.Name} ({w.Species}) {activity}");
             if (KeepsakeView.GuideLine(_s.Db, w.Species) is { } keepsake)
                 sb.AppendLine($"  {keepsake}{(string.IsNullOrEmpty(w.KeepsakeItem) ? "" : " [held]")}");
             var wid = w.Id;
+            if (w.CanErrand)
+                wanted.Add(($"{w.Name}: night errand", () => new SendErrandIntent { WorkerId = wid }, $"{w.Name}: night errand"));
             foreach (var p in w.Priorities)
             {
                 var type = p.Item; var next = (p.N + 1) % 5;
@@ -105,7 +108,8 @@ public partial class Hud
             wanted.Add(($"Stockpile #{z.Id} priority [{z.Priority}]", () => new SetStockpilePriorityIntent { StockpileId = zid, Priority = next }, "Stockpile priority"));
         }
         var routeSig = BuildRoutesSection(sb, wanted);
-        return "L" + string.Join("|", wanted.Select(x => x.Text)) + routeSig;
+        var errandSig = "|ER:" + string.Join(",", c.Workers.Where(w => w.CanErrand).Select(w => w.Id));
+        return "L" + string.Join("|", wanted.Select(x => x.Text)) + routeSig + errandSig;
     }
 
     private string BuildRoutesSection(StringBuilder sb, List<(string Text, Func<Intent> Make, string What)> wanted)

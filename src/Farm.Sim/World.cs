@@ -42,6 +42,8 @@ public static class LedgerKinds
     public const string FavorDone = "favor_done";
     /// <summary>A creature helped itself to its keepsake (Subject = item id, Amount = 1).</summary>
     public const string Keepsake = "keepsake";
+    /// <summary>A creature returned from an overnight errand (Subject = item id, Amount = quantity).</summary>
+    public const string Errand = "errand";
 }
 
 /// <summary>
