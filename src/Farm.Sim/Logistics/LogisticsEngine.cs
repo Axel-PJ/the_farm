@@ -444,13 +444,13 @@ public sealed class LogisticsEngine
     private void DropCarried(World world, Entity e, WorkerState s)
     {
         if (s.Carry is not { } carry) return;
-        var isRoute = s.Job?.Route.IsValid == true;
+        var keepRemainder = s.Job is { Route.IsValid: true } or { Kind: JobKind.SelfRefuel or JobKind.Eat or JobKind.GoHome };
         s.Carry = null;
         if (carry.Item == StationInteraction.WaterItem) return;
         var left = carry.N - Stockpiles.StoreNearest(world, _db, e.X, e.Y, carry.Item, carry.N);
         if (left > 0)
         {
-            if (isRoute)
+            if (keepRemainder)
             {
                 s.Carry = new ItemStack(carry.Item, left);
                 _nextSelfCare[e.Id] = Tick + SelfCareRetryTicks;
@@ -788,7 +788,9 @@ public sealed class LogisticsEngine
         foreach (var (cx, cy, crop, def) in snap.Crops)
             if (FarmingSystem.IsRipe(def, crop, snap.World.GetTile(cx, cy).Fertilized) || FarmingSystem.NeedsWater(crop)) return true;
         foreach (var w in snap.Crew)
-            if (w.State.Activity != Activities.Arriving && w.State.Activity != Activities.IdleUnpowered && JobBoard.HasRouteWork(snap, w))
+            if (w.State.Activity != Activities.Arriving && w.State.Activity != Activities.IdleUnpowered
+                && w.State.Carry is not { Item: not StationInteraction.WaterItem }
+                && JobBoard.HasRouteWork(snap, w))
                 return true;
         return false;
     }

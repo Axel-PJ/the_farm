@@ -85,48 +85,32 @@ public sealed class RouteJobTests : IDisposable
     [Fact]
     public void MaintainThreshold_CountsNonRouteHaulInTransit()
     {
-        var t = new Town_();
         // Low priority C has 7 wood -> rebalance will haul 7 wood to high-priority B.
         // Route A -> B maintains 12 wood: pinned golem should only take 5 more (7 + 5 = 12).
+        var t = new Town_();
         var a = t.Stock(2, 2, priority: 3);
-        var b = t.Stock(18, 2, priority: 3);
-        var c = t.Stock(2, 10, priority: 1);
+        var b = t.Stock(22, 2, priority: 3);
+        var c = t.Stock(22, 10, priority: 1);
         AddStock(a, "wood", 40);
         AddStock(c, "wood", 7);
-
         var (route, _) = Routes.Create(t.World, Town_.Db, a.Id, b.Id, "wood", 12);
 
-        // Unpinned golem picks rebalance C -> B (7 wood), then pinned golem picks route A -> B.
-        var unpinned = t.Worker("cobble_golem", 2, 14);
+        var unpinned = t.Worker("cobble_golem", 22, 14);
         var pinned = t.Worker("cobble_golem", 2, 6);
         Workers.SetPinnedRoute(pinned, route!.Id);
 
-        // Place C closer to B than A? Wait: unpinned is near C, B has priority 3 > C's priority 1.
-        // A also has priority 3, so make A reject? No, A is closer to C than B! Put B closer to C than A.
-        var t2 = new Town_();
-        var a2 = t2.Stock(2, 2, priority: 3);
-        var b2 = t2.Stock(22, 2, priority: 3);
-        var c2 = t2.Stock(22, 10, priority: 1);
-        AddStock(a2, "wood", 40);
-        AddStock(c2, "wood", 7);
-        var (r2, _) = Routes.Create(t2.World, Town_.Db, a2.Id, b2.Id, "wood", 12);
+        t.Run(LogisticsEngine.AssignIntervalTicks);
+        Assert.NotNull(t.State(unpinned).Job);
+        Assert.Equal(EntityId.None, t.State(unpinned).Job!.Route);
+        Assert.Equal(b.Id, t.State(unpinned).Job!.Stops[1].Entity);
+        Assert.Equal(7, t.State(unpinned).Job!.Stops[0].N);
 
-        var u2 = t2.Worker("cobble_golem", 22, 14);
-        var p2 = t2.Worker("cobble_golem", 2, 6);
-        Workers.SetPinnedRoute(p2, r2!.Id);
+        Assert.NotNull(t.State(pinned).Job);
+        Assert.Equal(route.Id, t.State(pinned).Job!.Route);
+        Assert.Equal(5, t.State(pinned).Job!.Stops[0].N);
 
-        t2.Run(LogisticsEngine.AssignIntervalTicks);
-        Assert.NotNull(t2.State(u2).Job);
-        Assert.Equal(EntityId.None, t2.State(u2).Job!.Route);
-        Assert.Equal(b2.Id, t2.State(u2).Job!.Stops[1].Entity);
-        Assert.Equal(7, t2.State(u2).Job!.Stops[0].N);
-
-        Assert.NotNull(t2.State(p2).Job);
-        Assert.Equal(r2.Id, t2.State(p2).Job!.Route);
-        Assert.Equal(5, t2.State(p2).Job!.Stops[0].N);
-
-        t2.Run(400);
-        Assert.Equal(12, StockCount(t2.World, b2.Id, "wood"));
+        t.Run(400);
+        Assert.Equal(12, StockCount(t.World, b.Id, "wood"));
     }
 
     [Fact]
@@ -406,6 +390,64 @@ public sealed class RouteJobTests : IDisposable
 
         Assert.True(sim.Idle, "OfflineSim should stop idle once the route threshold is met, ignoring tend_light");
         Assert.Equal(6, StockCount(t.World, dst.Id, "stone"));
+        Assert.Empty(t.Engine.CheckInvariants(t.World));
+    }
+
+    [Fact]
+    public void HeldRouteLoad_PreservedWhenSelfRefuelFails()
+    {
+        var t = new Town_();
+        // Distant stockpile accepting only mana_fuel so the golem cannot drop wood and runs dry on the way.
+        var fuelZone = t.Stock(40, 2);
+        var fs = Stockpiles.GetState(fuelZone);
+        fs.Filter.AllowItems = ["mana_fuel"];
+        fs.Items.Add(Town_.Db, "mana_fuel", 5);
+        Stockpiles.SetState(fuelZone, fs);
+
+        var golem = t.Worker("cobble_golem", 2, 2);
+        var ws = t.State(golem);
+        ws.Carry = new ItemStack("wood", 10);
+        ws.Fuel = 0.001;
+        Workers.SetState(golem, ws);
+
+        // Starts SelfRefuel, then runs dry mid-trip and fails the self-care job.
+        var started = t.RunUntil(() => t.State(golem).Job?.Kind == JobKind.SelfRefuel, 40);
+        Assert.True(started >= 0, "Golem should start SelfRefuel");
+        var dry = t.RunUntil(() => t.State(golem).Job is null && (t.State(golem).Fuel ?? 0) <= 0, 200);
+        Assert.True(dry >= 0, "Golem should run dry before reaching distant fuel stockpile");
+
+        Assert.Equal(new ItemStack("wood", 10), t.State(golem).Carry);
+        Assert.DoesNotContain(t.World.Ledger, l => l.Kind == LedgerKinds.ItemLost);
+        Assert.Empty(t.Engine.CheckInvariants(t.World));
+    }
+
+    [Fact]
+    public void HasRunnableWork_FalseWhenPinnedPorterBlockedByHeldCarry()
+    {
+        var t = new Town_();
+        var a = t.Stock(2, 2);
+        var b = t.Stock(14, 2);
+        var sa = Stockpiles.GetState(a);
+        sa.Filter.AllowItems = ["stone"];
+        sa.Items.Add(Town_.Db, "stone", 20);
+        Stockpiles.SetState(a, sa);
+        var sb = Stockpiles.GetState(b);
+        sb.Filter.AllowItems = ["stone"];
+        Stockpiles.SetState(b, sb);
+
+        var (route, err) = Routes.Create(t.World, Town_.Db, a.Id, b.Id, "stone", 10);
+        Assert.Equal(RouteError.None, err);
+
+        var golem = t.Worker("cobble_golem", 2, 6);
+        var ws = t.State(golem);
+        ws.Carry = new ItemStack("wood", 10);
+        Workers.SetState(golem, ws);
+        Workers.SetPinnedRoute(golem, route!.Id);
+
+        t.Run(600);
+        Assert.False(t.Engine.HasRunnableWork(t.World));
+        Assert.Equal(new ItemStack("wood", 10), t.State(golem).Carry);
+        Assert.Equal(0, StockCount(t.World, b.Id, "stone"));
         Assert.Empty(t.Engine.CheckInvariants(t.World));
     }
 }
